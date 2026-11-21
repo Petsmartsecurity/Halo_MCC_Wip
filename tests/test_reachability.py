@@ -34,8 +34,8 @@ class Reachability(unittest.TestCase):
                   death(5, 5, '0x5', el=0, et=1)]    # ally/non-catalog squad: ignored everywhere
         out, kills = r.fold(events, CAT, VARIANTS)
         self.assertEqual(out['a10/sq/0.0/e0.g'], 'seen')
-        # squad 0.1 was emptied by an erase, not a death: its wipe check would never fire in-game
-        self.assertEqual(out['a10/sq/0.1/e0.el'], 'not_seen')
+        # squad 0.1 was emptied by an erase: erases count as kills (QUESTIONS #9), so its wipe check fires
+        self.assertEqual(out['a10/sq/0.1/e0.el'], 'seen')
         # squad 0.0 wiped but encounter living never reached 0 (squad 0.1 still up): partial, not seen
         self.assertEqual(out['a10/enc/0/e0'], 'partial')
         self.assertEqual(out['a10/sq/1.0/e1.g'], 'partial')
@@ -44,7 +44,7 @@ class Reachability(unittest.TestCase):
         self.assertEqual(out['a10/ms/10'], 'not_seen')
         self.assertEqual(out['a10/sp/grunt'], 'seen')
         self.assertEqual(out['a30/ms/10'], 'untested')
-        self.assertEqual(kills, {'a10': {'raw': 3, 'unique': 3}})   # erase and non-catalog death are not kills
+        self.assertEqual(kills, {'a10': {'raw': 4, 'unique': 4}})   # the erase counts; the non-catalog death does not
 
     def test_encounter_seen_needs_el_zero(self):
         events = [ev('mission_load', gen=1), death(0, 0, '0x1', el=1, et=3), death(0, 1, '0x2', el=0, et=3)]
@@ -78,6 +78,14 @@ class Reachability(unittest.TestCase):
         out, _ = r.fold(events, CAT, VARIANTS)
         self.assertEqual(out['a10/sq/0.0/e0.g'], 'untested')
         self.assertEqual(out['a10/ms/2'], 'untested')
+        # a drop as the log's last event is the player quitting mid-mission: keep the partial data
+        events = [ev('mission_load', gen=1), death(0, 0, '0x1'), dict(ev='pipe', state='disconnected', gen=1)]
+        out, _ = r.fold(events, CAT, VARIANTS)
+        self.assertEqual(out['a10/sq/0.0/e0.g'], 'partial')
+        # ...but only for that log: a later line in the same file voids it
+        events.append(dict(ev='pipe', state='connected', gen=1))
+        out, _ = r.fold(events, CAT, VARIANTS)
+        self.assertEqual(out['a10/sq/0.0/e0.g'], 'untested')
         # a disconnect after mission_end does not matter
         events = [ev('mission_load', gen=1), death(0, 0, '0x1'), ev('mission_end', gen=1, reason='won'),
                   dict(ev='pipe', state='disconnected', gen=1)]

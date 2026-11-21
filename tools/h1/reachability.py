@@ -1,11 +1,13 @@
 """Fold Phase 4 telemetry logs into per-check reachability (PLAN 4.3).
 Usage: python -I reachability.py <telemetry_dir> <kill_catalog.json> <variants.json> <out reachability.json>
 A catalog check is:
-  seen      - the telemetry shows it would have fired (squad wiped / encounter living==0 after a death / milestone reached /
-              species killed). Only deaths in catalog (hostile) squads count; milestones use distinct actor handles per gen.
+  seen      - the telemetry shows it would have fired (squad wiped / encounter living==0 after a kill / milestone reached /
+              species killed). A "kill" is a death or an erase (script despawn, QUESTIONS #9) in a catalog (hostile)
+              squad, minus scripted unit_kill deaths; milestones use distinct actor handles per gen.
   partial   - its squad or encounter had deaths, but it was never fully wiped/cleared
   not_seen  - nothing in that squad/encounter ever died
-Missions with no telemetry, or whose pipe dropped between mission_load and mission_end, are `untested`."""
+Missions with no telemetry, or whose pipe dropped between mission_load and mission_end with the same log carrying on
+afterwards, are `untested`. A drop as the log's last event is the player quitting: the mission keeps its partial data."""
 import json, pathlib, sys
 from collections import defaultdict
 
@@ -44,6 +46,7 @@ def fold(events, catalog, variant_species=None):
     missions_seen = set()
     disconnected = set()               # missions with a pipe drop between mission_load and mission_end
     open_missions = {}                 # (file, gen) -> mission, from mission_load until mission_end
+    pending_drop = {}                  # file -> missions open at a pipe drop, voided if that file logs anything later
     variant_species = variant_species or {}
     last = None                        # key of the death/erase the next `squad` line reports on, and its kind
     anon = 0
@@ -52,14 +55,17 @@ def fold(events, catalog, variant_species=None):
         if m:
             missions_seen.add(m)
         gk = (e.get('_file'), e.get('gen'))
+        # a pipe drop only loses data if the same log carries on afterwards; a drop as the log's last word is a quit
+        if e.get('_file') in pending_drop:
+            disconnected.update(pending_drop.pop(e.get('_file')))
         if ev == 'mission_load':
             open_missions[gk] = m
         elif ev == 'mission_end':
             open_missions.pop(gk, None)
         elif ev == 'pipe' and e.get('state') == 'disconnected':
-            for ok, om in list(open_missions.items()):
-                if ok[0] == e.get('_file') and om:
-                    disconnected.add(om)
+            drop = {om for ok, om in open_missions.items() if ok[0] == e.get('_file') and om}
+            if drop:
+                pending_drop[e.get('_file')] = drop
             for ok in [o for o in open_missions if o[0] == e.get('_file')]:
                 del open_missions[ok]
         elif ev in ('death', 'erase'):
@@ -72,8 +78,10 @@ def fold(events, catalog, variant_species=None):
                 ekf = 0xFF
             if ev == 'death' and ekf != 0xFF and ekf & 0x20:
                 ev = 'scripted'
-            last = (key, ev)
-            if ev == 'death' and key in cat_squads:
+            # an erase (script despawn) of a hostile actor counts as a kill, like the launcher does (QUESTIONS #9)
+            counted = ev in ('death', 'erase')
+            last = (key, counted)
+            if counted and key in cat_squads:
                 deaths[key] += 1
                 raw[m] += 1
                 ah = e.get('ah')
@@ -88,8 +96,8 @@ def fold(events, catalog, variant_species=None):
                     enc_clear.add((m, e.get('enc')))
         elif ev == 'squad':
             key = (m, e.get('enc'), e.get('sq'))
-            # the in-game check fires only when a *death* empties the squad; an erase emptying it doesn't count
-            if (e.get('spawned', 0) > 0 and e.get('living', 1) == 0 and last == (key, 'death')):
+            # the check fires when a counted death or erase empties the squad; a scripted unit_kill doesn't count
+            if (e.get('spawned', 0) > 0 and e.get('living', 1) == 0 and last == (key, True)):
                 wiped.add(key)
     out = {}
     for k, v in catalog.items():

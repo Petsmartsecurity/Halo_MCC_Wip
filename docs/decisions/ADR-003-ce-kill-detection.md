@@ -23,6 +23,12 @@ Option 2, with a guard:
   (+0x16) > 0.
 - Option 1's reads are kept as a cross-check in telemetry mode only.
 
+## Amendment (2026-11-21, QUESTIONS #9)
+The user chose to count `ERASE` events in hostile catalog squads as kills. The DLL is unchanged (it still labels the
+two kinds); the launcher's KillTracker and `reachability.py` treat both as a kill, de-duplicated by actor handle. A
+scripted `unit_kill` death (unit kill flag 0x20) still does not count. Telemetry run 1 saw 9 hostile erases in a10
+and none in b40, so the effect on milestones is small.
+
 ## Consequences
 - Two new hooks, both with unique signatures whose bytes pin the actor size (fail closed on layout change).
 - Actor/encounter/squad table addresses are resolved from the matched functions' RIP-relative operands at runtime,
