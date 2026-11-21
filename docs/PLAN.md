@@ -23,10 +23,10 @@ diff read; T2 = T1 + Opus QA of the diff. Executors write `docs/stage-reports/<i
   every app string matches, launcher strings match except the PDB path). Original goal: build the untouched fork. **Done when:** the build succeeds and our DLL/launcher match the release's export
   tables and pipe strings (we only prove behaviour in Phase 4). Tier T1.
 
-## Phase 2 — Robustness fixes the feature depends on (C++ launcher)
-- 2.1 Outbound check queue: unsent IDs are persisted per seed+slot and flushed on slot connect.
-- 2.2 Hardened pipe parsing (no throw on malformed `LOCATION_CHECKED`), with parser unit tests.
-- 2.3 Lengthen the two ambiguous halo1 signatures (`mission_complete`, `load_level_solo`) until they're unique.
+## Phase 2 — Robustness fixes the feature depends on ✅ (2026-11-21, fork d7ee0ff)
+- [x] 2.1 Outbound check queue: unsent IDs are persisted per seed+slot and flushed on slot connect.
+- [x] 2.2 Hardened pipe parsing (no throw on malformed `LOCATION_CHECKED`), with parser unit tests.
+- [x] 2.3 (ADR-002: mission_complete extended, load_level_solo removed) Lengthen the two ambiguous halo1 signatures (`mission_complete`, `load_level_solo`) until they're unique.
   **Done when:** gates pass with 0 AMBIGUOUS rows for halo1. Tier T2 (it's injected code).
 
 ## Phase 3 — Reverse engineering CE kill detection (static)
