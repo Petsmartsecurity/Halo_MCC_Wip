@@ -1,16 +1,15 @@
-# Questions for the user (review when you're back)
+# Questions for the user
 
-Work continues past these using the stated default. Answer any time; each default can be changed later.
-Newest at the bottom.
+Open questions use a stated default until answered. Newest at the bottom. Answered ones keep their row for the record.
 
-| # | Question | Default I'm using | Asked |
+| # | Question | Answer (or default while open) | Asked / answered |
 |---|---|---|---|
-| 1 | **Upstream contributions.** We've fixed real upstream bugs: the apworld trailing-space names, the wrong game string and the filler return; the DLL's `completed[9]` stack overwrite; the pipe send race; the ambiguous `mission_complete` signature; and the unused, unsafe `load_level_solo` hook. May I open PRs (or issues) on spencer2585/MCC-AP, or should we tell them in the AP Discord thread first, as their README asks? | Nothing sent upstream. | 2026-11-21 |
-| 2 | **Where the fork lives.** Publish our own GitHub fork, or keep it local until Phase 7? | Local only. | 2026-11-21 |
-| 3 | **Matching upstream's compiler.** Upstream builds with VS 2026 (toolset v145). We build with VS 2022 (v143) via an override. Want me to add the C++ workload to the VS 2026 Build Tools you already have, so builds match exactly? (~3-5 GB) | Keep v143. | 2026-11-21 |
-| 4 | **Who gets kill credit.** A hostile enemy killed by your marines, a vehicle, or the environment counts as a kill (ADR-001 §6). Should only *your* kills count? | Any death of a hostile counts. | 2026-11-21 |
-| 5 | **Scripted deaths.** Some enemies are killed by mission scripts (cutscenes, `ai_kill`), and some are silently deleted (`ai_erase`). Erased ones now count (see #9). Should script-killed ones count? | Script kills don't count; only deaths from damage. | 2026-11-21 |
-| 6 | **Telemetry playthroughs (Phase 4).** Normal only, or also Legendary? Legendary spawns more enemies in many squads (e.g. b30: 180 Normal vs 221 Legendary). | Normal first; Legendary optional. | 2026-11-21 |
-| 7 | **Milestone sizes.** Per mission: 10/25/50/100/200/400 kills, but only thresholds up to half the mission's Normal enemy count, plus "first <species> kill". OK, or would you like different sizes or more of them? | As described. | 2026-11-21 |
-| 9 | **Erased enemies.** *Answered 2026-11-21: yes, count them.* A script despawning a hostile enemy (`ERASE`, e.g. clearing a zone you left) counts as a kill for milestones, species and later squad/encounter checks. Telemetry run 1: 9 hostile erases in a10, 0 in b40 (`docs/stage-reports/phase4-telemetry-run1.md`). Scripted `unit_kill` deaths still don't count (#5). | Erases count. | 2026-11-21 |
-| 8 | **Flood infection forms.** They die through a separate "swarm" path the kill hook can't see, so they're excluded from every kill check (198 catalog checks retired, including 'first Flood Infection kill'). Counting them needs another hook. Want that later? | Excluded. | 2026-11-21 |
+| 1 | **Upstream contributions.** We've fixed real upstream bugs: the apworld trailing-space names, the wrong game string and the filler return; the DLL's `completed[9]` stack overwrite; the pipe send race; the ambiguous `mission_complete` signature; and the unused, unsafe `load_level_solo` hook. Share them how? | **Answered: hold for now.** Nothing goes upstream until our fork is done (Phase 7); revisit then. | 2026-11-21 / 2026-11-21 |
+| 2 | **Where the fork lives.** | **Answered: a private GitHub repo** as an off-machine backup. Nothing public until Phase 7. Repo names and the push are confirmed with the user first. | 2026-11-21 / 2026-11-21 |
+| 3 | **Matching upstream's compiler.** Upstream builds with VS 2026 (toolset v145); we used VS 2022 (v143) via an override. | **Answered: install v145** (C++ workload into the existing VS 2026 Build Tools, ~3-5 GB), then drop the override. | 2026-11-21 / 2026-11-21 |
+| 4 | **Who gets kill credit.** Kills by marines, vehicles or the environment? | **Answered: any death of a hostile counts** (ADR-001 section 6). Run 1 confirmed marine kills register. | 2026-11-21 / 2026-11-21 |
+| 5 | **Scripted deaths.** Enemies killed by mission scripts (cutscenes, `ai_kill`, unit kill flag 0x20). | **Answered: they don't count.** (Erased enemies do, #9.) | 2026-11-21 / 2026-11-21 |
+| 6 | **Telemetry difficulty.** Normal only, or also Legendary? | **Answered: also Legendary.** Telemetry doesn't record difficulty yet, so either the log gains a difficulty field or each session is labelled. | 2026-11-21 / 2026-11-21 |
+| 7 | **Milestone sizes.** | **Answered: player's choice, not fixed.** YAML options so each player picks: squad (and encounter) checks on/off, first-kill-per-species on/off, and a slider for kills per milestone, alongside their difficulty. Playtests use 25 kills per milestone. Needs an ID scheme where any slider value maps to stable IDs (ADR-001 amendment). | 2026-11-21 / 2026-11-21 |
+| 8 | **Flood infection forms.** They die through a "swarm" path the kill hook can't see (198 catalog checks retired). | **Answered: excluded for now.** Revisit after a Flood mission (c10 343 Guilty Spark) is in the telemetry. | 2026-11-21 / 2026-11-21 |
+| 9 | **Erased enemies.** A script despawning a hostile enemy (`ERASE`). | **Answered: count them** (ADR-003 amendment). Run 1: 9 hostile erases in a10, 0 in b40. | 2026-11-21 / 2026-11-21 |

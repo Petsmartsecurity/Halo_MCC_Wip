@@ -52,6 +52,12 @@ diff read; T2 = T1 + Opus QA of the diff. Executors write `docs/stage-reports/<i
   filler to balance counts, slot_data keys for the launcher.
 - [~] 5.3 (milestones + species done, fork 04504a9: launcher maps KILL events itself, so no DLL option needed) Launcher: pass killsanity options to the DLL over the pipe (new `KILLSANITY:` message, with a parser test).
   Tier T2.
+- 5.4 (QUESTIONS #7) Player-chosen kill checks. YAML options: `kill_milestone_interval` (slider, kills per milestone;
+  playtests use 25), `kill_species_checks` (on/off), `kill_squad_checks` / `kill_encounter_checks` (on/off, after
+  4.3). Milestones are capped by the chosen difficulty's reachable enemy count. ID scheme amendment to ADR-001 so
+  any slider value maps to stable, append-only IDs (e.g. local = 9000 + kill count), with the catalog, apworld and
+  launcher regenerated and the ID-agreement test extended to every slider value. Tier T2.
+- 5.5 (QUESTIONS #6) Record difficulty in telemetry (`mission_load` field) so Legendary runs fold separately.
 
 ## Phase 6 — QA
 - 6.1 apworld: WorldTestBase across every option combo + seeded generation smoke tests (scripted, many seeds).
@@ -73,5 +79,9 @@ on us doing that too, which is a much larger scope. Decision deferred to the end
 ## Decisions (user, 2026-11-21)
 - Phase 1 installs/downloads approved. Kill credit = on kill. The user will do the Phase 4 telemetry playthroughs.
 
+- QUESTIONS #1-9 answered (2026-11-21): hold upstream sharing; private GitHub backup; install toolset v145; any
+  death counts; script kills don't; erases do; Legendary telemetry too; kill checks are player options (5.4);
+  Flood excluded for now.
+
 ## Open decisions for the user
-1. Later: publish as our own fork, or contribute upstream?
+1. At Phase 7: publish as our own fork, or contribute upstream?
