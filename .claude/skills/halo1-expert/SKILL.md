@@ -25,9 +25,17 @@ Baseline build: `2025.08.16.178512.1-Release` (`data/build_fingerprint.json`). R
   enemies on Normal. Catalog (monitor excluded): 388 encounters, 1,591 squads, 25 of them spawn nothing on Normal. Full dump:
   `data/h1/actors.json` (regenerate: `python -I tools/h1/enum_actors.py <maps> data/h1/actors.json`).
 
+## Runtime (verified in Ghidra 2026-11-21; details + RVAs in docs/research/h1-kill-path.md)
+- HaloScript function table in .rdata: `[ret type][name*][parser][evaluate]`; find any script function by its name pointer.
+- AI index = encounter | sub<<16 | kind<<30 (0 enc, 1 squad, 2 platoon).
+- Runtime arrays: encounters 0x58 B (living +0x28), squads 0x0C B (living +4), actors 0x66C B
+  (encounter +0x28, squad +0x30, variant +0x4C). The scenario's +0x42C encounter count matches the Invader offset.
+- Kill event = actor_died (0xc040cc), reached from the unit death handler (0xb04564). **Erases also call actor_died**
+  via actor_erase (0xc03ea8), so guard with a flag (ADR-003).
+- Ghidra project: `re-projects/halo1` (rebuild: tools/shared/ghidra_analyze.ps1, ~11 min). Query: ghidra_query.ps1.
+
 ## Unverified — must be proven before use
-- (unverified) Runtime actor datum stores its encounter and squad index; an actor-death or unit-kill function
-  can be hooked to read them. Needs disassembly of halo1.dll (Ghidra) + in-game log validation.
+- (partly verified) Every real death reaches actor_died exactly once: needs in-game telemetry (PLAN 4).
 - (unverified) Placed != spawned: encounters can be script-only (`ai_place`), route-dependent, or respawning.
   Reachability must come from playthrough telemetry, not from map data alone.
 - (unverified) Vehicle-mounted enemies (ghost/banshee/wraith drivers) die as actors the same way.
