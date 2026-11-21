@@ -19,4 +19,9 @@ Gate 'build-fingerprint' { python -I "$root\tools\shared\build_fingerprint.py" $
 Gate 'hook-patterns'     { python -I "$root\tools\shared\check_mod_patterns.py" "$root\mcc-ap" $Mcc }
 Gate 'hardcoded-offsets' { python -I "$root\tools\shared\check_hardcoded_offsets.py" "$root\mcc-ap" "$root\data\hardcoded_offsets.json" $Mcc }
 Gate 'h1-catalog'        { python -I "$root\tools\shared\check_catalog.py" "$root\tools\h1" "$root\data\h1\actors.json" "$root\data\h1\kill_catalog.json" }
+if (Test-Path "$root\.toolchain\ap-run\worlds\halo_mcc") {
+    Gate 'apworld-tests' { powershell -NoProfile -File "$root\tools\run-ap-tests.ps1" }
+} else {
+    "SKIP   apworld-tests        .toolchain/ap-run not set up (docs/TOOLCHAIN.md)"
+}
 exit $fail

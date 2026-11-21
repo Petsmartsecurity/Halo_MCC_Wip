@@ -12,5 +12,8 @@
   `"{level} Complete"`, so the names don't match.
 - `MCCItem.game` / `MCCLocation.game` = `"Halo Master Chief Collection"` != world game `"Halo The Master Chief Collection"`.
 - `__init__.py:46` `get_filler_item_name` drops the return value (returns None).
-- Fix: open — fix in the fork with a WorldTestBase test each; offer upstream PR (needs user OK).
+- Confirmed 2026-11-21 by running the world: 9 'Complete' names missing from the data package, game string wrong on
+  every item/location, filler returns None. 4 new tests failed first, then passed after the fixes.
+- Fix: fork commit on feature/killsanity (`apworld/halo_mcc/test/test_datapackage.py` + 3 one-line fixes).
+  Upstream PR is still open and needs the user's OK.
 - Rule: run AP's generic world tests on any apworld before building on it.

@@ -38,6 +38,8 @@ before answering from memory: `docs/world api.md`, `docs/options api.md`, `docs/
 - Never assume a location fires: the client must be idempotent (resend is fine; AP de-duplicates).
 
 ## Testing
+- Fork tests: `powershell -File tools/run-ap-tests.ps1` (gate `apworld-tests`). Env: portable Python 3.13 venv
+  `.toolchain/ap-venv`, AP worktree `.toolchain/ap-run` with `worlds/halo_mcc` junctioned to `mcc-ap/apworld/halo_mcc`.
 - Generate locally: `python Generate.py` with YAMLs in `Players/`, then `python MultiServer.py <seed>.zip`.
 - Never Connect as a real player's slot on someone's server. Local throwaway room only.
 

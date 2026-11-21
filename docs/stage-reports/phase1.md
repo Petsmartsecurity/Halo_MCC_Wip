@@ -23,3 +23,10 @@ M5 sequential encounter IDs · M6 golden test over all 10 missions · minors 1�
 counts, fingerprint removals, normal_zero flag, raw strings, stronger tests, old-ID validation, header scan,
 utf-8, doc totals).
 Gates: 5/5 PASS.
+
+## Update (same day, after the user approved OpenSSL + Python 3.13)
+- OpenSSL 3.5.9 dev kit installed. The launcher now gets past OpenSSL but fails on `zlib.h`: upstream's project
+  compiles `thirdparty/zlib/*.c`, but that folder was never committed. Needs zlib 1.3.2 sources (user OK pending).
+- Portable Python 3.13 + Archipelago venv + worktree are up. Running the apworld confirmed all three upstream bugs.
+  Fixed in fork commit 75f84c5 with tests: 19 tests across 4 option combos, all passing. New gate `apworld-tests`;
+  a deliberately failing probe test proved the gate turns red.
