@@ -4,3 +4,5 @@ __pycache__/
 *.pyc
 .toolchain/
 re-projects/
+dist/
+playtest/seed/

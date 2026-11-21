@@ -17,7 +17,8 @@ Option 2, with a guard:
   (+0x2E), platoon (+0x30), variant (+0x4C), flags (+6) and unit handle (+0x10) under `__try/__except`. Report it as a
   kill only when the erase depth is 0, otherwise as an erase. Then call the original.
   Do no work beyond reads and a queue push inside the game thread.
-- A worker on the DLL side maps events to catalog IDs and emits `LOCATION_CHECKED: <id>`. Squad wipes are judged
+- The DLL sends raw `KILL`/`ERASE` events over the pipe; the **launcher** maps them to catalog IDs. That keeps code
+  injected into MCC to reads and a queue push, and the catalog lives in one place. Squad wipes are judged
   **after** the original returns (the recount has then run): squad record (0x20 array) living (+0x18) == 0 and total
   (+0x16) > 0.
 - Option 1's reads are kept as a cross-check in telemetry mode only.

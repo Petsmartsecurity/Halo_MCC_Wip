@@ -1,0 +1,9 @@
+{
+ "kActorDiedPattern": "0xc040cc",
+ "kAiCountPattern": "0xbfd308",
+ "kActorErasePattern": "0xc03ea8",
+ "kActorsFromDied": "0x2a06e68",
+ "kScenarioFromCnt": "0x1c55c78",
+ "kEncountersFromCnt": "0x29e0810",
+ "kSquadsFromCnt": "0x29e0820"
+}

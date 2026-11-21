@@ -36,7 +36,9 @@ public class DumpSig extends GhidraScript {
                     boolean moves = OperandType.isAddress(t) || OperandType.isRelative(t)
                         || in.getOperandReferences(op).length > 0;
                     // -noanalysis creates no references, so also catch RIP-relative memory operands directly
-                    if (in.getAddress(op) != null) moves = true;  // resolves RIP-relative [disp32] operands
+                    // resolves RIP-relative [disp32] operands; ignore stack/register-space addresses like [RSP+8]
+                    Address opAddr = in.getAddress(op);
+                    if (opAddr != null && opAddr.isMemoryAddress() && currentProgram.getMemory().contains(opAddr)) moves = true;
                     // LEA reg,[rip+disp] renders as "[0x18...]" with no Address object: any bracketed absolute
                     // inside the image can only be RIP-relative on x86-64 (no abs64 ModRM form exists)
                     java.util.regex.Matcher mm = java.util.regex.Pattern.compile("\\[0x([0-9a-fA-F]+)\\]")
