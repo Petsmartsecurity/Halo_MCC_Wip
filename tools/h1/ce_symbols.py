@@ -66,8 +66,15 @@ def resolve(dll, pats, loads):
 def main(argv):
     src, dll_path = pathlib.Path(argv[0]), pathlib.Path(argv[1])
     base = pathlib.Path(argv[2]) if len(argv) > 2 and not argv[2].startswith('--') else None
-    pats, loads = parse_source(src.read_text(encoding='utf-8'))
+    text = src.read_text(encoding='utf-8')
+    pats, loads = parse_source(text)
     out, errors = resolve(dll_path.read_bytes(), pats, loads)
+    declared = len(re.findall(r'constexpr RipLoad k\w+', text))
+    if declared != len(loads):  # QA m8: a RipLoad the regex misses must not be skipped silently
+        errors.append(f'{declared} RipLoad declarations but {len(loads)} parsed')
+    skipped = [n for n in loads if not any(n.endswith('From' + k) for k in FUNCS)]
+    if skipped:
+        errors.append(f'RipLoads without a From<Died|Cnt|Erase> suffix: {skipped}')
     if base and '--write' in argv and not errors:
         base.write_bytes((json.dumps(out, indent=1) + '\n').encode('utf-8'))
     elif base and base.exists():

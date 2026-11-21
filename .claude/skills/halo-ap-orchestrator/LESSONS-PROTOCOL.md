@@ -21,6 +21,6 @@ Unverified knowledge in SKILL.md is tagged `(unverified)`; remove the tag only w
 1. On this machine Python's default encoding is cp1252 and `write_text` writes CRLF. Edit scripts must use
    `read_text(encoding='utf-8')` / `write_bytes(s.encode('utf-8'))`. It broke build_catalog.py once.
 2. Backslashes do not survive a bash heredoc that feeds a Python string literal in this shell: a backslash-t
-   became a TAB, a backslash-a became a BELL, a backslash-x90 became U+0090. It happened 4 times on 2026-11-21
+   became a TAB, a backslash-a became a BELL, a backslash-x90 became U+0090. It happened 6 times on 2026-11-21, twice by the orchestrator after writing this rule
    (sigscan test, run-gates.ps1, this file). **Any edit to a line that contains a backslash (Windows paths,
    byte escapes, regexes) goes through the Edit or Write tool, never a heredoc script.**

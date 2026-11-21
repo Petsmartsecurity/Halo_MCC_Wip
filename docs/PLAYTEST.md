@@ -31,6 +31,11 @@ Legendary afterwards is optional (QUESTIONS.md #6).
 `partial` or `not_seen`. It also confirms the open runtime questions in `docs/research/h1-kill-path.md`: one
 death per kill, vehicle drivers, Flood, co-op.
 
+## Things to glance at while playing (from QA)
+- The `HaloAP Dll Console` window should print `[hook] (kill) installed` after each mission loads. If it says
+  `Kill hook not installed` (with an MH_ error), restart MCC through the launcher; nothing is being recorded.
+- Reverting to a checkpoint is fine; the analysis de-duplicates by actor and mission load.
+
 ## If something goes wrong
 - The game won't start, or stays modded after a crash: verify the files in Steam (Halo MCC -> Properties ->
   Installed Files -> Verify integrity), as the upstream setup guide says.

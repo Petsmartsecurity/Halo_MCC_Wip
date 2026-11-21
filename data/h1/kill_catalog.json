@@ -6931,7 +6931,8 @@
   "mission": "c10",
   "encounter": 4,
   "name": "swamp_b_infection cleared",
-  "id": 1010060004
+  "id": 1010060004,
+  "retired": true
  },
  "c10/enc/5/int_a_flood": {
   "kind": "encounter",
@@ -6959,14 +6960,16 @@
   "mission": "c10",
   "encounter": 8,
   "name": "int_c_infection cleared",
-  "id": 1010060008
+  "id": 1010060008,
+  "retired": true
  },
  "c10/enc/10/int_a_infection": {
   "kind": "encounter",
   "mission": "c10",
   "encounter": 10,
   "name": "int_a_infection cleared",
-  "id": 1010060009
+  "id": 1010060009,
+  "retired": true
  },
  "c10/enc/12/int_b_flood": {
   "kind": "encounter",
@@ -6980,7 +6983,8 @@
   "mission": "c10",
   "encounter": 13,
   "name": "int_b_infection cleared",
-  "id": 1010060011
+  "id": 1010060011,
+  "retired": true
  },
  "c10/enc/14/int_b_covenant": {
   "kind": "encounter",
@@ -6994,7 +6998,8 @@
   "mission": "c10",
   "encounter": 15,
   "name": "int_b_infection_2 cleared",
-  "id": 1010060013
+  "id": 1010060013,
+  "retired": true
  },
  "c10/enc/16/int_d_flood": {
   "kind": "encounter",
@@ -7008,7 +7013,8 @@
   "mission": "c10",
   "encounter": 17,
   "name": "int_d_infection cleared",
-  "id": 1010060015
+  "id": 1010060015,
+  "retired": true
  },
  "c10/enc/20/swamp_b_flood_2": {
   "kind": "encounter",
@@ -7064,7 +7070,8 @@
   "mission": "c10",
   "encounter": 31,
   "name": "laba_infection cleared",
-  "id": 1010060023
+  "id": 1010060023,
+  "retired": true
  },
  "c10/enc/32/halla_top": {
   "kind": "encounter",
@@ -7085,14 +7092,16 @@
   "mission": "c10",
   "encounter": 35,
   "name": "int_b_inf cleared",
-  "id": 1010060026
+  "id": 1010060026,
+  "retired": true
  },
  "c10/enc/37/infection": {
   "kind": "encounter",
   "mission": "c10",
   "encounter": 37,
   "name": "infection cleared",
-  "id": 1010060027
+  "id": 1010060027,
+  "retired": true
  },
  "c10/sq/0.0/swamp_a_covenant.grunts_insertion": {
   "kind": "squad",
@@ -7356,7 +7365,8 @@
   "encounter": 4,
   "squad": 0,
   "name": "swamp_b_infection/infection_a1 wiped",
-  "id": 1010061031
+  "id": 1010061031,
+  "retired": true
  },
  "c10/sq/4.1/swamp_b_infection.infection_a2": {
   "kind": "squad",
@@ -7364,7 +7374,8 @@
   "encounter": 4,
   "squad": 1,
   "name": "swamp_b_infection/infection_a2 wiped",
-  "id": 1010061032
+  "id": 1010061032,
+  "retired": true
  },
  "c10/sq/4.2/swamp_b_infection.infection_b": {
   "kind": "squad",
@@ -7372,7 +7383,8 @@
   "encounter": 4,
   "squad": 2,
   "name": "swamp_b_infection/infection_b wiped",
-  "id": 1010061033
+  "id": 1010061033,
+  "retired": true
  },
  "c10/sq/4.3/swamp_b_infection.infection_c": {
   "kind": "squad",
@@ -7380,7 +7392,8 @@
   "encounter": 4,
   "squad": 3,
   "name": "swamp_b_infection/infection_c wiped",
-  "id": 1010061034
+  "id": 1010061034,
+  "retired": true
  },
  "c10/sq/4.4/swamp_b_infection.infection_d": {
   "kind": "squad",
@@ -7388,7 +7401,8 @@
   "encounter": 4,
   "squad": 4,
   "name": "swamp_b_infection/infection_d wiped",
-  "id": 1010061035
+  "id": 1010061035,
+  "retired": true
  },
  "c10/sq/4.5/swamp_b_infection.infection_e": {
   "kind": "squad",
@@ -7396,7 +7410,8 @@
   "encounter": 4,
   "squad": 5,
   "name": "swamp_b_infection/infection_e wiped",
-  "id": 1010061036
+  "id": 1010061036,
+  "retired": true
  },
  "c10/sq/4.6/swamp_b_infection.infection_f": {
   "kind": "squad",
@@ -7404,7 +7419,8 @@
   "encounter": 4,
   "squad": 6,
   "name": "swamp_b_infection/infection_f wiped",
-  "id": 1010061037
+  "id": 1010061037,
+  "retired": true
  },
  "c10/sq/4.7/swamp_b_infection.infection_initial": {
   "kind": "squad",
@@ -7412,7 +7428,8 @@
   "encounter": 4,
   "squad": 7,
   "name": "swamp_b_infection/infection_initial wiped",
-  "id": 1010061038
+  "id": 1010061038,
+  "retired": true
  },
  "c10/sq/5.0/int_a_flood.tinylab_c": {
   "kind": "squad",
@@ -7693,7 +7710,8 @@
   "encounter": 8,
   "squad": 0,
   "name": "int_c_infection/lift_b wiped",
-  "id": 1010061073
+  "id": 1010061073,
+  "retired": true
  },
  "c10/sq/8.1/int_c_infection.bay_a": {
   "kind": "squad",
@@ -7701,7 +7719,8 @@
   "encounter": 8,
   "squad": 1,
   "name": "int_c_infection/bay_a wiped",
-  "id": 1010061074
+  "id": 1010061074,
+  "retired": true
  },
  "c10/sq/8.2/int_c_infection.lab_a": {
   "kind": "squad",
@@ -7709,7 +7728,8 @@
   "encounter": 8,
   "squad": 2,
   "name": "int_c_infection/lab_a wiped",
-  "id": 1010061075
+  "id": 1010061075,
+  "retired": true
  },
  "c10/sq/8.3/int_c_infection.lab_b": {
   "kind": "squad",
@@ -7717,7 +7737,8 @@
   "encounter": 8,
   "squad": 3,
   "name": "int_c_infection/lab_b wiped",
-  "id": 1010061076
+  "id": 1010061076,
+  "retired": true
  },
  "c10/sq/8.4/int_c_infection.hall_a": {
   "kind": "squad",
@@ -7725,7 +7746,8 @@
   "encounter": 8,
   "squad": 4,
   "name": "int_c_infection/hall_a wiped",
-  "id": 1010061077
+  "id": 1010061077,
+  "retired": true
  },
  "c10/sq/8.5/int_c_infection.hall_b": {
   "kind": "squad",
@@ -7733,7 +7755,8 @@
   "encounter": 8,
   "squad": 5,
   "name": "int_c_infection/hall_b wiped",
-  "id": 1010061078
+  "id": 1010061078,
+  "retired": true
  },
  "c10/sq/8.12/int_c_infection.bay_a_chasers": {
   "kind": "squad",
@@ -7741,7 +7764,8 @@
   "encounter": 8,
   "squad": 12,
   "name": "int_c_infection/bay_a_chasers wiped",
-  "id": 1010061079
+  "id": 1010061079,
+  "retired": true
  },
  "c10/sq/10.0/int_a_infection.hall_b": {
   "kind": "squad",
@@ -7749,7 +7773,8 @@
   "encounter": 10,
   "squad": 0,
   "name": "int_a_infection/hall_b wiped",
-  "id": 1010061080
+  "id": 1010061080,
+  "retired": true
  },
  "c10/sq/10.1/int_a_infection.tinylab_c": {
   "kind": "squad",
@@ -7757,7 +7782,8 @@
   "encounter": 10,
   "squad": 1,
   "name": "int_a_infection/tinylab_c wiped",
-  "id": 1010061081
+  "id": 1010061081,
+  "retired": true
  },
  "c10/sq/10.2/int_a_infection.tinylab_d": {
   "kind": "squad",
@@ -7765,7 +7791,8 @@
   "encounter": 10,
   "squad": 2,
   "name": "int_a_infection/tinylab_d wiped",
-  "id": 1010061082
+  "id": 1010061082,
+  "retired": true
  },
  "c10/sq/10.3/int_a_infection.lift_a": {
   "kind": "squad",
@@ -7773,7 +7800,8 @@
   "encounter": 10,
   "squad": 3,
   "name": "int_a_infection/lift_a wiped",
-  "id": 1010061083
+  "id": 1010061083,
+  "retired": true
  },
  "c10/sq/10.4/int_a_infection.ante_a": {
   "kind": "squad",
@@ -7781,7 +7809,8 @@
   "encounter": 10,
   "squad": 4,
   "name": "int_a_infection/ante_a wiped",
-  "id": 1010061084
+  "id": 1010061084,
+  "retired": true
  },
  "c10/sq/10.5/int_a_infection.lab_a_hole": {
   "kind": "squad",
@@ -7789,7 +7818,8 @@
   "encounter": 10,
   "squad": 5,
   "name": "int_a_infection/lab_a_hole wiped",
-  "id": 1010061085
+  "id": 1010061085,
+  "retired": true
  },
  "c10/sq/10.6/int_a_infection.lab_a": {
   "kind": "squad",
@@ -7797,7 +7827,8 @@
   "encounter": 10,
   "squad": 6,
   "name": "int_a_infection/lab_a wiped",
-  "id": 1010061086
+  "id": 1010061086,
+  "retired": true
  },
  "c10/sq/10.7/int_a_infection.bay_a": {
   "kind": "squad",
@@ -7805,7 +7836,8 @@
   "encounter": 10,
   "squad": 7,
   "name": "int_a_infection/bay_a wiped",
-  "id": 1010061087
+  "id": 1010061087,
+  "retired": true
  },
  "c10/sq/10.8/int_a_infection.lift_b": {
   "kind": "squad",
@@ -7813,7 +7845,8 @@
   "encounter": 10,
   "squad": 8,
   "name": "int_a_infection/lift_b wiped",
-  "id": 1010061088
+  "id": 1010061088,
+  "retired": true
  },
  "c10/sq/12.0/int_b_flood.control_a": {
   "kind": "squad",
@@ -7965,7 +7998,8 @@
   "encounter": 13,
   "squad": 0,
   "name": "int_b_infection/control_a wiped",
-  "id": 1010061107
+  "id": 1010061107,
+  "retired": true
  },
  "c10/sq/13.1/int_b_infection.control_b": {
   "kind": "squad",
@@ -7973,7 +8007,8 @@
   "encounter": 13,
   "squad": 1,
   "name": "int_b_infection/control_b wiped",
-  "id": 1010061108
+  "id": 1010061108,
+  "retired": true
  },
  "c10/sq/13.2/int_b_infection.control_c": {
   "kind": "squad",
@@ -7981,7 +8016,8 @@
   "encounter": 13,
   "squad": 2,
   "name": "int_b_infection/control_c wiped",
-  "id": 1010061109
+  "id": 1010061109,
+  "retired": true
  },
  "c10/sq/13.3/int_b_infection.control_d": {
   "kind": "squad",
@@ -7989,7 +8025,8 @@
   "encounter": 13,
   "squad": 3,
   "name": "int_b_infection/control_d wiped",
-  "id": 1010061110
+  "id": 1010061110,
+  "retired": true
  },
  "c10/sq/13.4/int_b_infection.control_e": {
   "kind": "squad",
@@ -7997,7 +8034,8 @@
   "encounter": 13,
   "squad": 4,
   "name": "int_b_infection/control_e wiped",
-  "id": 1010061111
+  "id": 1010061111,
+  "retired": true
  },
  "c10/sq/13.5/int_b_infection.control_f": {
   "kind": "squad",
@@ -8005,7 +8043,8 @@
   "encounter": 13,
   "squad": 5,
   "name": "int_b_infection/control_f wiped",
-  "id": 1010061112
+  "id": 1010061112,
+  "retired": true
  },
  "c10/sq/13.6/int_b_infection.control_g": {
   "kind": "squad",
@@ -8013,7 +8052,8 @@
   "encounter": 13,
   "squad": 6,
   "name": "int_b_infection/control_g wiped",
-  "id": 1010061113
+  "id": 1010061113,
+  "retired": true
  },
  "c10/sq/13.7/int_b_infection.control_h": {
   "kind": "squad",
@@ -8021,7 +8061,8 @@
   "encounter": 13,
   "squad": 7,
   "name": "int_b_infection/control_h wiped",
-  "id": 1010061114
+  "id": 1010061114,
+  "retired": true
  },
  "c10/sq/13.8/int_b_infection.control_ini": {
   "kind": "squad",
@@ -8029,7 +8070,8 @@
   "encounter": 13,
   "squad": 8,
   "name": "int_b_infection/control_ini wiped",
-  "id": 1010061115
+  "id": 1010061115,
+  "retired": true
  },
  "c10/sq/14.0/int_b_covenant.grunts_lab_b_bot": {
   "kind": "squad",
@@ -8053,7 +8095,8 @@
   "encounter": 15,
   "squad": 0,
   "name": "int_b_infection_2/hall_d wiped",
-  "id": 1010061118
+  "id": 1010061118,
+  "retired": true
  },
  "c10/sq/15.1/int_b_infection_2.tinylab_h": {
   "kind": "squad",
@@ -8061,7 +8104,8 @@
   "encounter": 15,
   "squad": 1,
   "name": "int_b_infection_2/tinylab_h wiped",
-  "id": 1010061119
+  "id": 1010061119,
+  "retired": true
  },
  "c10/sq/15.2/int_b_infection_2.tinylab_g": {
   "kind": "squad",
@@ -8069,7 +8113,8 @@
   "encounter": 15,
   "squad": 2,
   "name": "int_b_infection_2/tinylab_g wiped",
-  "id": 1010061120
+  "id": 1010061120,
+  "retired": true
  },
  "c10/sq/15.3/int_b_infection_2.ante_b": {
   "kind": "squad",
@@ -8077,7 +8122,8 @@
   "encounter": 15,
   "squad": 3,
   "name": "int_b_infection_2/ante_b wiped",
-  "id": 1010061121
+  "id": 1010061121,
+  "retired": true
  },
  "c10/sq/15.4/int_b_infection_2.lab_b": {
   "kind": "squad",
@@ -8085,7 +8131,8 @@
   "encounter": 15,
   "squad": 4,
   "name": "int_b_infection_2/lab_b wiped",
-  "id": 1010061122
+  "id": 1010061122,
+  "retired": true
  },
  "c10/sq/15.5/int_b_infection_2.lab_b_hole": {
   "kind": "squad",
@@ -8093,7 +8140,8 @@
   "encounter": 15,
   "squad": 5,
   "name": "int_b_infection_2/lab_b_hole wiped",
-  "id": 1010061123
+  "id": 1010061123,
+  "retired": true
  },
  "c10/sq/15.6/int_b_infection_2.bay_b": {
   "kind": "squad",
@@ -8101,7 +8149,8 @@
   "encounter": 15,
   "squad": 6,
   "name": "int_b_infection_2/bay_b wiped",
-  "id": 1010061124
+  "id": 1010061124,
+  "retired": true
  },
  "c10/sq/16.0/int_d_flood.bay_b": {
   "kind": "squad",
@@ -8237,7 +8286,8 @@
   "encounter": 17,
   "squad": 0,
   "name": "int_d_infection/lift_c wiped",
-  "id": 1010061141
+  "id": 1010061141,
+  "retired": true
  },
  "c10/sq/17.1/int_d_infection.lift_d": {
   "kind": "squad",
@@ -8245,7 +8295,8 @@
   "encounter": 17,
   "squad": 1,
   "name": "int_d_infection/lift_d wiped",
-  "id": 1010061142
+  "id": 1010061142,
+  "retired": true
  },
  "c10/sq/17.2/int_d_infection.bay_b": {
   "kind": "squad",
@@ -8253,7 +8304,8 @@
   "encounter": 17,
   "squad": 2,
   "name": "int_d_infection/bay_b wiped",
-  "id": 1010061143
+  "id": 1010061143,
+  "retired": true
  },
  "c10/sq/17.3/int_d_infection.bay_c": {
   "kind": "squad",
@@ -8261,7 +8313,8 @@
   "encounter": 17,
   "squad": 3,
   "name": "int_d_infection/bay_c wiped",
-  "id": 1010061144
+  "id": 1010061144,
+  "retired": true
  },
  "c10/sq/17.4/int_d_infection.lab_d": {
   "kind": "squad",
@@ -8269,7 +8322,8 @@
   "encounter": 17,
   "squad": 4,
   "name": "int_d_infection/lab_d wiped",
-  "id": 1010061145
+  "id": 1010061145,
+  "retired": true
  },
  "c10/sq/17.5/int_d_infection.hall_d": {
   "kind": "squad",
@@ -8277,7 +8331,8 @@
   "encounter": 17,
   "squad": 5,
   "name": "int_d_infection/hall_d wiped",
-  "id": 1010061146
+  "id": 1010061146,
+  "retired": true
  },
  "c10/sq/17.6/int_d_infection.hall_e": {
   "kind": "squad",
@@ -8285,7 +8340,8 @@
   "encounter": 17,
   "squad": 6,
   "name": "int_d_infection/hall_e wiped",
-  "id": 1010061147
+  "id": 1010061147,
+  "retired": true
  },
  "c10/sq/17.7/int_d_infection.hall_f": {
   "kind": "squad",
@@ -8293,7 +8349,8 @@
   "encounter": 17,
   "squad": 7,
   "name": "int_d_infection/hall_f wiped",
-  "id": 1010061148
+  "id": 1010061148,
+  "retired": true
  },
  "c10/sq/17.8/int_d_infection.hall_g": {
   "kind": "squad",
@@ -8301,7 +8358,8 @@
   "encounter": 17,
   "squad": 8,
   "name": "int_d_infection/hall_g wiped",
-  "id": 1010061149
+  "id": 1010061149,
+  "retired": true
  },
  "c10/sq/20.0/swamp_b_flood_2.gauntlet_left": {
   "kind": "squad",
@@ -8341,7 +8399,8 @@
   "encounter": 20,
   "squad": 4,
   "name": "swamp_b_flood_2/gauntlet_infection wiped",
-  "id": 1010061154
+  "id": 1010061154,
+  "retired": true
  },
  "c10/sq/25.0/enc_swamp1.squadA": {
   "kind": "squad",
@@ -8485,7 +8544,8 @@
   "encounter": 31,
   "squad": 0,
   "name": "laba_infection/infection_bomb wiped",
-  "id": 1010061172
+  "id": 1010061172,
+  "retired": true
  },
  "c10/sq/32.0/halla_top.front_jackal": {
   "kind": "squad",
@@ -8509,7 +8569,8 @@
   "encounter": 35,
   "squad": 0,
   "name": "int_b_inf/bayb_1 wiped",
-  "id": 1010061175
+  "id": 1010061175,
+  "retired": true
  },
  "c10/sq/35.1/int_b_inf.bay_2": {
   "kind": "squad",
@@ -8517,7 +8578,8 @@
   "encounter": 35,
   "squad": 1,
   "name": "int_b_inf/bay_2 wiped",
-  "id": 1010061176
+  "id": 1010061176,
+  "retired": true
  },
  "c10/sq/37.0/infection.control_room_f": {
   "kind": "squad",
@@ -8525,7 +8587,8 @@
   "encounter": 37,
   "squad": 0,
   "name": "infection/control_room_f wiped",
-  "id": 1010061177
+  "id": 1010061177,
+  "retired": true
  },
  "c10/sq/37.1/infection.back_r": {
   "kind": "squad",
@@ -8533,7 +8596,8 @@
   "encounter": 37,
   "squad": 1,
   "name": "infection/back_r wiped",
-  "id": 1010061178
+  "id": 1010061178,
+  "retired": true
  },
  "c10/sq/37.2/infection.back_l": {
   "kind": "squad",
@@ -8541,7 +8605,8 @@
   "encounter": 37,
   "squad": 2,
   "name": "infection/back_l wiped",
-  "id": 1010061179
+  "id": 1010061179,
+  "retired": true
  },
  "c10/ms/10": {
   "kind": "milestone",
@@ -8576,21 +8641,24 @@
   "mission": "c10",
   "threshold": 200,
   "name": "200 kills",
-  "id": 1010069004
+  "id": 1010069004,
+  "retired": true
  },
  "c10/ms/400": {
   "kind": "milestone",
   "mission": "c10",
   "threshold": 400,
   "name": "400 kills",
-  "id": 1010069005
+  "id": 1010069005,
+  "retired": true
  },
  "c10/sp/flood_infection": {
   "kind": "species",
   "mission": "c10",
   "species": "flood_infection",
   "name": "first flood_infection kill",
-  "id": 1010069006
+  "id": 1010069006,
+  "retired": true
  },
  "c10/sp/floodcombat elite": {
   "kind": "species",
@@ -9094,42 +9162,48 @@
   "mission": "c20",
   "encounter": 70,
   "name": "enc2_0 cleared",
-  "id": 1010070066
+  "id": 1010070066,
+  "retired": true
  },
  "c20/enc/72/enc1_9": {
   "kind": "encounter",
   "mission": "c20",
   "encounter": 72,
   "name": "enc1_9 cleared",
-  "id": 1010070067
+  "id": 1010070067,
+  "retired": true
  },
  "c20/enc/73/enc3_6_flood": {
   "kind": "encounter",
   "mission": "c20",
   "encounter": 73,
   "name": "enc3_6_flood cleared",
-  "id": 1010070068
+  "id": 1010070068,
+  "retired": true
  },
  "c20/enc/75/enc5_0": {
   "kind": "encounter",
   "mission": "c20",
   "encounter": 75,
   "name": "enc5_0 cleared",
-  "id": 1010070069
+  "id": 1010070069,
+  "retired": true
  },
  "c20/enc/76/enc7_0": {
   "kind": "encounter",
   "mission": "c20",
   "encounter": 76,
   "name": "enc7_0 cleared",
-  "id": 1010070070
+  "id": 1010070070,
+  "retired": true
  },
  "c20/enc/78/enc4_0": {
   "kind": "encounter",
   "mission": "c20",
   "encounter": 78,
   "name": "enc4_0 cleared",
-  "id": 1010070071
+  "id": 1010070071,
+  "retired": true
  },
  "c20/enc/80/enc7_12": {
   "kind": "encounter",
@@ -9160,7 +9234,8 @@
   "encounter": 1,
   "squad": 1,
   "name": "enc1/infs wiped",
-  "id": 1010071002
+  "id": 1010071002,
+  "retired": true
  },
  "c20/sq/1.2/enc1.carriers2": {
   "kind": "squad",
@@ -9184,7 +9259,8 @@
   "encounter": 1,
   "squad": 4,
   "name": "enc1/infs2 wiped",
-  "id": 1010071005
+  "id": 1010071005,
+  "retired": true
  },
  "c20/sq/2.0/enc2.combats": {
   "kind": "squad",
@@ -9208,7 +9284,8 @@
   "encounter": 2,
   "squad": 2,
   "name": "enc2/infs wiped",
-  "id": 1010071008
+  "id": 1010071008,
+  "retired": true
  },
  "c20/sq/3.0/enc3.combats": {
   "kind": "squad",
@@ -9248,7 +9325,8 @@
   "encounter": 4,
   "squad": 2,
   "name": "enc4/infs wiped",
-  "id": 1010071013
+  "id": 1010071013,
+  "retired": true
  },
  "c20/sq/5.0/enc5.combats": {
   "kind": "squad",
@@ -9272,7 +9350,8 @@
   "encounter": 5,
   "squad": 2,
   "name": "enc5/infs wiped",
-  "id": 1010071016
+  "id": 1010071016,
+  "retired": true
  },
  "c20/sq/5.3/enc5.infs2": {
   "kind": "squad",
@@ -9280,7 +9359,8 @@
   "encounter": 5,
   "squad": 3,
   "name": "enc5/infs2 wiped",
-  "id": 1010071017
+  "id": 1010071017,
+  "retired": true
  },
  "c20/sq/6.0/enc6.combats": {
   "kind": "squad",
@@ -9296,7 +9376,8 @@
   "encounter": 6,
   "squad": 1,
   "name": "enc6/infs wiped",
-  "id": 1010071019
+  "id": 1010071019,
+  "retired": true
  },
  "c20/sq/7.0/enc7.combats": {
   "kind": "squad",
@@ -9400,7 +9481,8 @@
   "encounter": 11,
   "squad": 2,
   "name": "enc2_3/infs wiped",
-  "id": 1010071032
+  "id": 1010071032,
+  "retired": true
  },
  "c20/sq/12.0/enc2_4.combats": {
   "kind": "squad",
@@ -9464,7 +9546,8 @@
   "encounter": 15,
   "squad": 2,
   "name": "enc2_7/infs wiped",
-  "id": 1010071040
+  "id": 1010071040,
+  "retired": true
  },
  "c20/sq/16.0/enc2_8.combats": {
   "kind": "squad",
@@ -9560,7 +9643,8 @@
   "encounter": 21,
   "squad": 2,
   "name": "enc2_12b/infections wiped",
-  "id": 1010071052
+  "id": 1010071052,
+  "retired": true
  },
  "c20/sq/22.0/enc3_1.carriers": {
   "kind": "squad",
@@ -9656,7 +9740,8 @@
   "encounter": 27,
   "squad": 2,
   "name": "enc4_2/infs wiped",
-  "id": 1010071064
+  "id": 1010071064,
+  "retired": true
  },
  "c20/sq/28.0/enc4_3.combats": {
   "kind": "squad",
@@ -9936,7 +10021,8 @@
   "encounter": 49,
   "squad": 3,
   "name": "enc5_6/squad3_infs wiped",
-  "id": 1010071099
+  "id": 1010071099,
+  "retired": true
  },
  "c20/sq/49.4/enc5_6.squad2b": {
   "kind": "squad",
@@ -10008,7 +10094,8 @@
   "encounter": 54,
   "squad": 2,
   "name": "enc6_4/infs wiped",
-  "id": 1010071108
+  "id": 1010071108,
+  "retired": true
  },
  "c20/sq/55.0/enc6_5.sacrifices": {
   "kind": "squad",
@@ -10176,7 +10263,8 @@
   "encounter": 67,
   "squad": 5,
   "name": "enc7_9/infs wiped",
-  "id": 1010071129
+  "id": 1010071129,
+  "retired": true
  },
  "c20/sq/68.0/enc6_8.combats": {
   "kind": "squad",
@@ -10200,7 +10288,8 @@
   "encounter": 70,
   "squad": 0,
   "name": "enc2_0/infs wiped",
-  "id": 1010071132
+  "id": 1010071132,
+  "retired": true
  },
  "c20/sq/72.0/enc1_9.infs": {
   "kind": "squad",
@@ -10208,7 +10297,8 @@
   "encounter": 72,
   "squad": 0,
   "name": "enc1_9/infs wiped",
-  "id": 1010071133
+  "id": 1010071133,
+  "retired": true
  },
  "c20/sq/73.0/enc3_6_flood.infs": {
   "kind": "squad",
@@ -10216,7 +10306,8 @@
   "encounter": 73,
   "squad": 0,
   "name": "enc3_6_flood/infs wiped",
-  "id": 1010071134
+  "id": 1010071134,
+  "retired": true
  },
  "c20/sq/73.1/enc3_6_flood.infs2": {
   "kind": "squad",
@@ -10224,7 +10315,8 @@
   "encounter": 73,
   "squad": 1,
   "name": "enc3_6_flood/infs2 wiped",
-  "id": 1010071135
+  "id": 1010071135,
+  "retired": true
  },
  "c20/sq/75.0/enc5_0.infs": {
   "kind": "squad",
@@ -10232,7 +10324,8 @@
   "encounter": 75,
   "squad": 0,
   "name": "enc5_0/infs wiped",
-  "id": 1010071136
+  "id": 1010071136,
+  "retired": true
  },
  "c20/sq/76.0/enc7_0.infs": {
   "kind": "squad",
@@ -10240,7 +10333,8 @@
   "encounter": 76,
   "squad": 0,
   "name": "enc7_0/infs wiped",
-  "id": 1010071137
+  "id": 1010071137,
+  "retired": true
  },
  "c20/sq/78.0/enc4_0.infs": {
   "kind": "squad",
@@ -10248,7 +10342,8 @@
   "encounter": 78,
   "squad": 0,
   "name": "enc4_0/infs wiped",
-  "id": 1010071138
+  "id": 1010071138,
+  "retired": true
  },
  "c20/sq/80.0/enc7_12.squadA": {
   "kind": "squad",
@@ -10288,7 +10383,8 @@
   "encounter": 80,
   "squad": 4,
   "name": "enc7_12/infsA wiped",
-  "id": 1010071143
+  "id": 1010071143,
+  "retired": true
  },
  "c20/sq/80.5/enc7_12.infsB": {
   "kind": "squad",
@@ -10296,7 +10392,8 @@
   "encounter": 80,
   "squad": 5,
   "name": "enc7_12/infsB wiped",
-  "id": 1010071144
+  "id": 1010071144,
+  "retired": true
  },
  "c20/ms/10": {
   "kind": "milestone",
@@ -10331,14 +10428,16 @@
   "mission": "c20",
   "threshold": 200,
   "name": "200 kills",
-  "id": 1010079004
+  "id": 1010079004,
+  "retired": true
  },
  "c20/sp/flood_infection": {
   "kind": "species",
   "mission": "c20",
   "species": "flood_infection",
   "name": "first flood_infection kill",
-  "id": 1010079005
+  "id": 1010079005,
+  "retired": true
  },
  "c20/sp/floodcarrier": {
   "kind": "species",
@@ -10513,7 +10612,8 @@
   "mission": "c40",
   "encounter": 20,
   "name": "e39_a cleared",
-  "id": 1010080020
+  "id": 1010080020,
+  "retired": true
  },
  "c40/enc/21/e40_a": {
   "kind": "encounter",
@@ -10534,7 +10634,8 @@
   "mission": "c40",
   "encounter": 23,
   "name": "e43_a cleared",
-  "id": 1010080023
+  "id": 1010080023,
+  "retired": true
  },
  "c40/enc/24/e44_a": {
   "kind": "encounter",
@@ -10667,7 +10768,8 @@
   "mission": "c40",
   "encounter": 43,
   "name": "e33_b cleared",
-  "id": 1010080042
+  "id": 1010080042,
+  "retired": true
  },
  "c40/enc/44/e41_b": {
   "kind": "encounter",
@@ -10681,7 +10783,8 @@
   "mission": "c40",
   "encounter": 45,
   "name": "e41_c cleared",
-  "id": 1010080044
+  "id": 1010080044,
+  "retired": true
  },
  "c40/enc/46/e43_b": {
   "kind": "encounter",
@@ -10695,7 +10798,8 @@
   "mission": "c40",
   "encounter": 47,
   "name": "e43_c cleared",
-  "id": 1010080046
+  "id": 1010080046,
+  "retired": true
  },
  "c40/enc/48/e46_c": {
   "kind": "encounter",
@@ -10758,7 +10862,8 @@
   "mission": "c40",
   "encounter": 57,
   "name": "e52_c cleared",
-  "id": 1010080055
+  "id": 1010080055,
+  "retired": true
  },
  "c40/enc/58/e60_e": {
   "kind": "encounter",
@@ -11437,7 +11542,8 @@
   "encounter": 20,
   "squad": 0,
   "name": "e39_a/flo_inf_a wiped",
-  "id": 1010081076
+  "id": 1010081076,
+  "retired": true
  },
  "c40/sq/21.0/e40_a.pilot_a": {
   "kind": "squad",
@@ -11509,7 +11615,8 @@
   "encounter": 22,
   "squad": 7,
   "name": "e41_a/flo_inf_c wiped",
-  "id": 1010081085
+  "id": 1010081085,
+  "retired": true
  },
  "c40/sq/23.0/e43_a.squads_block_0": {
   "kind": "squad",
@@ -11517,7 +11624,8 @@
   "encounter": 23,
   "squad": 0,
   "name": "e43_a/squads_block_0 wiped",
-  "id": 1010081086
+  "id": 1010081086,
+  "retired": true
  },
  "c40/sq/24.0/e44_a.ambush": {
   "kind": "squad",
@@ -11725,7 +11833,8 @@
   "encounter": 31,
   "squad": 2,
   "name": "e58_a/wave2b wiped",
-  "id": 1010081112
+  "id": 1010081112,
+  "retired": true
  },
  "c40/sq/31.3/e58_a.wave3a": {
   "kind": "squad",
@@ -11757,7 +11866,8 @@
   "encounter": 31,
   "squad": 6,
   "name": "e58_a/wave4b wiped",
-  "id": 1010081116
+  "id": 1010081116,
+  "retired": true
  },
  "c40/sq/31.7/e58_a.wave4c": {
   "kind": "squad",
@@ -11885,7 +11995,8 @@
   "encounter": 36,
   "squad": 0,
   "name": "e38_a/inf_a wiped",
-  "id": 1010081132
+  "id": 1010081132,
+  "retired": true
  },
  "c40/sq/36.1/e38_a.inf_b": {
   "kind": "squad",
@@ -11893,7 +12004,8 @@
   "encounter": 36,
   "squad": 1,
   "name": "e38_a/inf_b wiped",
-  "id": 1010081133
+  "id": 1010081133,
+  "retired": true
  },
  "c40/sq/36.2/e38_a.flood_unarmed": {
   "kind": "squad",
@@ -11997,7 +12109,8 @@
   "encounter": 43,
   "squad": 0,
   "name": "e33_b/inf_1 wiped",
-  "id": 1010081146
+  "id": 1010081146,
+  "retired": true
  },
  "c40/sq/43.1/e33_b.inf_2": {
   "kind": "squad",
@@ -12005,7 +12118,8 @@
   "encounter": 43,
   "squad": 1,
   "name": "e33_b/inf_2 wiped",
-  "id": 1010081147
+  "id": 1010081147,
+  "retired": true
  },
  "c40/sq/44.0/e41_b.jumpers": {
   "kind": "squad",
@@ -12021,7 +12135,8 @@
   "encounter": 45,
   "squad": 0,
   "name": "e41_c/flood_inf wiped",
-  "id": 1010081149
+  "id": 1010081149,
+  "retired": true
  },
  "c40/sq/45.1/e41_c.flood_inf": {
   "kind": "squad",
@@ -12029,7 +12144,8 @@
   "encounter": 45,
   "squad": 1,
   "name": "e41_c/flood_inf wiped",
-  "id": 1010081150
+  "id": 1010081150,
+  "retired": true
  },
  "c40/sq/45.2/e41_c.flood_inf": {
   "kind": "squad",
@@ -12037,7 +12153,8 @@
   "encounter": 45,
   "squad": 2,
   "name": "e41_c/flood_inf wiped",
-  "id": 1010081151
+  "id": 1010081151,
+  "retired": true
  },
  "c40/sq/46.0/e43_b.jumpers": {
   "kind": "squad",
@@ -12053,7 +12170,8 @@
   "encounter": 46,
   "squad": 1,
   "name": "e43_b/flo_inf wiped",
-  "id": 1010081153
+  "id": 1010081153,
+  "retired": true
  },
  "c40/sq/46.2/e43_b.flo_eli_sho_c": {
   "kind": "squad",
@@ -12093,7 +12211,8 @@
   "encounter": 47,
   "squad": 0,
   "name": "e43_c/flo_inf wiped",
-  "id": 1010081158
+  "id": 1010081158,
+  "retired": true
  },
  "c40/sq/48.0/e46_c.attack_a": {
   "kind": "squad",
@@ -12229,7 +12348,8 @@
   "encounter": 52,
   "squad": 1,
   "name": "e59_b/inf wiped",
-  "id": 1010081175
+  "id": 1010081175,
+  "retired": true
  },
  "c40/sq/53.0/e59_c.flo_roc_a": {
   "kind": "squad",
@@ -12349,7 +12469,8 @@
   "encounter": 57,
   "squad": 0,
   "name": "e52_c/flood_inf_a wiped",
-  "id": 1010081190
+  "id": 1010081190,
+  "retired": true
  },
  "c40/sq/57.1/e52_c.flood_inf_b": {
   "kind": "squad",
@@ -12357,7 +12478,8 @@
   "encounter": 57,
   "squad": 1,
   "name": "e52_c/flood_inf_b wiped",
-  "id": 1010081191
+  "id": 1010081191,
+  "retired": true
  },
  "c40/sq/58.0/e60_e.flo_hum_ass_a": {
   "kind": "squad",
@@ -12641,7 +12763,8 @@
   "mission": "c40",
   "threshold": 200,
   "name": "200 kills",
-  "id": 1010089004
+  "id": 1010089004,
+  "retired": true
  },
  "c40/sp/elite": {
   "kind": "species",
@@ -12655,7 +12778,8 @@
   "mission": "c40",
   "species": "flood_infection",
   "name": "first flood_infection kill",
-  "id": 1010089006
+  "id": 1010089006,
+  "retired": true
  },
  "c40/sp/floodcarrier": {
   "kind": "species",
@@ -12809,7 +12933,8 @@
   "mission": "d20",
   "encounter": 14,
   "name": "enc1_1 cleared",
-  "id": 1010090014
+  "id": 1010090014,
+  "retired": true
  },
  "d20/enc/15/enc1_2_cov": {
   "kind": "encounter",
@@ -13033,7 +13158,8 @@
   "mission": "d20",
   "encounter": 48,
   "name": "enc4_0 cleared",
-  "id": 1010090046
+  "id": 1010090046,
+  "retired": true
  },
  "d20/enc/49/enc7_0": {
   "kind": "encounter",
@@ -13068,7 +13194,8 @@
   "mission": "d20",
   "encounter": 53,
   "name": "enc7_5 cleared",
-  "id": 1010090051
+  "id": 1010090051,
+  "retired": true
  },
  "d20/enc/55/enc4_9_cov": {
   "kind": "encounter",
@@ -13213,7 +13340,8 @@
   "encounter": 3,
   "squad": 4,
   "name": "enc3_2_flood/infs wiped",
-  "id": 1010091011
+  "id": 1010091011,
+  "retired": true
  },
  "d20/sq/3.5/enc3_2_flood.f_the_player": {
   "kind": "squad",
@@ -13245,7 +13373,8 @@
   "encounter": 4,
   "squad": 2,
   "name": "enc3_3/infsB wiped",
-  "id": 1010091015
+  "id": 1010091015,
+  "retired": true
  },
  "d20/sq/4.3/enc3_3.infsC": {
   "kind": "squad",
@@ -13253,7 +13382,8 @@
   "encounter": 4,
   "squad": 3,
   "name": "enc3_3/infsC wiped",
-  "id": 1010091016
+  "id": 1010091016,
+  "retired": true
  },
  "d20/sq/5.0/enc3_4_cov.hunters": {
   "kind": "squad",
@@ -13301,7 +13431,8 @@
   "encounter": 6,
   "squad": 2,
   "name": "enc3_4_flood/infs wiped",
-  "id": 1010091022
+  "id": 1010091022,
+  "retired": true
  },
  "d20/sq/6.3/enc3_4_flood.water": {
   "kind": "squad",
@@ -13357,7 +13488,8 @@
   "encounter": 8,
   "squad": 4,
   "name": "enc3_5_flood/hole_infs wiped",
-  "id": 1010091029
+  "id": 1010091029,
+  "retired": true
  },
  "d20/sq/8.5/enc3_5_flood.ambush_combats": {
   "kind": "squad",
@@ -13413,7 +13545,8 @@
   "encounter": 11,
   "squad": 1,
   "name": "enc3_7b/infs wiped",
-  "id": 1010091036
+  "id": 1010091036,
+  "retired": true
  },
  "d20/sq/12.0/enc3_8_cov.elites": {
   "kind": "squad",
@@ -13469,7 +13602,8 @@
   "encounter": 13,
   "squad": 4,
   "name": "enc3_8_flood/wave_infs wiped",
-  "id": 1010091043
+  "id": 1010091043,
+  "retired": true
  },
  "d20/sq/14.1/enc1_1.control_room_infs": {
   "kind": "squad",
@@ -13477,7 +13611,8 @@
   "encounter": 14,
   "squad": 1,
   "name": "enc1_1/control_room_infs wiped",
-  "id": 1010091044
+  "id": 1010091044,
+  "retired": true
  },
  "d20/sq/15.0/enc1_2_cov.grunt": {
   "kind": "squad",
@@ -13533,7 +13668,8 @@
   "encounter": 18,
   "squad": 2,
   "name": "enc1_3_flood/infections wiped",
-  "id": 1010091051
+  "id": 1010091051,
+  "retired": true
  },
  "d20/sq/19.0/enc1_4_cov.elites": {
   "kind": "squad",
@@ -13573,7 +13709,8 @@
   "encounter": 20,
   "squad": 2,
   "name": "enc1_4_flood/infs wiped",
-  "id": 1010091056
+  "id": 1010091056,
+  "retired": true
  },
  "d20/sq/22.0/enc1_5_flood.combats": {
   "kind": "squad",
@@ -13597,7 +13734,8 @@
   "encounter": 22,
   "squad": 2,
   "name": "enc1_5_flood/infections wiped",
-  "id": 1010091059
+  "id": 1010091059,
+  "retired": true
  },
  "d20/sq/24.0/enc4_2.carriers1": {
   "kind": "squad",
@@ -13645,7 +13783,8 @@
   "encounter": 25,
   "squad": 2,
   "name": "enc4_3/infs wiped",
-  "id": 1010091065
+  "id": 1010091065,
+  "retired": true
  },
  "d20/sq/25.3/enc4_3.second_wave": {
   "kind": "squad",
@@ -13677,7 +13816,8 @@
   "encounter": 26,
   "squad": 2,
   "name": "enc4_4/infs wiped",
-  "id": 1010091069
+  "id": 1010091069,
+  "retired": true
  },
  "d20/sq/27.0/enc4_5.combats": {
   "kind": "squad",
@@ -13709,7 +13849,8 @@
   "encounter": 27,
   "squad": 3,
   "name": "enc4_5/infs wiped",
-  "id": 1010091073
+  "id": 1010091073,
+  "retired": true
  },
  "d20/sq/28.0/enc4_6.carriers": {
   "kind": "squad",
@@ -13797,7 +13938,8 @@
   "encounter": 31,
   "squad": 4,
   "name": "enc5_1_flood/infs wiped",
-  "id": 1010091084
+  "id": 1010091084,
+  "retired": true
  },
  "d20/sq/32.0/enc5_1_cov.gunner_elites": {
   "kind": "squad",
@@ -13933,7 +14075,8 @@
   "encounter": 41,
   "squad": 1,
   "name": "enc5_6/infs wiped",
-  "id": 1010091101
+  "id": 1010091101,
+  "retired": true
  },
  "d20/sq/42.0/enc5_7_cov.elites1": {
   "kind": "squad",
@@ -14077,7 +14220,8 @@
   "encounter": 48,
   "squad": 0,
   "name": "enc4_0/grav_room_infs wiped",
-  "id": 1010091119
+  "id": 1010091119,
+  "retired": true
  },
  "d20/sq/48.1/enc4_0.muster_floor_trans_infs": {
   "kind": "squad",
@@ -14085,7 +14229,8 @@
   "encounter": 48,
   "squad": 1,
   "name": "enc4_0/muster_floor_trans_infs wiped",
-  "id": 1010091120
+  "id": 1010091120,
+  "retired": true
  },
  "d20/sq/49.0/enc7_0.sacrifices": {
   "kind": "squad",
@@ -14101,7 +14246,8 @@
   "encounter": 49,
   "squad": 1,
   "name": "enc7_0/infs wiped",
-  "id": 1010091122
+  "id": 1010091122,
+  "retired": true
  },
  "d20/sq/50.0/enc4_8.infs": {
   "kind": "squad",
@@ -14181,7 +14327,8 @@
   "encounter": 53,
   "squad": 0,
   "name": "enc7_5/infs1 wiped",
-  "id": 1010091132
+  "id": 1010091132,
+  "retired": true
  },
  "d20/sq/53.1/enc7_5.infs2": {
   "kind": "squad",
@@ -14189,7 +14336,8 @@
   "encounter": 53,
   "squad": 1,
   "name": "enc7_5/infs2 wiped",
-  "id": 1010091133
+  "id": 1010091133,
+  "retired": true
  },
  "d20/sq/53.2/enc7_5.infs3": {
   "kind": "squad",
@@ -14197,7 +14345,8 @@
   "encounter": 53,
   "squad": 2,
   "name": "enc7_5/infs3 wiped",
-  "id": 1010091134
+  "id": 1010091134,
+  "retired": true
  },
  "d20/sq/55.0/enc4_9_cov.elites": {
   "kind": "squad",
@@ -14253,7 +14402,8 @@
   "encounter": 57,
   "squad": 1,
   "name": "enc3_0_flood/infs wiped",
-  "id": 1010091141
+  "id": 1010091141,
+  "retired": true
  },
  "d20/sq/58.0/enc6_4_cov.squadA": {
   "kind": "squad",
@@ -14361,7 +14511,8 @@
   "mission": "d20",
   "threshold": 200,
   "name": "200 kills",
-  "id": 1010099004
+  "id": 1010099004,
+  "retired": true
  },
  "d20/sp/elite": {
   "kind": "species",
@@ -14375,7 +14526,8 @@
   "mission": "d20",
   "species": "flood_infection",
   "name": "first flood_infection kill",
-  "id": 1010099006
+  "id": 1010099006,
+  "retired": true
  },
  "d20/sp/floodcarrier": {
   "kind": "species",
@@ -14459,7 +14611,8 @@
   "mission": "d40",
   "encounter": 7,
   "name": "enc2_1_flood cleared",
-  "id": 1010100006
+  "id": 1010100006,
+  "retired": true
  },
  "d40/enc/8/enc2_2_flood": {
   "kind": "encounter",
@@ -14599,7 +14752,8 @@
   "mission": "d40",
   "encounter": 27,
   "name": "enc4_1_flood cleared",
-  "id": 1010100026
+  "id": 1010100026,
+  "retired": true
  },
  "d40/enc/28/enc4_1_cov": {
   "kind": "encounter",
@@ -14634,7 +14788,8 @@
   "mission": "d40",
   "encounter": 32,
   "name": "enc5_1_infs cleared",
-  "id": 1010100031
+  "id": 1010100031,
+  "retired": true
  },
  "d40/enc/33/enc6_0_cov": {
   "kind": "encounter",
@@ -14789,7 +14944,8 @@
   "encounter": 0,
   "squad": 0,
   "name": "enc1_1_flood/infs wiped",
-  "id": 1010101000
+  "id": 1010101000,
+  "retired": true
  },
  "d40/sq/0.1/enc1_1_flood.infs2": {
   "kind": "squad",
@@ -14797,7 +14953,8 @@
   "encounter": 0,
   "squad": 1,
   "name": "enc1_1_flood/infs2 wiped",
-  "id": 1010101001
+  "id": 1010101001,
+  "retired": true
  },
  "d40/sq/0.2/enc1_1_flood.carriers": {
   "kind": "squad",
@@ -14821,7 +14978,8 @@
   "encounter": 2,
   "squad": 0,
   "name": "enc1_2_flood/infs wiped",
-  "id": 1010101004
+  "id": 1010101004,
+  "retired": true
  },
  "d40/sq/2.1/enc1_2_flood.combats": {
   "kind": "squad",
@@ -14853,7 +15011,8 @@
   "encounter": 5,
   "squad": 1,
   "name": "enc1_4_flood/infs wiped",
-  "id": 1010101008
+  "id": 1010101008,
+  "retired": true
  },
  "d40/sq/5.2/enc1_4_flood.init_combats": {
   "kind": "squad",
@@ -14869,7 +15028,8 @@
   "encounter": 5,
   "squad": 3,
   "name": "enc1_4_flood/init_infs wiped",
-  "id": 1010101010
+  "id": 1010101010,
+  "retired": true
  },
  "d40/sq/6.0/enc1_4_sents.sents": {
   "kind": "squad",
@@ -14885,7 +15045,8 @@
   "encounter": 7,
   "squad": 0,
   "name": "enc2_1_flood/infs wiped",
-  "id": 1010101012
+  "id": 1010101012,
+  "retired": true
  },
  "d40/sq/8.0/enc2_2_flood.combats": {
   "kind": "squad",
@@ -14909,7 +15070,8 @@
   "encounter": 8,
   "squad": 2,
   "name": "enc2_2_flood/infs wiped",
-  "id": 1010101015
+  "id": 1010101015,
+  "retired": true
  },
  "d40/sq/9.0/enc2_2_cov.squad1": {
   "kind": "squad",
@@ -15077,7 +15239,8 @@
   "encounter": 17,
   "squad": 1,
   "name": "enc3_1_flood/infs wiped",
-  "id": 1010101036
+  "id": 1010101036,
+  "retired": true
  },
  "d40/sq/17.2/enc3_1_flood.infs2": {
   "kind": "squad",
@@ -15085,7 +15248,8 @@
   "encounter": 17,
   "squad": 2,
   "name": "enc3_1_flood/infs2 wiped",
-  "id": 1010101037
+  "id": 1010101037,
+  "retired": true
  },
  "d40/sq/18.0/enc3_2_sents.sents1": {
   "kind": "squad",
@@ -15101,7 +15265,8 @@
   "encounter": 19,
   "squad": 0,
   "name": "enc3_3_flood/infs wiped",
-  "id": 1010101039
+  "id": 1010101039,
+  "retired": true
  },
  "d40/sq/19.1/enc3_3_flood.combats": {
   "kind": "squad",
@@ -15125,7 +15290,8 @@
   "encounter": 19,
   "squad": 3,
   "name": "enc3_3_flood/door_infs1 wiped",
-  "id": 1010101042
+  "id": 1010101042,
+  "retired": true
  },
  "d40/sq/19.4/enc3_3_flood.door_infs2": {
   "kind": "squad",
@@ -15133,7 +15299,8 @@
   "encounter": 19,
   "squad": 4,
   "name": "enc3_3_flood/door_infs2 wiped",
-  "id": 1010101043
+  "id": 1010101043,
+  "retired": true
  },
  "d40/sq/20.0/enc3_3_sents.sentinels": {
   "kind": "squad",
@@ -15173,7 +15340,8 @@
   "encounter": 22,
   "squad": 2,
   "name": "enc3_5_flood/infs wiped",
-  "id": 1010101048
+  "id": 1010101048,
+  "retired": true
  },
  "d40/sq/22.3/enc3_5_flood.carriers": {
   "kind": "squad",
@@ -15197,7 +15365,8 @@
   "encounter": 23,
   "squad": 1,
   "name": "enc3_6_flood/infs wiped",
-  "id": 1010101051
+  "id": 1010101051,
+  "retired": true
  },
  "d40/sq/23.2/enc3_6_flood.carriers": {
   "kind": "squad",
@@ -15213,7 +15382,8 @@
   "encounter": 23,
   "squad": 3,
   "name": "enc3_6_flood/stalling_infs wiped",
-  "id": 1010101053
+  "id": 1010101053,
+  "retired": true
  },
  "d40/sq/24.0/enc4_2_cov.hunters1": {
   "kind": "squad",
@@ -15277,7 +15447,8 @@
   "encounter": 26,
   "squad": 2,
   "name": "enc4_2_flood/infs wiped",
-  "id": 1010101061
+  "id": 1010101061,
+  "retired": true
  },
  "d40/sq/27.0/enc4_1_flood.infs": {
   "kind": "squad",
@@ -15285,7 +15456,8 @@
   "encounter": 27,
   "squad": 0,
   "name": "enc4_1_flood/infs wiped",
-  "id": 1010101062
+  "id": 1010101062,
+  "retired": true
  },
  "d40/sq/27.1/enc4_1_flood.gunner": {
   "kind": "squad",
@@ -15293,7 +15465,8 @@
   "encounter": 27,
   "squad": 1,
   "name": "enc4_1_flood/gunner wiped",
-  "id": 1010101063
+  "id": 1010101063,
+  "retired": true
  },
  "d40/sq/28.0/enc4_1_cov.grunts": {
   "kind": "squad",
@@ -15445,7 +15618,8 @@
   "encounter": 32,
   "squad": 0,
   "name": "enc5_1_infs/n0 wiped",
-  "id": 1010101082
+  "id": 1010101082,
+  "retired": true
  },
  "d40/sq/32.1/enc5_1_infs.n1": {
   "kind": "squad",
@@ -15453,7 +15627,8 @@
   "encounter": 32,
   "squad": 1,
   "name": "enc5_1_infs/n1 wiped",
-  "id": 1010101083
+  "id": 1010101083,
+  "retired": true
  },
  "d40/sq/32.2/enc5_1_infs.n2": {
   "kind": "squad",
@@ -15461,7 +15636,8 @@
   "encounter": 32,
   "squad": 2,
   "name": "enc5_1_infs/n2 wiped",
-  "id": 1010101084
+  "id": 1010101084,
+  "retired": true
  },
  "d40/sq/32.3/enc5_1_infs.n3": {
   "kind": "squad",
@@ -15469,7 +15645,8 @@
   "encounter": 32,
   "squad": 3,
   "name": "enc5_1_infs/n3 wiped",
-  "id": 1010101085
+  "id": 1010101085,
+  "retired": true
  },
  "d40/sq/32.4/enc5_1_infs.s0": {
   "kind": "squad",
@@ -15477,7 +15654,8 @@
   "encounter": 32,
   "squad": 4,
   "name": "enc5_1_infs/s0 wiped",
-  "id": 1010101086
+  "id": 1010101086,
+  "retired": true
  },
  "d40/sq/32.5/enc5_1_infs.s1": {
   "kind": "squad",
@@ -15485,7 +15663,8 @@
   "encounter": 32,
   "squad": 5,
   "name": "enc5_1_infs/s1 wiped",
-  "id": 1010101087
+  "id": 1010101087,
+  "retired": true
  },
  "d40/sq/32.6/enc5_1_infs.s2": {
   "kind": "squad",
@@ -15493,7 +15672,8 @@
   "encounter": 32,
   "squad": 6,
   "name": "enc5_1_infs/s2 wiped",
-  "id": 1010101088
+  "id": 1010101088,
+  "retired": true
  },
  "d40/sq/32.7/enc5_1_infs.s3": {
   "kind": "squad",
@@ -15501,7 +15681,8 @@
   "encounter": 32,
   "squad": 7,
   "name": "enc5_1_infs/s3 wiped",
-  "id": 1010101089
+  "id": 1010101089,
+  "retired": true
  },
  "d40/sq/32.8/enc5_1_infs.n12": {
   "kind": "squad",
@@ -15509,7 +15690,8 @@
   "encounter": 32,
   "squad": 8,
   "name": "enc5_1_infs/n12 wiped",
-  "id": 1010101090
+  "id": 1010101090,
+  "retired": true
  },
  "d40/sq/32.9/enc5_1_infs.n23": {
   "kind": "squad",
@@ -15517,7 +15699,8 @@
   "encounter": 32,
   "squad": 9,
   "name": "enc5_1_infs/n23 wiped",
-  "id": 1010101091
+  "id": 1010101091,
+  "retired": true
  },
  "d40/sq/32.10/enc5_1_infs.s12": {
   "kind": "squad",
@@ -15525,7 +15708,8 @@
   "encounter": 32,
   "squad": 10,
   "name": "enc5_1_infs/s12 wiped",
-  "id": 1010101092
+  "id": 1010101092,
+  "retired": true
  },
  "d40/sq/32.11/enc5_1_infs.s23": {
   "kind": "squad",
@@ -15533,7 +15717,8 @@
   "encounter": 32,
   "squad": 11,
   "name": "enc5_1_infs/s23 wiped",
-  "id": 1010101093
+  "id": 1010101093,
+  "retired": true
  },
  "d40/sq/33.0/enc6_0_cov.grunts1": {
   "kind": "squad",
@@ -15565,7 +15750,8 @@
   "encounter": 34,
   "squad": 0,
   "name": "enc6_0_flood/infs wiped",
-  "id": 1010101097
+  "id": 1010101097,
+  "retired": true
  },
  "d40/sq/34.1/enc6_0_flood.combats": {
   "kind": "squad",
@@ -15629,7 +15815,8 @@
   "encounter": 35,
   "squad": 6,
   "name": "enc6_1_flood/fodder3 wiped",
-  "id": 1010101105
+  "id": 1010101105,
+  "retired": true
  },
  "d40/sq/35.7/enc6_1_flood.fodder4": {
   "kind": "squad",
@@ -15637,7 +15824,8 @@
   "encounter": 35,
   "squad": 7,
   "name": "enc6_1_flood/fodder4 wiped",
-  "id": 1010101106
+  "id": 1010101106,
+  "retired": true
  },
  "d40/sq/35.8/enc6_1_flood.fodder5": {
   "kind": "squad",
@@ -15685,7 +15873,8 @@
   "encounter": 37,
   "squad": 1,
   "name": "enc6_2_flood/infs wiped",
-  "id": 1010101112
+  "id": 1010101112,
+  "retired": true
  },
  "d40/sq/37.2/enc6_2_flood.infs2": {
   "kind": "squad",
@@ -15693,7 +15882,8 @@
   "encounter": 37,
   "squad": 2,
   "name": "enc6_2_flood/infs2 wiped",
-  "id": 1010101113
+  "id": 1010101113,
+  "retired": true
  },
  "d40/sq/38.0/enc6_2_sents.squadA": {
   "kind": "squad",
@@ -15781,7 +15971,8 @@
   "encounter": 40,
   "squad": 1,
   "name": "enc6_3_flood/infsA wiped",
-  "id": 1010101124
+  "id": 1010101124,
+  "retired": true
  },
  "d40/sq/40.2/enc6_3_flood.infsB": {
   "kind": "squad",
@@ -15789,7 +15980,8 @@
   "encounter": 40,
   "squad": 2,
   "name": "enc6_3_flood/infsB wiped",
-  "id": 1010101125
+  "id": 1010101125,
+  "retired": true
  },
  "d40/sq/41.0/enc6_4_flood.squadA": {
   "kind": "squad",
@@ -15821,7 +16013,8 @@
   "encounter": 41,
   "squad": 3,
   "name": "enc6_4_flood/infs wiped",
-  "id": 1010101129
+  "id": 1010101129,
+  "retired": true
  },
  "d40/sq/41.4/enc6_4_flood.squadD": {
   "kind": "squad",
@@ -15837,7 +16030,8 @@
   "encounter": 42,
   "squad": 0,
   "name": "enc6_5_flood/infsA wiped",
-  "id": 1010101131
+  "id": 1010101131,
+  "retired": true
  },
  "d40/sq/42.1/enc6_5_flood.combatsA": {
   "kind": "squad",
@@ -15853,7 +16047,8 @@
   "encounter": 42,
   "squad": 2,
   "name": "enc6_5_flood/infsB wiped",
-  "id": 1010101133
+  "id": 1010101133,
+  "retired": true
  },
  "d40/sq/43.0/enc6_5_cov.grunts_advance": {
   "kind": "squad",
@@ -15934,7 +16129,8 @@
   "encounter": 45,
   "squad": 2,
   "name": "enc6_9_flood/infsB wiped",
-  "id": 1010101143
+  "id": 1010101143,
+  "retired": true
  },
  "d40/sq/46.0/enc2_5_sents.arrival": {
   "kind": "squad",
@@ -16089,7 +16285,8 @@
   "mission": "d40",
   "threshold": 200,
   "name": "200 kills",
-  "id": 1010109004
+  "id": 1010109004,
+  "retired": true
  },
  "d40/sp/elite": {
   "kind": "species",
@@ -16103,7 +16300,8 @@
   "mission": "d40",
   "species": "flood_infection",
   "name": "first flood_infection kill",
-  "id": 1010109006
+  "id": 1010109006,
+  "retired": true
  },
  "d40/sp/floodcarrier": {
   "kind": "species",

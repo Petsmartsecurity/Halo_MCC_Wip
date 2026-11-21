@@ -31,3 +31,12 @@
 - Fix: research doc + ADR-003 + this skill corrected. Squad = actor +0x2E, squad record = 0x20 array.
 - Rule: label a runtime structure only from the code that *builds* it from tag data (whose layout we have),
   never from how a consumer happens to switch on it.
+
+## 2026-11-21 — A check the hook can't observe = an unbeatable seed (Flood infection forms)
+- Symptom: the apworld got "First Flood Infection Kill" checks, and milestone thresholds counted infection forms.
+- Root cause: swarm actors die through 0xc044c8, never actor_died (Phase 3 QA #2). The catalog only knew killability,
+  not observability.
+- Fix: `UNCOUNTABLE = UNKILLABLE | {'flood_infection'}` in build_catalog.py, a regression test, and 198 checks retired
+  via the append-only mechanism (no ID changed).
+- Rule: a check may only depend on events the hook demonstrably sees. When the hook's coverage changes, re-derive the
+  catalog.

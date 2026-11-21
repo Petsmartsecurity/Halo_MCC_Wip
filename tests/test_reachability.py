@@ -18,25 +18,71 @@ VARIANTS = {'a10': {'7': 'grunt'}}
 def ev(kind, **kw):
     return dict(ev=kind, mission='a10', **kw)
 
+def death(enc, sq, ah, el=None, et=None, **kw):
+    d = ev('death', enc=enc, sq=sq, ah=ah, variant=kw.pop('variant', 7), gen=kw.pop('gen', 1), **kw)
+    if el is not None:
+        d.update(el=el, et=et)
+    return d
+
 class Reachability(unittest.TestCase):
     def test_statuses(self):
-        events = [ev('mission_load'),
-                  ev('death', enc=0, sq=0, variant=7), ev('squad', enc=0, sq=0, living=1, spawned=2),
-                  ev('death', enc=0, sq=0, variant=7), ev('squad', enc=0, sq=0, living=0, spawned=2),
-                  ev('death', enc=1, sq=0, variant=9), ev('squad', enc=1, sq=0, living=2, spawned=3),
-                  ev('erase', enc=0, sq=1, variant=9), ev('squad', enc=0, sq=1, living=0, spawned=1)]
+        events = [ev('mission_load', gen=1),
+                  death(0, 0, '0x1', el=2, et=3), ev('squad', enc=0, sq=0, living=1, spawned=2),
+                  death(0, 0, '0x2', el=1, et=3), ev('squad', enc=0, sq=0, living=0, spawned=2),
+                  death(1, 0, '0x3', el=2, et=3, variant=9), ev('squad', enc=1, sq=0, living=2, spawned=3),
+                  ev('erase', enc=0, sq=1, variant=9, ah='0x4', gen=1), ev('squad', enc=0, sq=1, living=0, spawned=1),
+                  death(5, 5, '0x5', el=0, et=1)]    # ally/non-catalog squad: ignored everywhere
         out, kills = r.fold(events, CAT, VARIANTS)
         self.assertEqual(out['a10/sq/0.0/e0.g'], 'seen')
         # squad 0.1 was emptied by an erase, not a death: its wipe check would never fire in-game
         self.assertEqual(out['a10/sq/0.1/e0.el'], 'not_seen')
-        self.assertEqual(out['a10/enc/0/e0'], 'seen')      # only squad 0 had deaths, and it was wiped
+        # squad 0.0 wiped but encounter living never reached 0 (squad 0.1 still up): partial, not seen
+        self.assertEqual(out['a10/enc/0/e0'], 'partial')
         self.assertEqual(out['a10/sq/1.0/e1.g'], 'partial')
         self.assertEqual(out['a10/enc/1/e1'], 'partial')
         self.assertEqual(out['a10/ms/2'], 'seen')
         self.assertEqual(out['a10/ms/10'], 'not_seen')
         self.assertEqual(out['a10/sp/grunt'], 'seen')
         self.assertEqual(out['a30/ms/10'], 'untested')
-        self.assertEqual(kills, {'a10': 3})                 # erase is not a kill
+        self.assertEqual(kills, {'a10': {'raw': 3, 'unique': 3}})   # erase and non-catalog death are not kills
+
+    def test_encounter_seen_needs_el_zero(self):
+        events = [ev('mission_load', gen=1), death(0, 0, '0x1', el=1, et=3), death(0, 1, '0x2', el=0, et=3)]
+        out, _ = r.fold(events, CAT, VARIANTS)
+        self.assertEqual(out['a10/enc/0/e0'], 'seen')
+
+    def test_scripted_unit_kill_is_not_a_kill(self):
+        # QA n2: ekf 0x20 = scripted unit_kill; it must not count, and must not make its squad "wiped"
+        events = [ev('mission_load', gen=1), death(0, 0, '0x1', ekf='0x20'),
+                  ev('squad', enc=0, sq=0, living=0, spawned=1, gen=1)]
+        out, kills = r.fold(events, CAT, VARIANTS)
+        self.assertEqual(kills['a10']['raw'], 0)
+        self.assertEqual(out['a10/sq/0.0/e0.g'], 'not_seen')
+        # unreadable flags (0xff) still count as a normal death
+        out, kills = r.fold([ev('mission_load', gen=1), death(0, 0, '0x1', ekf='0xff')], CAT, VARIANTS)
+        self.assertEqual(kills['a10']['raw'], 1)
+
+    def test_dedupe_by_ah_within_gen(self):
+        events = [ev('mission_load', gen=1)] + [death(0, 0, '0x1') for _ in range(5)] + [death(0, 0, '0x2')]
+        out, kills = r.fold(events, CAT, VARIANTS)
+        self.assertEqual(kills['a10'], {'raw': 6, 'unique': 2})
+        self.assertEqual(out['a10/ms/2'], 'seen')
+        # same handle in a new gen (new mission load) is a different actor
+        events += [ev('mission_load', gen=2), death(0, 0, '0x1', gen=2)]
+        _, kills = r.fold(events, CAT, VARIANTS)
+        self.assertEqual(kills['a10']['unique'], 3)
+
+    def test_pipe_disconnect_makes_mission_untested(self):
+        events = [ev('mission_load', gen=1), death(0, 0, '0x1'), dict(ev='pipe', state='disconnected', gen=1),
+                  ev('mission_end', gen=1, reason='won')]
+        out, _ = r.fold(events, CAT, VARIANTS)
+        self.assertEqual(out['a10/sq/0.0/e0.g'], 'untested')
+        self.assertEqual(out['a10/ms/2'], 'untested')
+        # a disconnect after mission_end does not matter
+        events = [ev('mission_load', gen=1), death(0, 0, '0x1'), ev('mission_end', gen=1, reason='won'),
+                  dict(ev='pipe', state='disconnected', gen=1)]
+        out, _ = r.fold(events, CAT, VARIANTS)
+        self.assertEqual(out['a10/sq/0.0/e0.g'], 'partial')
 
     def test_bad_lines_are_skipped(self):
         import tempfile, io, contextlib

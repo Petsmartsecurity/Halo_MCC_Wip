@@ -1,16 +1,53 @@
 # Telemetry log format (Phase 4, Halo CE)
 
-The telemetry DLL mode writes one JSON object per line to `haloap_telemetry_<yyyymmdd-hhmmss>.jsonl` next to the
-launcher. Telemetry mode never sends checks. Copy the files into `data/h1/telemetry/` after a playthrough.
+The telemetry mode writes one JSON object per line to `haloap_telemetry_<yyyymmdd-hhmmss>.jsonl` next to the
+launcher (one file per launcher run). Telemetry mode never sends checks. Copy the files into `data/h1/telemetry/`
+after a playthrough.
+
+Every line has `ev`, `t` (milliseconds since the launcher created the log) and `gen` (see below). Unknown fields are
+ignored by the tools, so the format can grow.
 
 | `ev` | When | Fields |
 |---|---|---|
-| `session` | DLL start | `build` (MCC build tag), `dll` (mod version) |
-| `mission_load` | a CE mission starts | `mission` (e.g. `a10`), `difficulty` (0 easy .. 3 legendary, if known) |
-| `death` | actor_died, not inside actor_erase | `mission`, `enc`, `sq` (-1 if none), `variant` (tag index), `swarm` (bool), `scripted` (bool if known) |
+| `session` | once, first line of the file | `build` (MCC `build_tag.txt` first word; empty if the launcher was not given it), `launcher` (`haloap::kVersion`). `gen` is 0. |
+| `mission_load` | a CE mission loads (MISSION_LOAD) | `mission` (e.g. `a10`). Increments `gen`. |
+| `pipe` | the DLL pipe state changes | `state`: `connected` (emitted when the DLL's HELLO arrives; a second HELLO logs `disconnected` then `connected`) or `disconnected` (emitted when the launcher shuts down; there is no earlier detection hook yet). |
+| `death` | actor_died, not inside actor_erase | see below |
 | `erase` | actor_died inside actor_erase | same fields as `death` |
-| `squad` | after a death/erase: that squad's counters | `mission`, `enc`, `sq`, `living`, `spawned` |
-| `mission_end` | mission complete or quit | `mission`, `reason` (`won`/`quit`) |
+| `squad` | right after each death/erase: that squad's counters | `mission`, `enc`, `sq`, `living`, `spawned` |
+| `mission_end` | MISSION_COMPLETE | `mission`, `reason` (`won` only; quits are not reported), `rejected` |
 
-Every line also has `t` (milliseconds since session start). Unknown fields are ignored by the tools, so the format
-can grow.
+## `gen`
+
+Integer, 0 before the first mission load, incremented on every `mission_load`. A checkpoint revert does NOT change
+it. Actor handles (`ah`) are only comparable within one `gen` of one file.
+
+## `death` / `erase` fields
+
+| Field | Meaning |
+|---|---|
+| `mission` | mission code from the last valid MISSION_LOAD; `""` if none (cleared on MISSION_COMPLETE or an unparseable load) |
+| `enc`, `sq`, `pl` | encounter, squad, platoon index of the actor; -1 = none/unreadable |
+| `variant` | tag index of the actor variant (`var & 0xFFFF`) |
+| `var_handle` | full variant tag handle, hex string |
+| `swarm` | actor flag bit 0. Always false in practice: swarm deaths take another path (0xc044c8) that is not hooked, so swarm deaths are NOT captured. |
+| `ah` | actor handle, hex string (`0xffffffff` if unreadable) |
+| `unit` | the actor's unit object handle (+0x10), hex string |
+| `ekf` | unit kill flags, `obj+0xF6 & 0x60`, hex string: `0x20` = scripted `unit_kill`, `0x40` = silent kill, `0x00` = normal death (or unreadable) |
+| `el`, `et` | encounter living / total after the death; -1 = unreadable. `el == 0 and et > 0` means the encounter was cleared. |
+| `tid` | OS thread id of the game thread that ran the hook |
+
+`squad` line: `living` is the squad's living count after the death; `spawned` is the squad total at that moment
+(alive + dead + erased), NOT a count of actors ever spawned. -1 = unreadable.
+
+## `rejected`
+
+On `mission_end`: number of KILL/ERASE pipe messages the launcher failed to parse since the last `mission_load`.
+Non-zero means events were lost (the DLL and launcher formats may have drifted; the DLL format string lives in
+`mcc-ap/HaloAP_Shared/shared/ai_event_format.h`).
+
+## Known gaps
+
+- Swarm (flood-swarm) deaths are not logged.
+- Events sent while the pipe is down never reach the launcher; `tools/h1/reachability.py` marks a mission `untested`
+  if a `pipe` `disconnected` falls between its `mission_load` and `mission_end`.

@@ -29,14 +29,14 @@ diff read; T2 = T1 + Opus QA of the diff. Executors write `docs/stage-reports/<i
 - [x] 2.3 (ADR-002: mission_complete extended, load_level_solo removed) Lengthen the two ambiguous halo1 signatures (`mission_complete`, `load_level_solo`) until they're unique.
   **Done when:** gates pass with 0 AMBIGUOUS rows for halo1. Tier T2 (it's injected code).
 
-## Phase 3 — Reverse engineering CE kill detection (static)
+## Phase 3 — Reverse engineering CE kill detection (static) ✅ (2026-11-21; docs/research/h1-kill-path.md, 2 QA passes)
 - 3.1 In Ghidra, find the actor/unit death path in halo1.dll (start from strings like `ai_kill`, `unit_kill`,
   `object_destroy` and the script function table that backs `ai_living_count`).
 - 3.2 Find where the runtime actor stores its encounter and squad index, plus species/team.
 - 3.3 Write signatures for each (unique, checked by gate) and document them in `docs/research/h1-kill-path.md`
   with addresses, disassembly excerpts and confidence. Tier T2.
 
-## Phase 4 — Telemetry build + playthroughs (user plays, we analyse)
+## Phase 4 — Telemetry build + playthroughs (user plays, we analyse) — 4.1 ✅, 4.2 waiting on the user (docs/PLAYTEST.md)
 - 4.1 Build a log-only DLL mode (`HALOAP_TELEMETRY=1`): logs spawn/death events as
   `mission, encounter, squad, actor type, difficulty, killer type` and sends **no** checks.
 - 4.2 User plays each CE mission once on Normal (and ideally once on Legendary) with telemetry. Logs land in
@@ -48,7 +48,7 @@ diff read; T2 = T1 + Opus QA of the diff. Executors write `docs/stage-reports/<i
 ## Phase 5 — Feature implementation
 - 5.1 DLL: kill hook -> per-mission tally -> `LOCATION_CHECKED: <id>` for milestones/species (then encounters/squads).
   Generated C++ table from `kill_catalog.json` (`tools/h1/gen_kill_table.py`, golden-tested).
-- 5.2 apworld: options `killsanity` (off/milestones/encounters/squads), locations from the catalog filtered by reachability, logic = mission unlock,
+- [~] 5.2 (milestones + species done, fork 329a763; encounters/squads wait for 4.3) apworld: options `killsanity` (off/milestones/encounters/squads), locations from the catalog filtered by reachability, logic = mission unlock,
   filler to balance counts, slot_data keys for the launcher.
 - 5.3 Launcher: pass killsanity options to the DLL over the pipe (new `KILLSANITY:` message, with a parser test).
   Tier T2.

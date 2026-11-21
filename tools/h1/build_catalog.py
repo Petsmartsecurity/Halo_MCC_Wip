@@ -7,6 +7,9 @@ HOSTILE = {'covenant', 'flood', 'sentinel'}  # 'unused6' (marine_suicidal, c10) 
 KILL_BASE, GAME_CE = 1_000_000_000, 1
 BLOCKS = {'encounter': (0, 999), 'squad': (1000, 8999), 'milestone': (9000, 9999), 'species': (9000, 9999)}
 UNKILLABLE = {'monitor'}  # 343 Guilty Spark: hostile team (sentinel) but invulnerable
+# Swarm actors (Flood infection forms) die through 0xc044c8, never actor_died (Phase 3 QA #2), so the kill hook can't
+# see them: no check may depend on them. shortcut: revisit if a swarm death hook is added.
+UNCOUNTABLE = UNKILLABLE | {'flood_infection'}
 THRESHOLDS = [10, 25, 50, 100, 200, 400]
 MIN_SPECIES = 3  # shortcut: species with <3 placed actors skipped as likely unreachable; revisit after telemetry
 
@@ -30,7 +33,7 @@ def candidates(mission, m):
     for ei, enc in enumerate(m['encounters']):
         hostile = []
         for qi, s in enumerate(enc['squads']):
-            acts = [a for a in effective_actors(s) if teams.get(a) in HOSTILE and species(a) not in UNKILLABLE]
+            acts = [a for a in effective_actors(s) if teams.get(a) in HOSTILE and species(a) not in UNCOUNTABLE]
             if acts and max(s['normal'], s['insane']) > 0:
                 hostile.append((qi, s, acts))
         if not hostile:

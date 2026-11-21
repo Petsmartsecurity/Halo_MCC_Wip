@@ -5,7 +5,8 @@ import build_catalog as bc
 G, M, E, F = r'characters\grunt\grunt minor', r'characters\marine\marine', r'characters\elite\elite minor', \
     r'characters\floodcombat_human\floodcombat_human'
 MON = r'characters\monitor\monitor'
-TEAMS = {G: 'covenant', M: 'human', E: 'covenant', F: 'flood', MON: 'sentinel'}
+INF = r'characters\flood_infection\flood_infection'
+TEAMS = {G: 'covenant', M: 'human', E: 'covenant', F: 'flood', MON: 'sentinel', INF: 'flood'}
 
 def sq(name, actor, n, overrides=(), locs=1, insane=None):
     return {'name': name, 'actor': actor, 'normal': n, 'insane': n if insane is None else insane,
@@ -82,6 +83,12 @@ class Catalog(unittest.TestCase):
     def test_unkillable_monitor_never_becomes_a_check(self):
         cat = bc.build(actors([('e0', [sq('spark', MON, 5)]), ('e1', [sq('g', G, 5)])]), {})
         self.assertFalse(any('monitor' in k or 'e0' in k for k in cat), sorted(cat))
+
+    def test_swarm_infection_forms_never_become_checks(self):
+        # they die through the swarm path, which the kill hook can't see (Phase 3 QA #2)
+        cat = bc.build(actors([('e0', [sq('inf', INF, 40)]), ('e1', [sq('g', G, 30)])]), {})
+        self.assertFalse(any('e0' in k or 'flood_infection' in k for k in cat), sorted(cat))
+        self.assertEqual(sorted(v['threshold'] for v in cat.values() if v['kind'] == 'milestone'), [10])
 
     def test_ids_fit_signed_int32(self):
         cat = bc.build(actors([('e0', [sq('g', G, 30)])]), {})

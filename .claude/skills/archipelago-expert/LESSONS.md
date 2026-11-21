@@ -24,3 +24,9 @@
   archipelago.json, and a source world must not define them. Not an upstream bug.
 - Fix: removed both fields (fork commit "Vendor zlib 1.3.2 ...").
 - Rule: when importing an .apworld as source, strip packager-added fields; always run AP's generic tests too.
+
+## 2026-11-21 — Retired catalog checks leave the data package
+- Note: gen_apworld_kills.py emits only live checks, so retiring removes a location name from the data package.
+  Harmless before the first release. After a release, keep retired names in location_name_to_id (and never create
+  them), so old seeds' data packages stay valid.
+- Rule: once published, data package entries are append-only too.
