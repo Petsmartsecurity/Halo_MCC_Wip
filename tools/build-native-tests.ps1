@@ -1,0 +1,13 @@
+# Compiles and runs the plain C++ tests in mcc-ap/tests with MSVC. Exit non-zero on build or test failure.
+$root = Split-Path $PSScriptRoot -Parent
+$vcvars = 'C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat'
+if (-not (Test-Path $vcvars)) { 'native-tests: vcvars64.bat not found (see docs/TOOLCHAIN.md)'; exit 1 }
+$out = "$root\mcc-ap\x64\tests"
+New-Item -ItemType Directory -Force $out | Out-Null
+$src = "$root\mcc-ap\HaloAP_launcher"
+$cmd = "call `"$vcvars`" >nul 2>&1 && cl /nologo /std:c++20 /EHsc /W4 /WX /I`"$src`" /Fe`"$out\test_pipe_protocol.exe`" `"$root\mcc-ap\tests\test_pipe_protocol.cpp`" `"$src\pipe_protocol.cpp`" `"$src\pending_checks.cpp`" && `"$out\test_pipe_protocol.exe`""
+Push-Location $out   # object files land in the cwd
+try { $log = cmd /c $cmd 2>&1; $code = $LASTEXITCODE } finally { Pop-Location }
+$log | Select-Object -Last 12
+if ($code -eq 0) { 'native-tests: build + run OK' } else { "native-tests: FAILED (exit $code)" }
+exit $code

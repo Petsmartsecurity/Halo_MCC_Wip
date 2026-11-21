@@ -27,3 +27,23 @@
   shows the local user's profile path. **Before any release, set a neutral PDB path** (`/PDBALTPATH:%_PDB%`
   linker option, or strip) so a username doesn't ship. Tracked in PLAN Phase 7.
 - Rule: diff every build's strings against the release before claiming "same as upstream".
+
+## 2026-11-21 — Phase 2 QA: pending checks replayed into the next seed (blocker, caught before commit)
+- Symptom (QA, code read): pending file keyed by server+slot, and in-session confirmation never fired.
+- Root cause: apclientpp's `_receiveOwnLocations` defaults to false, so our own checks are marked done locally and
+  the server echo never reaches `set_location_checked_handler`. Same address + slot name is common (localhost:38281),
+  so seed N+1 would have received seed N's checks.
+- Fix: `set_receive_own_locations(true)`; pending file keyed by seed (bound at slot connect); reconcile logic moved
+  into `PendingChecks::Reconcile` with 7 scenario tests. A mutation check proved the tests catch a broken goal path.
+- Rule: any persisted per-game state is keyed by seed, and every assumption about a client library is checked in its source.
+
+## 2026-11-21 — Goal mission has no location
+- Symptom (QA M1): goal resend on reconnect could never fire; `RetainOnly` dropped the final mission's ID first.
+- Root cause: the apworld creates no "Complete" location for the goal mission (locations.py).
+- Fix: goal persisted as its own `GOAL` flag and resent on every connect (StatusUpdate GOAL is idempotent).
+- Rule: the goal is a status, not a location. Never model it as a check.
+
+## 2026-11-21 — Pre-existing upstream bugs fixed in the fork
+- `HaloAP_DLL/pipe_client.cpp` `bool completed[9]` was written/read at index 9: stack overwrite inside MCC whenever The
+  Maw's completion is checked. Now [10] (header matched). Upstream PR candidate.
+- `PipeServer::Send` was called from 3 threads without a lock (interleaved frames drop the pipe). Added `m_sendMutex`.

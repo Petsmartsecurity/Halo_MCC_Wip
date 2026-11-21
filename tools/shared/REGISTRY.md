@@ -7,6 +7,10 @@
 | `tools/shared/check_hardcoded_offsets.py` | all games | hard-coded RVAs must be in `data/hardcoded_offsets.json` and re-verified for the installed build | gate `hardcoded-offsets` |
 | `tools/shared/check_catalog.py` | any game with a `build_catalog.py` | catalog is fresh and append-only vs git HEAD | gate `h1-catalog`, `tests/test_check_catalog.py` |
 | `tools/shared/build_fingerprint.py` | all games | sha256 of every game module + build_tag, diffed against `data/build_fingerprint.json` | gate `build-fingerprint` |
+| `tools/shared/ghidra_sig.ps1` + `ghidra/DumpSig.java` | any PE (all games) | headless Ghidra disassembly at RVAs; prints update-proof signatures (wildcards address-carrying operands incl. RIP-relative) | used for PLAN 2.3. Known limit (fails safe as MISSING, never a wrong match): doesn't yet wildcard base-relocated imm64 or image-relative SIB disp32 (Phase 2 QA m6) |
+| `tools/build-mod.ps1` | mod | MSBuild of the fork (toolset v143 override) | gate `mod-build` |
+| `tools/build-native-tests.ps1` | mod | builds + runs `mcc-ap/tests/*.cpp` with MSVC | gate `native-tests` |
+| `tools/run-ap-tests.ps1` | apworld | fork's apworld tests in the AP worktree | gate `apworld-tests` |
 | `tools/run-gates.ps1` | project | runs every gate, one line each | — |
 | `tools/h1/maplib.py` | Halo CE only | read-only CE cache-file reader (tags, reflexives) | `tests/test_h1_enum.py` |
 | `tools/h1/tagdef.py` | Halo CE only | field offsets from Invader JSON defs, self-checked against declared sizes | `tests/test_h1_enum.py` |

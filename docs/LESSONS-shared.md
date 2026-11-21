@@ -8,3 +8,7 @@
   that looks right (halo1-expert, QA M1). Expect the same trap in H2+ squads.
 - 2026-11-21 — A gate must be scoped exactly like the code it protects (QA M2: pattern counts summed across modules
   could PASS a pattern missing from its real module). Every new gate gets a test that makes it FAIL.
+- 2026-11-21 — Key any persisted per-game state by **seed** (and slot), never by server address; addresses and
+  slot names repeat across seeds (Phase 2 QA B1). Applies to every future game's client state.
+- 2026-11-21 — Generated/template functions (e.g. 81 Scaleform thunks) can't be told apart by update-proof bytes;
+  find them through a name table or a unique caller (ADR-002). Applies to every game expert.

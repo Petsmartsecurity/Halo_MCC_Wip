@@ -22,11 +22,17 @@ Fork: `mcc-ap/` (branch `feature/killsanity`, remote `upstream` = spencer2585/MC
 `LOCATION_CHECKED: <id>` (generic, used by skulls — reuse it for kill checks; no launcher change needed).
 Launcher -> DLL: `ITEM_RECIVED: <id>` (sic), `COMPLETED:<i,..>`, `FINAL_MISSION:<i>`, `SKULLSANITY: <n>`.
 
+## Launcher behaviour after Phase 2 (fork)
+- Checks go into `PendingChecks`, persisted per server+slot as `haloap_pending_<hash>.txt` next to
+  `haloap_config.txt`. They leave only when the server reports them checked. On connect, IDs that aren't
+  slot locations are dropped. The pipe thread only queues; the Poll thread owns `m_client` (sends, GOAL).
+- All parsing is in `pipe_protocol.{h,cpp}` (std::optional, never throws), unit-tested in `mcc-ap/tests/`.
+- `load_level_solo` hook removed (ADR-002). New signatures: `tools/shared/ghidra_sig.ps1`.
+
 ## Known risks (see LESSONS.md for details)
-- `SendLocation` drops a check if the slot is not connected (no queue/persistence).
-- `std::stoll` on a malformed `LOCATION_CHECKED` throws inside the pipe handler.
-- Ambiguous patterns in halo1.dll: `mission_complete` (2 matches), `load_level_solo` (81 matches: a generic
-  prologue). Both are WARN in the gate until PLAN 2.3. Hard-coded RVAs are tracked in `data/hardcoded_offsets.json`.
+- Every signature is now unique in its module (PLAN 2.3 done); the gate has no exceptions left.
+  Hard-coded RVAs are tracked in `data/hardcoded_offsets.json`. Generated thunks (e.g. the 81 Scaleform
+  binding functions) can't be told apart by bytes alone, so use a name table or a caller instead.
   Run `python -I tools/shared/check_mod_patterns.py mcc-ap <MCC dir>` after any MCC update or hook change.
 
 ## Rules for new hooks

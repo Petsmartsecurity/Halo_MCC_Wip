@@ -1,7 +1,7 @@
 """Verify every hook signature in the mod's C++ matches exactly once in the module that hook scans.
 Usage: python -I check_mod_patterns.py <mcc_ap_src> <mcc_install>
-Exit 1 if any pattern isn't exactly-once in its target module. Ambiguous halo1 patterns already known to the
-mcc-ap-expert are listed in KNOWN_AMBIGUOUS and reported as WARN until PLAN 2.3 fixes them."""
+Exit 1 if any pattern isn't exactly-once in its target module. KNOWN_AMBIGUOUS (WARN instead of FAIL) is empty
+since PLAN 2.3 / ADR-002; an entry may only be added together with an ADR."""
 import pathlib, re, sys
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import sigscan
@@ -12,7 +12,7 @@ MODULES = {'halo1': 'halo1/halo1.dll', 'halo2': 'halo2/halo2.dll', 'halo3': 'hal
 TOKEN = r'(?:[0-9A-Fa-f]{2}|\?\??)'
 STR_PAT = re.compile(r'"(%s(?: +%s){3,} *)"' % (TOKEN, TOKEN))          # "48 8B ? ..." (>= 4 tokens)
 ARR_PAT = re.compile(r'(\w+)\[\]\s*=\s*\{([^}]*)\};\s*static const char (\w+)\[\]\s*=\s*((?:"[x?]*"\s*(?://[^\n]*)?\s*)+);')
-KNOWN_AMBIGUOUS = {('load_level_solo.cpp', 'halo1'), ('mission_complete.cpp', 'halo1')}  # PLAN 2.3
+KNOWN_AMBIGUOUS = set()  # PLAN 2.3 resolved both (ADR-002); add (file, module) only with an ADR
 SCAN_LIMIT = 200
 
 def join_literals(text):
