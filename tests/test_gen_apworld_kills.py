@@ -14,6 +14,7 @@ class TestGen(unittest.TestCase):
         self.catalog = json.loads(CATALOG.read_text(encoding='utf-8'))
         self.missions = g.mission_names(LEVELS)
         self.data = g.build(self.catalog, self.missions)
+        self.counts = g.build_counts(self.catalog, self.missions)
 
     def test_mapping(self):
         self.assertEqual(self.missions['a10'], 'The Pillar of Autumn')
@@ -21,10 +22,11 @@ class TestGen(unittest.TestCase):
         e = self.catalog['a10/sp/grunt']
         self.assertEqual(self.data['The Pillar of Autumn - First Grunt Kill'],
                          ('The Pillar of Autumn', 'species', e['id']))
-        e = self.catalog['a10/ms/25']
-        self.assertEqual(self.data['The Pillar of Autumn - 25 kills'][2], e['id'])
+        self.assertEqual(self.counts['The Pillar of Autumn'], (1, self.catalog['a10/counts']['normal'],
+                                                               self.catalog['a10/counts']['legendary']))
+        self.assertEqual(self.counts['The Maw'][0], 10)
 
-    def test_only_milestone_species_non_retired(self):
+    def test_only_species_non_retired(self):
         want = [e for e in self.catalog.values() if e['kind'] in g.KINDS and not e.get('retired')]
         self.assertEqual(len(self.data), len(want))
         self.assertEqual({v[1] for v in self.data.values()}, set(g.KINDS))
@@ -36,7 +38,8 @@ class TestGen(unittest.TestCase):
             self.assertRegex(name, '[A-Za-z]')
 
     def test_deterministic_and_sorted(self):
-        self.assertEqual(g.render(self.data), g.render(g.build(self.catalog, self.missions)))
+        self.assertEqual(g.render(self.data, self.counts),
+                         g.render(g.build(self.catalog, self.missions), g.build_counts(self.catalog, self.missions)))
         self.assertEqual(list(self.data), sorted(self.data))
 
     def test_check_mode_detects_drift(self):

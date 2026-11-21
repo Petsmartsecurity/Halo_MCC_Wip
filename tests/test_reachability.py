@@ -11,6 +11,7 @@ CAT = {
     'a10/ms/10': {'kind': 'milestone', 'mission': 'a10', 'threshold': 10, 'id': 6},
     'a10/ms/2': {'kind': 'milestone', 'mission': 'a10', 'threshold': 2, 'id': 7},
     'a10/sp/grunt': {'kind': 'species', 'mission': 'a10', 'species': 'grunt', 'id': 8},
+    'a10/counts': {'kind': 'kill_counts', 'mission': 'a10', 'normal': 143, 'legendary': 148},  # no id, never a check
     'a30/ms/10': {'kind': 'milestone', 'mission': 'a30', 'threshold': 10, 'id': 9},
 }
 VARIANTS = {'a10': {'7': 'grunt'}}
@@ -44,6 +45,7 @@ class Reachability(unittest.TestCase):
         self.assertEqual(out['a10/ms/10'], 'not_seen')
         self.assertEqual(out['a10/sp/grunt'], 'seen')
         self.assertEqual(out['a30/ms/10'], 'untested')
+        self.assertNotIn('a10/counts', out)
         self.assertEqual(kills, {'a10': {'raw': 4, 'unique': 4}})   # the erase counts; the non-catalog death does not
 
     def test_encounter_seen_needs_el_zero(self):

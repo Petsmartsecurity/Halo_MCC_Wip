@@ -730,21 +730,24 @@
   "mission": "a10",
   "threshold": 10,
   "name": "10 kills",
-  "id": 1010019000
+  "id": 1010019000,
+  "retired": true
  },
  "a10/ms/25": {
   "kind": "milestone",
   "mission": "a10",
   "threshold": 25,
   "name": "25 kills",
-  "id": 1010019001
+  "id": 1010019001,
+  "retired": true
  },
  "a10/ms/50": {
   "kind": "milestone",
   "mission": "a10",
   "threshold": 50,
   "name": "50 kills",
-  "id": 1010019002
+  "id": 1010019002,
+  "retired": true
  },
  "a10/sp/elite": {
   "kind": "species",
@@ -1393,21 +1396,24 @@
   "mission": "a30",
   "threshold": 10,
   "name": "10 kills",
-  "id": 1010029000
+  "id": 1010029000,
+  "retired": true
  },
  "a30/ms/25": {
   "kind": "milestone",
   "mission": "a30",
   "threshold": 25,
   "name": "25 kills",
-  "id": 1010029001
+  "id": 1010029001,
+  "retired": true
  },
  "a30/ms/50": {
   "kind": "milestone",
   "mission": "a30",
   "threshold": 50,
   "name": "50 kills",
-  "id": 1010029002
+  "id": 1010029002,
+  "retired": true
  },
  "a30/sp/elite": {
   "kind": "species",
@@ -3549,35 +3555,40 @@
   "mission": "a50",
   "threshold": 10,
   "name": "10 kills",
-  "id": 1010039000
+  "id": 1010039000,
+  "retired": true
  },
  "a50/ms/25": {
   "kind": "milestone",
   "mission": "a50",
   "threshold": 25,
   "name": "25 kills",
-  "id": 1010039001
+  "id": 1010039001,
+  "retired": true
  },
  "a50/ms/50": {
   "kind": "milestone",
   "mission": "a50",
   "threshold": 50,
   "name": "50 kills",
-  "id": 1010039002
+  "id": 1010039002,
+  "retired": true
  },
  "a50/ms/100": {
   "kind": "milestone",
   "mission": "a50",
   "threshold": 100,
   "name": "100 kills",
-  "id": 1010039003
+  "id": 1010039003,
+  "retired": true
  },
  "a50/ms/200": {
   "kind": "milestone",
   "mission": "a50",
   "threshold": 200,
   "name": "200 kills",
-  "id": 1010039004
+  "id": 1010039004,
+  "retired": true
  },
  "a50/sp/elite": {
   "kind": "species",
@@ -4440,21 +4451,24 @@
   "mission": "b30",
   "threshold": 10,
   "name": "10 kills",
-  "id": 1010049000
+  "id": 1010049000,
+  "retired": true
  },
  "b30/ms/25": {
   "kind": "milestone",
   "mission": "b30",
   "threshold": 25,
   "name": "25 kills",
-  "id": 1010049001
+  "id": 1010049001,
+  "retired": true
  },
  "b30/ms/50": {
   "kind": "milestone",
   "mission": "b30",
   "threshold": 50,
   "name": "50 kills",
-  "id": 1010049002
+  "id": 1010049002,
+  "retired": true
  },
  "b30/sp/elite": {
   "kind": "species",
@@ -6840,35 +6854,40 @@
   "mission": "b40",
   "threshold": 10,
   "name": "10 kills",
-  "id": 1010059000
+  "id": 1010059000,
+  "retired": true
  },
  "b40/ms/25": {
   "kind": "milestone",
   "mission": "b40",
   "threshold": 25,
   "name": "25 kills",
-  "id": 1010059001
+  "id": 1010059001,
+  "retired": true
  },
  "b40/ms/50": {
   "kind": "milestone",
   "mission": "b40",
   "threshold": 50,
   "name": "50 kills",
-  "id": 1010059002
+  "id": 1010059002,
+  "retired": true
  },
  "b40/ms/100": {
   "kind": "milestone",
   "mission": "b40",
   "threshold": 100,
   "name": "100 kills",
-  "id": 1010059003
+  "id": 1010059003,
+  "retired": true
  },
  "b40/ms/200": {
   "kind": "milestone",
   "mission": "b40",
   "threshold": 200,
   "name": "200 kills",
-  "id": 1010059004
+  "id": 1010059004,
+  "retired": true
  },
  "b40/sp/elite": {
   "kind": "species",
@@ -8613,28 +8632,32 @@
   "mission": "c10",
   "threshold": 10,
   "name": "10 kills",
-  "id": 1010069000
+  "id": 1010069000,
+  "retired": true
  },
  "c10/ms/25": {
   "kind": "milestone",
   "mission": "c10",
   "threshold": 25,
   "name": "25 kills",
-  "id": 1010069001
+  "id": 1010069001,
+  "retired": true
  },
  "c10/ms/50": {
   "kind": "milestone",
   "mission": "c10",
   "threshold": 50,
   "name": "50 kills",
-  "id": 1010069002
+  "id": 1010069002,
+  "retired": true
  },
  "c10/ms/100": {
   "kind": "milestone",
   "mission": "c10",
   "threshold": 100,
   "name": "100 kills",
-  "id": 1010069003
+  "id": 1010069003,
+  "retired": true
  },
  "c10/ms/200": {
   "kind": "milestone",
@@ -10400,28 +10423,32 @@
   "mission": "c20",
   "threshold": 10,
   "name": "10 kills",
-  "id": 1010079000
+  "id": 1010079000,
+  "retired": true
  },
  "c20/ms/25": {
   "kind": "milestone",
   "mission": "c20",
   "threshold": 25,
   "name": "25 kills",
-  "id": 1010079001
+  "id": 1010079001,
+  "retired": true
  },
  "c20/ms/50": {
   "kind": "milestone",
   "mission": "c20",
   "threshold": 50,
   "name": "50 kills",
-  "id": 1010079002
+  "id": 1010079002,
+  "retired": true
  },
  "c20/ms/100": {
   "kind": "milestone",
   "mission": "c20",
   "threshold": 100,
   "name": "100 kills",
-  "id": 1010079003
+  "id": 1010079003,
+  "retired": true
  },
  "c20/ms/200": {
   "kind": "milestone",
@@ -12735,28 +12762,32 @@
   "mission": "c40",
   "threshold": 10,
   "name": "10 kills",
-  "id": 1010089000
+  "id": 1010089000,
+  "retired": true
  },
  "c40/ms/25": {
   "kind": "milestone",
   "mission": "c40",
   "threshold": 25,
   "name": "25 kills",
-  "id": 1010089001
+  "id": 1010089001,
+  "retired": true
  },
  "c40/ms/50": {
   "kind": "milestone",
   "mission": "c40",
   "threshold": 50,
   "name": "50 kills",
-  "id": 1010089002
+  "id": 1010089002,
+  "retired": true
  },
  "c40/ms/100": {
   "kind": "milestone",
   "mission": "c40",
   "threshold": 100,
   "name": "100 kills",
-  "id": 1010089003
+  "id": 1010089003,
+  "retired": true
  },
  "c40/ms/200": {
   "kind": "milestone",
@@ -14483,28 +14514,32 @@
   "mission": "d20",
   "threshold": 10,
   "name": "10 kills",
-  "id": 1010099000
+  "id": 1010099000,
+  "retired": true
  },
  "d20/ms/25": {
   "kind": "milestone",
   "mission": "d20",
   "threshold": 25,
   "name": "25 kills",
-  "id": 1010099001
+  "id": 1010099001,
+  "retired": true
  },
  "d20/ms/50": {
   "kind": "milestone",
   "mission": "d20",
   "threshold": 50,
   "name": "50 kills",
-  "id": 1010099002
+  "id": 1010099002,
+  "retired": true
  },
  "d20/ms/100": {
   "kind": "milestone",
   "mission": "d20",
   "threshold": 100,
   "name": "100 kills",
-  "id": 1010099003
+  "id": 1010099003,
+  "retired": true
  },
  "d20/ms/200": {
   "kind": "milestone",
@@ -16257,28 +16292,32 @@
   "mission": "d40",
   "threshold": 10,
   "name": "10 kills",
-  "id": 1010109000
+  "id": 1010109000,
+  "retired": true
  },
  "d40/ms/25": {
   "kind": "milestone",
   "mission": "d40",
   "threshold": 25,
   "name": "25 kills",
-  "id": 1010109001
+  "id": 1010109001,
+  "retired": true
  },
  "d40/ms/50": {
   "kind": "milestone",
   "mission": "d40",
   "threshold": 50,
   "name": "50 kills",
-  "id": 1010109002
+  "id": 1010109002,
+  "retired": true
  },
  "d40/ms/100": {
   "kind": "milestone",
   "mission": "d40",
   "threshold": 100,
   "name": "100 kills",
-  "id": 1010109003
+  "id": 1010109003,
+  "retired": true
  },
  "d40/ms/200": {
   "kind": "milestone",
@@ -16344,5 +16383,65 @@
   "species": "sentinel",
   "name": "first sentinel kill",
   "id": 1010109012
+ },
+ "a10/counts": {
+  "kind": "kill_counts",
+  "mission": "a10",
+  "normal": 143,
+  "legendary": 148
+ },
+ "a30/counts": {
+  "kind": "kill_counts",
+  "mission": "a30",
+  "normal": 175,
+  "legendary": 164
+ },
+ "a50/counts": {
+  "kind": "kill_counts",
+  "mission": "a50",
+  "normal": 420,
+  "legendary": 415
+ },
+ "b30/counts": {
+  "kind": "kill_counts",
+  "mission": "b30",
+  "normal": 165,
+  "legendary": 209
+ },
+ "b40/counts": {
+  "kind": "kill_counts",
+  "mission": "b40",
+  "normal": 499,
+  "legendary": 601
+ },
+ "c10/counts": {
+  "kind": "kill_counts",
+  "mission": "c10",
+  "normal": 283,
+  "legendary": 355
+ },
+ "c20/counts": {
+  "kind": "kill_counts",
+  "mission": "c20",
+  "normal": 322,
+  "legendary": 443
+ },
+ "c40/counts": {
+  "kind": "kill_counts",
+  "mission": "c40",
+  "normal": 390,
+  "legendary": 475
+ },
+ "d20/counts": {
+  "kind": "kill_counts",
+  "mission": "d20",
+  "normal": 315,
+  "legendary": 377
+ },
+ "d40/counts": {
+  "kind": "kill_counts",
+  "mission": "d40",
+  "normal": 312,
+  "legendary": 369
  }
 }

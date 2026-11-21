@@ -28,12 +28,13 @@ def main(tools_dir, actors_path, cat_path):
         for k, v in head.items():
             if k not in cat:
                 errors.append(f'key removed: {k}')
-            elif cat[k]['id'] != v['id']:
-                errors.append(f'ID changed: {k} {v["id"]} -> {cat[k]["id"]}')
+            elif 'id' in v and cat[k].get('id') != v['id']:  # kill_counts entries have no ID
+                errors.append(f'ID changed: {k} {v["id"]} -> {cat[k].get("id")}')
     for e in errors[:10]:
         print('FAIL', e)
-    n = sum(1 for v in cat.values() if not v.get('retired'))
-    print(f'{len(errors)} error(s); {n} live checks, {len(cat) - n} retired')
+    located = [v for v in cat.values() if 'id' in v]  # kill_counts entries carry no ID (ADR-001 Amendment A)
+    n = sum(1 for v in located if not v.get('retired'))
+    print(f'{len(errors)} error(s); {n} live checks, {len(located) - n} retired')
     return len(errors)
 
 if __name__ == '__main__':

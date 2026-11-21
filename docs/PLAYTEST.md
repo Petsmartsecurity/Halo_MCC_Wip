@@ -1,8 +1,12 @@
 # Phase 4 playtest: Halo CE telemetry
 
 **Goal:** play each Halo CE mission once with the telemetry build. It records every enemy death and erase so we
-can confirm which kill checks actually fire. This build sends **no** Archipelago checks for kills. It uses a
-throwaway local game, so nothing touches anyone's real multiworld.
+can confirm which kill checks actually fire. It uses a throwaway local game, so nothing touches anyone's real
+multiworld.
+
+**Note (Phase 5.4):** the playtest seed now has kill checks on (`kill_milestone_interval: 25`, 50% cap on Normal
+counts, plus the "First <enemy> Kill" species checks), so kill checks WILL be sent to the local throwaway server
+while you play. That is expected; the telemetry recording is unchanged.
 
 **Time:** about 30-60 minutes per mission, 10 missions on Normal. Any order and any number of sittings is fine.
 Legendary afterwards is optional (QUESTIONS.md #6).

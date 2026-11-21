@@ -19,13 +19,14 @@ class TestGen(unittest.TestCase):
         self.assertEqual(list(self.data), g.CAMPAIGN)
         live = lambda k: [e for e in self.catalog.values() if e['kind'] == k and not e.get('retired')]
         self.assertEqual(sum(len(t['squads']) for t in self.data.values()), len(live('squad')))
-        self.assertEqual(sum(len(t['milestones']) for t in self.data.values()), len(live('milestone')))
+        self.assertEqual([t['no'] for t in self.data.values()], list(range(1, 11)))
+        self.assertFalse(any('milestones' in t for t in self.data.values()))
         self.assertEqual(sum(len(t['species']) for t in self.data.values()), len(live('species')))
 
     def test_a10_values(self):
         t = self.data['a10']
         self.assertIn((1, 0), t['squads'])
-        self.assertEqual(dict(t['milestones'])[10], self.catalog['a10/ms/10']['id'])
+        self.assertEqual(t['no'], 1)
         self.assertEqual(dict(t['species'])['grunt'], self.catalog['a10/sp/grunt']['id'])
         self.assertIn((2655, 'grunt'), t['variants'])
 
@@ -41,7 +42,8 @@ class TestGen(unittest.TestCase):
     def test_sorted_and_deterministic(self):
         for t in self.data.values():
             for k in t:
-                self.assertEqual(t[k], sorted(t[k]))
+                if k != 'no':
+                    self.assertEqual(t[k], sorted(t[k]))
         self.assertEqual(g.render(self.data), g.render(g.build(self.catalog, self.variants)))
         self.assertTrue(g.render(self.data).startswith(b'// GENERATED'))
 

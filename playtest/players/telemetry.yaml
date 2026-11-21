@@ -6,6 +6,10 @@ Halo The Master Chief Collection:
   ce_enabled: true
   ce_final_mission: the_maw
   skullsanity: "off"
+  kill_milestone_interval: 25
+  kill_milestone_max_percent: 50
+  kill_difficulty: normal
+  kill_species_checks: true
   start_inventory:
     The Pillar of Autumn Access: 1
     Halo (CE) Access: 1

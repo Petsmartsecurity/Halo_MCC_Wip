@@ -101,7 +101,7 @@ def fold(events, catalog, variant_species=None):
                 wiped.add(key)
     out = {}
     for k, v in catalog.items():
-        if k.startswith('_') or v.get('retired'):
+        if k.startswith('_') or v.get('retired') or v['kind'] == 'kill_counts':  # counts: data, not a check
             continue
         m = v['mission']
         if m not in missions_seen or m in disconnected:
