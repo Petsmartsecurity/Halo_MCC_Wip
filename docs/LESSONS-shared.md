@@ -12,3 +12,5 @@
   slot names repeat across seeds (Phase 2 QA B1). Applies to every future game's client state.
 - 2026-11-21 — Generated/template functions (e.g. 81 Scaleform thunks) can't be told apart by update-proof bytes;
   find them through a name table or a unique caller (ADR-002). Applies to every game expert.
+- 2026-11-21 — Label runtime structures from the code that builds them from tag data, not from consumers (halo1-expert,
+  Phase 3 QA). Every game expert doing RE should follow this.

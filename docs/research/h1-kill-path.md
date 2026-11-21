@@ -17,18 +17,19 @@ Entry: `[u64 return type][char* name][parser 0xbfbc30][evaluate fn]...` in `.rda
 | `unit_kill` | 0x18949a8 | 0xb1a828 | sets kill flag 0x20 on unit (+0xC2 from the typed pointer) |
 
 ## 2. AI index encoding (V, from 0xbfd308 / 0xbfc928 / 0xbfcf1c)
-`ai_index = encounter (bits 0-15) | sub-index (bits 16-23) | kind (bits 30-31)`. Kind 0 = encounter,
-1 = squad (sub-index = squad), 2 = platoon. `0xFFFFFFFF` = none.
+`ai_index = encounter (bits 0-15) | sub-index (bits 16-23) | kind (bits 30-31)`. Kind 0 = encounter. Kind 1
+indexes the platoon (0x0C) array and kind 2 the squad (0x20) array (corrected after Phase 3 QA #7; name parser
+0xbfbc30 not yet checked). `0xFFFFFFFF` = none.
 
-## 3. Runtime tables (V)
+## 3. Runtime tables (V; squad/platoon rows corrected by Phase 3 QA #7, evidence 0xbe07c8 + 0xbdfb54)
 | Global | What | Element | Fields used |
 |---|---|---|---|
 | `DAT_181c55c78` (RVA 0x1c55c78) | scenario tag pointer | — | +0x42C = encounter count (**matches Invader's `Scenario.encounters` offset 0x42C**) |
-| `DAT_1829e0810` (0x29e0810) | encounters (blam data array: +0x34 = offset to elements) | 0x58 | +4 first platoon, +6 platoon count, +8 first squad, +10 squad count, +0x18 initial/total count (H), +0x28 living count, +0x2A living "swarm" count, +0x30 strength (float) |
-| `DAT_1829e0818` (0x29e0818) | squads (flat array, indexed `enc.first_squad + squad`) | 0x0C | +2 initial/total count (H, divisor for strength), +4 living count, +6 swarm living, +8 strength (float) |
-| `DAT_1829e0820` (0x29e0820) | platoons (flat) | 0x20 | +0x16 total, +0x18 living, +0x1A swarm, +0x1C strength |
-| `DAT_182a06e68` (0x2a06e68) | actors (data array) | 0x66C | +6 flags (bit0 = swarm), +0x10 unit object handle, +0x18 swarm unit list, **+0x28 encounter index (int)**, +0x2E platoon (short), **+0x30 squad (short)**, +0x4C actor_variant tag handle |
-| `DAT_181c42248` / `DAT_182d9cdf8` | object header table (0x0C entries, +8 = offset) / object pool | — | unit +0x70*4 = actor index; +0xF6 kill flags |
+| `DAT_1829e0810` (0x29e0810) | encounters (blam data array: +0x34 = offset to elements) | 0x58 | **+4 first squad, +6 squad count**, +8 first platoon, +10 platoon count, +0x18 total, +0x28 living count, +0x2A living swarm, +0x30 strength (float) |
+| `DAT_1829e0820` (0x29e0820) | **squads** (flat, indexed `enc.+4 + squad`; built from tag squads @+0x80, 0xE8 each) | 0x20 | +0x16 total, **+0x18 living**, +0x1A swarm living, +0x1C strength |
+| `DAT_1829e0818` (0x29e0818) | platoons (flat, indexed `enc.+8 + platoon`; from tag platoons @+0x8C, 0xAC each) | 0x0C | +2 total, +4 living, +6 swarm living, +8 strength |
+| `DAT_182a06e68` (0x2a06e68) | actors (data array) | 0x66C | +6 flags (bit0 = swarm), +0x10 unit object handle, +0x18 swarm unit list, **+0x28 encounter datum handle (mask `& 0xFFFF`)**, **+0x2E squad (short)**, +0x30 platoon (short, often -1), +0x4C actor_variant tag handle |
+| `DAT_181c42248` / `DAT_182d9cdf8` | object header table (0x0C entries, +8 = offset) / object pool | — | obj+0x1F4 actor index, obj+0x1FC swarm actor, obj+0xF6 kill flags (0x20 kill, 0x40 silent), obj+0x34C/+0x34E last encounter/squad, obj+0x424 last damage owner (H) |
 | `DAT_1829e07e8` | ai globals | — | byte 0 bit 1 = AI active |
 
 ## 4. Death and removal paths (V unless marked)
@@ -37,12 +38,16 @@ Entry: `[u64 return type][char* name][parser 0xbfbc30][evaluate fn]...` in `.rda
 - **`0xc040cc` actor_died(actor_index)** (H, strongly supported): reads the actor_variant (+0x4C). It randomizes the
   dropped weapon's loaded/ammo amounts from variant fields +0x1D8..+0x1E2 (Invader: "drop weapon loaded/ammo"). It
   detaches the actor (0xc033a8) and recounts its encounter (0xbe12a4).
-- **`0xc044c8` actor_delete**: detach + recount, **no weapon drop** (H). Not a kill.
+- **`0xc044c8`**: removes one member of a **swarm** actor (Flood infection forms) and detaches the actor once the swarm
+  is empty, with no weapon drop. Swarm deaths go this way, **not** through actor_died (QA #2). Counting infection forms needs
+  this path or a 0xb04564 hook; otherwise exclude the species.
 - **`0xc03ea8` actor_erase(actor_index, ...)**: **calls actor_died, then deletes the object.** Callers: 0xbccaec
   (`ai_erase` implementation), 0xbccbe8, 0xbcce50, 0xc04520, 0xc04b2c. So **erased actors also go through
   actor_died**, and the kill hook must ignore calls made inside actor_erase.
-- **`0xc03f58` actor_kill(actor_index, silent, no_notify)** (`ai_kill`): sets the unit's kill flag; the death itself
-  is processed later through the normal unit death path (R: confirm `ai_kill` deaths arrive via 0xb04564).
+- **`0xc03f58` actor_kill(actor_index, silent, no_notify)** (`ai_kill`): sets the unit's kill flag and **detaches the
+  actor first**, so by the time the unit dies it has no actor and actor_died never fires. Script `ai_kill` victims therefore
+  never count (QA #5; matches QUESTIONS #5's default). `unit_kill` on an AI unit and the 0xccfdd4 path still reach it.
+- **`0xb04990`**: network-replicated unit death (co-op client); same died/delete split (R: co-op behaviour).
 - **`0xbe12a4` encounter_recount(encounter)**: zeroes, then recomputes, the encounter/squad/platoon living counts
   and strength from the live actors. Runs after every death/delete.
 
@@ -58,11 +63,11 @@ runtime from the matched address instead of hard-coding 0x2a06e68.
 ## 6. Still open (Phase 4 telemetry answers these)
 - R: every kill type (headshot, grenade, vehicle splatter, fall, Flood infection-form pop, plasma stick) reaches
   0xb04564 -> 0xc040cc exactly once.
-- R: `ai_kill` (script) deaths: arrive via the unit death path, so they would count as kills. QUESTIONS #5 default
-  is "script kills don't count". Telling them apart needs the kill flag at unit +0xF6 (0x20/0x40) or the death's
-  damage owner. Investigate once telemetry shows how often missions script-kill enemies.
-- R: Flood swarms (infection forms; actor flag +6 bit0) die as swarm units without one actor death per unit.
-  Count them via the swarm path, or exclude the species.
-- H: squad +2 = "actors spawned so far" (needed for "squad wiped" = spawned > 0 and living == 0).
+- R: script `unit_kill` on AI units still reaches actor_died; telemetry logs obj+0xF6 & 0x60 to measure it.
+- R: Flood infection-form (swarm) deaths go through 0xc044c8, not actor_died.
+- V (QA #8): squad +0x16 "total" counts alive + dead + erased; it drops only on object delete or migration.
+  `total > 0 && living == 0` is a fair "squad cleared" test. A squad whose last member is erased or migrated gets no
+  death event.
+- R: co-op client behaviour (0xb04990), vehicle-driver deaths, Flood reanimation (feign path).
 - Damage owner for "player-only credit" (QUESTIONS #4): not located yet. The unit death handler's callers
   (0xb03cd4, 0xb02f58, 0xafbe54) are the place to look.

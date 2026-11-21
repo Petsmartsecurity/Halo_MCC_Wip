@@ -27,9 +27,9 @@ Baseline build: `2025.08.16.178512.1-Release` (`data/build_fingerprint.json`). R
 
 ## Runtime (verified in Ghidra 2026-11-21; details + RVAs in docs/research/h1-kill-path.md)
 - HaloScript function table in .rdata: `[ret type][name*][parser][evaluate]`; find any script function by its name pointer.
-- AI index = encounter | sub<<16 | kind<<30 (0 enc, 1 squad, 2 platoon).
-- Runtime arrays: encounters 0x58 B (living +0x28), squads 0x0C B (living +4), actors 0x66C B
-  (encounter +0x28, squad +0x30, variant +0x4C). The scenario's +0x42C encounter count matches the Invader offset.
+- AI index = encounter | sub<<16 | kind<<30 (0 enc, 1 platoon, 2 squad).
+- Runtime arrays: encounters 0x58 B (living +0x28, first squad +4), squads **0x20 B** (living +0x18, total +0x16),
+  platoons 0x0C B, actors 0x66C B (encounter handle +0x28 & 0xFFFF, **squad +0x2E**, platoon +0x30, variant +0x4C). The scenario's +0x42C encounter count matches the Invader offset.
 - Kill event = actor_died (0xc040cc), reached from the unit death handler (0xb04564). **Erases also call actor_died**
   via actor_erase (0xc03ea8), so guard with a flag (ADR-003).
 - Ghidra project: `re-projects/halo1` (rebuild: tools/shared/ghidra_analyze.ps1, ~11 min). Query: ghidra_query.ps1.

@@ -23,3 +23,11 @@
 - Root cause: 910 squads have no squad-level actor; their actors come from per-starting-location overrides.
 - Fix: `effective_actors()` in build_catalog.py (overrides + squad actor) + regression tests.
 - Rule: derive a squad's actors from every location, never from one field.
+
+## 2026-11-21 — Squad and platoon were swapped in the first RE pass (Phase 3 QA blocker)
+- Symptom: I read ai_index kind 1 as "squad" and so took actor +0x30 / the 0x0C array as the squad.
+- Root cause: I labelled the ai_index kinds by guess. The runtime init (0xbe07c8) copies tag squads (+0x80, 0xE8 B)
+  into the 0x20 array and tag platoons (+0x8C, 0xAC B) into the 0x0C array.
+- Fix: research doc + ADR-003 + this skill corrected. Squad = actor +0x2E, squad record = 0x20 array.
+- Rule: label a runtime structure only from the code that *builds* it from tag data (whose layout we have),
+  never from how a consumer happens to switch on it.

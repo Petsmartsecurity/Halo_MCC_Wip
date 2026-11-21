@@ -1,6 +1,6 @@
 # ADR-003: How the DLL detects Halo CE kills
 
-Status: proposed (2026-11-21). Accepted once Phase 4 telemetry confirms the R items in `docs/research/h1-kill-path.md`.
+Status: proposed (2026-11-21; corrected after Phase 3 QA: squad/platoon swap, handle mask, depth counter). Accepted once Phase 4 telemetry confirms the R items in `docs/research/h1-kill-path.md`.
 
 ## Options considered
 1. **Poll the squad/encounter living counts every tick** (pure reads, no detour). Simple and can't break game
@@ -11,16 +11,21 @@ Status: proposed (2026-11-21). Accepted once Phase 4 telemetry confirms the R it
 
 ## Decision
 Option 2, with a guard:
-- Detour **actor_erase (0xc03ea8)**: set a thread-local `g_inErase = true`, call the original, clear it.
-- Detour **actor_died (0xc040cc)**: before calling the original, if `!g_inErase`, read the actor's encounter
-  (+0x28), squad (+0x30) and variant tag (+0x4C) under `__try/__except`, and queue an event. Then call the original.
+- Detour **actor_erase (0xc03ea8)**: increment a thread-local erase depth counter (not a bool: QA), call the original,
+  then decrement it.
+- Detour **actor_died (0xc040cc)**: before calling the original, read the actor's encounter (`+0x28 & 0xFFFF`), squad
+  (+0x2E), platoon (+0x30), variant (+0x4C), flags (+6) and unit handle (+0x10) under `__try/__except`. Report it as a
+  kill only when the erase depth is 0, otherwise as an erase. Then call the original.
   Do no work beyond reads and a queue push inside the game thread.
 - A worker on the DLL side maps events to catalog IDs and emits `LOCATION_CHECKED: <id>`. Squad wipes are judged
-  **after** the original returns (the recount has then run): squad living (+4) == 0 and spawned (+2) > 0.
+  **after** the original returns (the recount has then run): squad record (0x20 array) living (+0x18) == 0 and total
+  (+0x16) > 0.
 - Option 1's reads are kept as a cross-check in telemetry mode only.
 
 ## Consequences
 - Two new hooks, both with unique signatures whose bytes pin the actor size (fail closed on layout change).
 - Actor/encounter/squad table addresses are resolved from the matched functions' RIP-relative operands at runtime,
   not hard-coded (mcc-ap-expert rule 1).
-- Script kills (`ai_kill`) still count unless filtered (QUESTIONS #5); Flood swarm accounting is open.
+- Script `ai_kill` victims never reach actor_died (the actor is detached first), so they don't count. That matches
+  QUESTIONS #5's default. Flood infection forms (swarms) die through 0xc044c8 and are excluded unless telemetry shows
+  they matter.
