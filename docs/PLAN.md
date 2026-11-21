@@ -50,7 +50,7 @@ diff read; T2 = T1 + Opus QA of the diff. Executors write `docs/stage-reports/<i
   Generated C++ table from `kill_catalog.json` (`tools/h1/gen_kill_table.py`, golden-tested).
 - [~] 5.2 (milestones + species done, fork 329a763; encounters/squads wait for 4.3) apworld: options `killsanity` (off/milestones/encounters/squads), locations from the catalog filtered by reachability, logic = mission unlock,
   filler to balance counts, slot_data keys for the launcher.
-- 5.3 Launcher: pass killsanity options to the DLL over the pipe (new `KILLSANITY:` message, with a parser test).
+- [~] 5.3 (milestones + species done, fork 04504a9: launcher maps KILL events itself, so no DLL option needed) Launcher: pass killsanity options to the DLL over the pipe (new `KILLSANITY:` message, with a parser test).
   Tier T2.
 
 ## Phase 6 — QA
