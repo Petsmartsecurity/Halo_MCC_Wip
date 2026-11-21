@@ -1,0 +1,22 @@
+# One command, one line per gate. Exit non-zero if any gate fails.
+param([string]$Mcc = 'D:\Games\steamapps\common\Halo The Master Chief Collection')
+$root = Split-Path $PSScriptRoot -Parent
+$fail = 0
+function Gate($name, [scriptblock]$cmd) {
+    $global:LASTEXITCODE = 1   # a gate that never sets an exit code counts as FAIL (QA minor 1)
+    try {
+        $out = & $cmd 2>&1 | Out-String
+        $ok = $LASTEXITCODE -eq 0
+    } catch {
+        $out = $_.ToString(); $ok = $false
+    }
+    $last = ($out.Trim() -split "`n")[-1]
+    "{0,-6} {1,-20} {2}" -f ($(if ($ok) {'PASS'} else {'FAIL'}), $name, $last.Trim())
+    if (-not $ok) { $script:fail++ }
+}
+Gate 'unit-tests'        { python -I -W error::SyntaxWarning -m unittest discover -s "$root\tests" -q }
+Gate 'build-fingerprint' { python -I "$root\tools\shared\build_fingerprint.py" $Mcc "$root\data\build_fingerprint.json" }
+Gate 'hook-patterns'     { python -I "$root\tools\shared\check_mod_patterns.py" "$root\mcc-ap" $Mcc }
+Gate 'hardcoded-offsets' { python -I "$root\tools\shared\check_hardcoded_offsets.py" "$root\mcc-ap" "$root\data\hardcoded_offsets.json" $Mcc }
+Gate 'h1-catalog'        { python -I "$root\tools\shared\check_catalog.py" "$root\tools\h1" "$root\data\h1\actors.json" "$root\data\h1\kill_catalog.json" }
+exit $fail

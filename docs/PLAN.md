@@ -1,0 +1,76 @@
+# Plan: kill checks ("killsanity") for MCC-AP
+
+Goal: killing enemies sends Archipelago checks, reliably, starting with Halo CE (the only game the mod
+supports today), then porting to the other MCC games. Design: `docs/decisions/ADR-001-...`.
+
+Each phase lists **Done when** (scripted where possible) and its **review tier**: T1 = gates + orchestrator
+diff read; T2 = T1 + Opus QA of the diff. Executors write `docs/stage-reports/<id>.md` and return <=5 lines.
+
+## Phase 0 — Foundations ✅ (2026-11-21)
+- [x] 0.1 Clone ponytail, Archipelago, MCC-AP (`upstream/`); fork on `mcc-ap/` `feature/killsanity`.
+- [x] 0.2 Expert skills + roster + lessons protocol (`.claude/skills/`).
+- [x] 0.3 Shared tools: sigscan, hook-pattern check, build fingerprint, gates. Baseline build 2025.08.16.178512.1.
+- [x] 0.4 CE AI enumeration from the map files (`data/h1/actors.json`), layout self-checked against Invader.
+- [x] 0.5 ADR-001 + append-only kill catalog (`data/h1/kill_catalog.json`: 384 encounters, 1,572 squads,
+      45 milestones, 48 species checks). Revised after Phase 0 QA: 388 / 1,591 / 45 / 52 (`docs/stage-reports/phase0-qa.md`).
+
+## Phase 1 — Toolchain + baseline reproduction (approved 2026-11-21)
+- [x] 1.1 VS 2022 Build Tools (MSVC v143 + Win SDK 22621) via winget. [x] 1.2 Ghidra 12.2 + portable Temurin JDK 25 in
+  `.toolchain/` (see `docs/TOOLCHAIN.md`).
+- [x] 1.3 Download release assets `halo_mcc.apworld` (10 KB) + `HaloAP.zip` (3.2 MB) from spencer2585/MCC-AP Alpha-1.2.3
+  into `upstream/release/`; import the apworld source into the fork under `apworld/`.
+- 1.4 Build the untouched fork. **Done when:** the build succeeds and our DLL/launcher match the release's export
+  tables and pipe strings (we only prove behaviour in Phase 4). Tier T1.
+
+## Phase 2 — Robustness fixes the feature depends on (C++ launcher)
+- 2.1 Outbound check queue: unsent IDs are persisted per seed+slot and flushed on slot connect.
+- 2.2 Hardened pipe parsing (no throw on malformed `LOCATION_CHECKED`), with parser unit tests.
+- 2.3 Lengthen the two ambiguous halo1 signatures (`mission_complete`, `load_level_solo`) until they're unique.
+  **Done when:** gates pass with 0 AMBIGUOUS rows for halo1. Tier T2 (it's injected code).
+
+## Phase 3 — Reverse engineering CE kill detection (static)
+- 3.1 In Ghidra, find the actor/unit death path in halo1.dll (start from strings like `ai_kill`, `unit_kill`,
+  `object_destroy` and the script function table that backs `ai_living_count`).
+- 3.2 Find where the runtime actor stores its encounter and squad index, plus species/team.
+- 3.3 Write signatures for each (unique, checked by gate) and document them in `docs/research/h1-kill-path.md`
+  with addresses, disassembly excerpts and confidence. Tier T2.
+
+## Phase 4 — Telemetry build + playthroughs (user plays, we analyse)
+- 4.1 Build a log-only DLL mode (`HALOAP_TELEMETRY=1`): logs spawn/death events as
+  `mission, encounter, squad, actor type, difficulty, killer type` and sends **no** checks.
+- 4.2 User plays each CE mission once on Normal (and ideally once on Legendary) with telemetry. Logs land in
+  `data/h1/telemetry/`.
+- 4.3 `tools/h1/reachability.py` folds logs into `data/h1/reachability.json`: which encounters/squads spawned
+  and could be wiped. Cross-checked against the catalog; anything never seen gets flagged for exclusion.
+  **Done when:** every catalog row is tagged `seen`, `not_seen`, or `excluded(reason)`. Tier T1.
+
+## Phase 5 — Feature implementation
+- 5.1 DLL: kill hook -> per-mission tally -> `LOCATION_CHECKED: <id>` for milestones/species (then encounters/squads).
+  Generated C++ table from `kill_catalog.json` (`tools/h1/gen_kill_table.py`, golden-tested).
+- 5.2 apworld: options `killsanity` (off/milestones/encounters/squads), locations from the catalog filtered by reachability, logic = mission unlock,
+  filler to balance counts, slot_data keys for the launcher.
+- 5.3 Launcher: pass killsanity options to the DLL over the pipe (new `KILLSANITY:` message, with a parser test).
+  Tier T2.
+
+## Phase 6 — QA
+- 6.1 apworld: WorldTestBase across every option combo + seeded generation smoke tests (scripted, many seeds).
+- 6.2 Local end-to-end: local MultiServer, throwaway slot, scripted pipe client that replays telemetry logs into
+  the launcher and asserts the exact location IDs arrive (no game needed). Disconnect/reconnect case included.
+- 6.3 In-game soak (user): one mission per mode; checks appear in the AP client; existing mission/chapter/skull
+  checks unaffected (regression list in `docs/qa/regression.md`).
+- 6.4 Opus review of the full fork diff vs upstream. Tier T2.
+
+## Phase 7 — Release (needs user OK to publish)
+Package, changelog, setup doc delta. Decide with the user: our own repo/release, or a PR to spencer2585 (the
+upstream author asks contributors to coordinate in the AP Discord thread).
+
+## Phase 8+ — Other games (order: H2 -> H3 -> ODST -> Reach -> H4)
+Per game: read-only cache reader + golden test -> AI enumeration -> identity decision (ADR) -> runtime hooks.
+These depend on the upstream mod adding that game's mission/unlock support first (it's on their roadmap), or
+on us doing that too, which is a much larger scope. Decision deferred to the end of Phase 7.
+
+## Decisions (user, 2026-11-21)
+- Phase 1 installs/downloads approved. Kill credit = on kill. The user will do the Phase 4 telemetry playthroughs.
+
+## Open decisions for the user
+1. Later: publish as our own fork, or contribute upstream?

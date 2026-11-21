@@ -1,0 +1,11 @@
+{
+ "verified_build": "2025.08.16.178512.1-Release",
+ "verification_note": "Taken from upstream MCC-AP 3a5a530, which targets this build. Not yet independently verified by us; Phase 3 verifies kCurrentMissionNameOffset in Ghidra.",
+ "offsets": {
+  "dllmain.cpp:GUOBJECTARRAY_OFFSET": {"value": "0x3E389B0", "module": "exe", "live": false, "use": "UE4 diagnostic (DumpUObjectSearch, not called)"},
+  "dllmain.cpp:SCREEN_STATICCLASS": {"value": "0xBD6E50", "module": "exe", "live": false, "use": "UE4 diagnostic, unused"},
+  "dllmain.cpp:VM_STATICCLASS": {"value": "0xBDB2A4", "module": "exe", "live": false, "use": "UE4 diagnostic, unused"},
+  "dllmain.cpp:FNAME_TOSTRING_OFFSET": {"value": "0xD3BF38", "module": "exe", "live": false, "use": "UE4 diagnostic (ResolveFName)"},
+  "mission_complete.cpp:kCurrentMissionNameOffset": {"value": "0x1BE9C80", "module": "halo1", "live": true, "use": "current mission name string read on mission complete"}
+ }
+}

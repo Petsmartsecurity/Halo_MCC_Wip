@@ -1,0 +1,42 @@
+---
+name: halo-ap-orchestrator
+description: Orchestrates the Halo MCC Archipelago killsanity fork in Claude Root/halo-ap. Use at the start or end of any work session or plan step on this project, when deciding which expert (archipelago, mcc-ap, halo1..halo4) should handle a task, before writing any new script (check the shared-tool registry first), and when running gates or recording cross-expert lessons.
+---
+
+# Halo AP orchestrator
+
+Project root: `C:/Users/jwmew/Claude Root/halo-ap`. Read `CLAUDE.md` there first, then `docs/PLAN.md`.
+
+## Roles (from the user's standing model)
+- Orchestrator (main session): owns the plan, briefs executors, reads diffs personally before accepting.
+- Executors: `Agent` with `model: "sonnet"`, briefed with: the plan step id, the expert skill(s) to read,
+  the tools from the registry to reuse, the done-criteria. Executors write a report to
+  `docs/stage-reports/<step>.md` and return <=5 lines.
+- QA: `model: "opus"` reviewer pointed at the diff only, for risky steps (anything injected into the game process,
+  anything touching game files, AP protocol/ID changes). Low-risk steps: gates + orchestrator diff read.
+- Experts: see `ROSTER.md`. Every expert follows `LESSONS-PROTOCOL.md`.
+
+## Shared tools: reuse before you build
+Registry: `tools/shared/REGISTRY.md`. Before an expert writes a script, check the registry. If a script is
+general (works for >1 game or is game-agnostic), it goes in `tools/shared/` with a test in `tests/` and a
+registry row; game-specific code goes in `tools/<game>/`. When a game expert builds something another game
+could reuse, the orchestrator promotes it to `tools/shared/` and notes it in each game expert's SKILL.md.
+
+## Gate (every plan step)
+`powershell -File tools/run-gates.ps1` — one line per gate. A step is done only when gates pass, the stage
+report exists, and the orchestrator has read the diff. New logic ships with a test (ponytail rule).
+
+## Engineering skills to apply (read the SKILL.md, don't paraphrase)
+- `upstream/ponytail/skills/ponytail/SKILL.md` — smallest complete change; `ponytail-review` for change review.
+- `C:/Users/jwmew/Claude Root/skill-repos/agent-skills/skills/`: `source-driven-development` (RE claims need
+  a source: a file offset, a disassembly, a log), `debugging-and-error-recovery`, `test-driven-development`,
+  `incremental-implementation`, `doubt-driven-development` (for every "it works" about game memory),
+  `documentation-and-adrs` (decisions -> `docs/decisions/`), `git-workflow-and-versioning`.
+
+## Hard safety rules (repeat them in every executor brief)
+1. Never write into the MCC install directory by hand. Only the mod's launcher stages/cleans its files.
+2. Map files and game DLLs are read-only inputs. Tools open them `rb` only.
+3. Never send an AP `Connect` as a real player's slot to test a server. Use a local test room with throwaway slots.
+4. `upstream/` is read-only reference. All mod changes happen in `mcc-ap/` on a feature branch.
+5. Nothing is pushed, published, or PR'd upstream without the user's explicit OK.
+6. EasyAntiCheat: the mod only runs with MCC launched anti-cheat-off. Never touch `easyanticheat/`.

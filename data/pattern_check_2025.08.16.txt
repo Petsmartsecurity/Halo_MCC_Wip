@@ -1,0 +1,11 @@
+OK        chapter_title.cpp            {'halo1': 1}  4c 8b 05 ? ? ? ? 44 0f b7 c9 33 d2 48 0f bf c2 6
+AMBIGUOUS load_level_solo.cpp          {'halo1': 3, 'halo2': 3, 'halo3': 3, 'halo3odst': 3, 'haloreach': 3, 'h
+AMBIGUOUS mission_complete.cpp         {'halo1': 2, 'halo3': 1, 'halo3odst': 1, 'halo4': 1}  48 89 5C 24 08 48
+OK        mission_id_lookup.cpp        {'halo1': 1}  40 53 48 83 EC 20 4C 8B 05 ? ? ? ? 48 8B D9 4C 2
+OK        mission_load.cpp             {'halo1': 1}  40 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 
+OK        mission_select_block.cpp     {'exe': 1}  40 57 48 83 ec ? 48 c7 44 24 ? fe ff ff ff 48 89
+OK        mission_select_block.cpp     {'exe': 1}  84 c0 0f 84 ? ? ? ? 40 38 3d ? ? ? ? 74 ? 48 8d 
+OK        mission_select_block.cpp     {'exe': 1}  48 8b c4 55 41 54 41 55 41 56 41 57 48 8d a8 ? ?
+OK        mission_select_block.cpp     {'exe': 1}  48 89 5c 24 08 48 89 6c 24 10 48 89 74 24 18 57 
+OK        mission_select_block.cpp     {'exe': 1}  40 55 53 56 57 41 54 41 55 41 56 41 57 48 8d 6c 
+OK        mission_select_block.cpp     {'exe': 1}  4C 8B DC 57 48 81 EC 80 00 00 00 49 C7 43 B8 FE 

@@ -1,0 +1,17 @@
+# Shared tool registry (check here before writing a script)
+
+| Tool | Scope | What it does | Test |
+|---|---|---|---|
+| `tools/shared/sigscan.py` | any PE (all games, MCC exe) | offline IDA-style byte-pattern scan, returns RVAs | `tests/test_sigscan.py` |
+| `tools/shared/check_mod_patterns.py` | all games | every hook signature (string or byte-array+mask) must match exactly once **in the module its file scans** | gate `hook-patterns` |
+| `tools/shared/check_hardcoded_offsets.py` | all games | hard-coded RVAs must be in `data/hardcoded_offsets.json` and re-verified for the installed build | gate `hardcoded-offsets` |
+| `tools/shared/check_catalog.py` | any game with a `build_catalog.py` | catalog is fresh and append-only vs git HEAD | gate `h1-catalog`, `tests/test_check_catalog.py` |
+| `tools/shared/build_fingerprint.py` | all games | sha256 of every game module + build_tag, diffed against `data/build_fingerprint.json` | gate `build-fingerprint` |
+| `tools/run-gates.ps1` | project | runs every gate, one line each | — |
+| `tools/h1/maplib.py` | Halo CE only | read-only CE cache-file reader (tags, reflexives) | `tests/test_h1_enum.py` |
+| `tools/h1/tagdef.py` | Halo CE only | field offsets from Invader JSON defs, self-checked against declared sizes | `tests/test_h1_enum.py` |
+| `tools/h1/enum_actors.py` | Halo CE only | encounters/squads/spawns/teams per mission -> `data/h1/actors.json` | golden test |
+| `tools/h1/build_catalog.py` | Halo CE (pattern reusable) | append-only kill-check catalog per ADR-001 -> `data/h1/kill_catalog.json` | `tests/test_build_catalog.py` |
+
+Promotion rule: when a second game needs a CE-only tool's logic, lift the game-agnostic part into
+`tools/shared/` (e.g. `build_catalog.build()`'s append-only ID allocator) and leave a thin per-game wrapper.
