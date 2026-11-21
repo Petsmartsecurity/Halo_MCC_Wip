@@ -17,3 +17,10 @@
 - Fix: fork commit on feature/killsanity (`apworld/halo_mcc/test/test_datapackage.py` + 3 one-line fixes).
   Upstream PR is still open and needs the user's OK.
 - Rule: run AP's generic world tests on any apworld before building on it.
+
+## 2026-11-21 — Unpacked .apworld != source folder
+- Symptom: AP `test_world_manifest.test_no_container_version` failed for our world (1 of 385 generic tests).
+- Root cause: I imported the *packaged* release; the packager adds `version`/`compatible_version` to
+  archipelago.json, and a source world must not define them. Not an upstream bug.
+- Fix: removed both fields (fork commit "Vendor zlib 1.3.2 ...").
+- Rule: when importing an .apworld as source, strip packager-added fields; always run AP's generic tests too.

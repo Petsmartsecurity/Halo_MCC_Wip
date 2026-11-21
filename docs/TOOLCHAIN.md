@@ -19,5 +19,4 @@
    ("Claude Root").
 
 ## Build
-`MSBuild "MCC AP.slnx" /m /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=v143`. Missing: zlib sources in
-`HaloAP_launcher/thirdparty/zlib` (never committed upstream; the release launcher embeds version 1.3.2).
+`MSBuild "MCC AP.slnx" /m /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=v143`. Or `tools/build-mod.ps1` (gate `mod-build`). zlib 1.3.2 is vendored in the fork (`thirdparty/zlib/VENDORED.txt`).

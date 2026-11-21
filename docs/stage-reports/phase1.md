@@ -30,3 +30,10 @@ Gates: 5/5 PASS.
 - Portable Python 3.13 + Archipelago venv + worktree are up. Running the apworld confirmed all three upstream bugs.
   Fixed in fork commit 75f84c5 with tests: 19 tests across 4 option combos, all passing. New gate `apworld-tests`;
   a deliberately failing probe test proved the gate turns red.
+
+## Update 2 — Phase 1 complete
+- zlib 1.3.2 vendored (GitHub asset byte-identical to zlib.net fossils; GPG import blocked by the sandbox, so the
+  signature's key ID matched Mark Adler's but wasn't cryptographically checked). All three binaries build.
+- Launcher: all 70 app-level strings identical to release; only the PDB path differs (privacy item for Phase 7).
+- AP generic suite (385 tests, all worlds): 1 failure, ours, caused by my import (packager fields). Fixed and
+  re-run: OK. Gates now 7/7 PASS (`mod-build` added).

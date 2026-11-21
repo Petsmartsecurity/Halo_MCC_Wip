@@ -19,3 +19,11 @@
 - Fix: build with `/p:PlatformToolset=v143`; OpenSSL pending user approval. Proxy output is `Bink2w64.dll`
   even though its folder is `proxy_xinput1_3_DLL`.
 - Rule: record every build prerequisite in docs/TOOLCHAIN.md the moment a build fails on it.
+
+## 2026-11-21 — Launcher needed undeclared zlib sources; binaries embed the builder's user path
+- Symptom: `zlib.h` not found. The vcxproj compiles `thirdparty/zlib/*.c`, which were never committed.
+- Fix: vendored zlib 1.3.2 (matches the release launcher), with VENDORED.txt provenance.
+- Also: every binary embeds its PDB path, e.g. the release shows `C:/Users/Owner/Documents/MCCAP/...` and ours
+  shows the local user's profile path. **Before any release, set a neutral PDB path** (`/PDBALTPATH:%_PDB%`
+  linker option, or strip) so a username doesn't ship. Tracked in PLAN Phase 7.
+- Rule: diff every build's strings against the release before claiming "same as upstream".

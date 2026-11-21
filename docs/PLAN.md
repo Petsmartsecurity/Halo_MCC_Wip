@@ -19,7 +19,8 @@ diff read; T2 = T1 + Opus QA of the diff. Executors write `docs/stage-reports/<i
   `.toolchain/` (see `docs/TOOLCHAIN.md`).
 - [x] 1.3 Download release assets `halo_mcc.apworld` (10 KB) + `HaloAP.zip` (3.2 MB) from spencer2585/MCC-AP Alpha-1.2.3
   into `upstream/release/`; import the apworld source into the fork under `apworld/`.
-- 1.4 Build the untouched fork. **Done when:** the build succeeds and our DLL/launcher match the release's export
+- [x] 1.4 Build the untouched fork (2026-11-21: all three binaries build; DLL/proxy match release sizes and
+  every app string matches, launcher strings match except the PDB path). Original goal: build the untouched fork. **Done when:** the build succeeds and our DLL/launcher match the release's export
   tables and pipe strings (we only prove behaviour in Phase 4). Tier T1.
 
 ## Phase 2 — Robustness fixes the feature depends on (C++ launcher)
@@ -61,7 +62,7 @@ diff read; T2 = T1 + Opus QA of the diff. Executors write `docs/stage-reports/<i
 - 6.4 Opus review of the full fork diff vs upstream. Tier T2.
 
 ## Phase 7 — Release (needs user OK to publish)
-Package, changelog, setup doc delta. Decide with the user: our own repo/release, or a PR to spencer2585 (the
+Package, changelog, setup doc delta. Neutral PDB paths in release builds (no usernames in binaries). Decide with the user: our own repo/release, or a PR to spencer2585 (the
 upstream author asks contributors to coordinate in the AP Discord thread).
 
 ## Phase 8+ — Other games (order: H2 -> H3 -> ODST -> Reach -> H4)
