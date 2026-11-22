@@ -38,6 +38,14 @@ Status: **scoped (8.H2.0, 2026-11-21)**; full report `docs/research/h2-scoping.m
 - Squad team is "default" for almost all squads: team comes from char -> Unit(+0xC) (or Creature +0x14) -> bipd/vehi/crea Default Team (+0xC0). Team names seen: covenant (elite/grunt/hunter), prophet (brute/jackal/bugger/prophet), heretic, flood, human, player (dervish), sentinel.
 - (U) Hostility class is a static rule relative to the mission's hero (Arbiter maps 04a/04b/06a/06b/08a/08b: covenant friendly, human hostile except 08b The Great Journey where Johnson/Miranda/Marines are allies; Chief maps: covenant hostile). The hero is NOT in map data (matg Player Representation is global; scnr has no hero field), so it is a pinned table. 1,365 hostile squads.
 
+## Verified 2026-11-22 (8.H2.4, Ghidra static RE of halo2.dll; details, offsets, signatures in docs/research/h2-kill-path.md)
+- Kill hook: `actor_died` RVA 0x624b20 (arg actor handle; ends in `actor_delete(actor,1)` 0x623490). Erase paths (ai_erase 0x618cc0, ai_erase_all 0x618f50, 0x6248f0, 0x611200, 0x6570d0) also call it; real death = inside `unit_die` 0x8f6a90 (H). `ai_kill` (0x624990) detaches the actor first so it never reaches actor_died; `unit_kill` does (kill flag unit+0x10a 0x20/0x40). Source: decompile + XrefsTo, doc sections 4-5.
+- Actor 0x8a0 B (array 0x1a79298): +0x18 unit, +0x20 next in squad, +0x24 team, +0x30 current squad handle, +0x38 starting-location name stringid, +0x54 character tag. Squad 0x98 B (0x1e92340): +8 members, +0xa living (ai_living_count), +0x68 first actor. Unit object: +0x130 actor, +0x3e8 squad, +0x3f0 start-loc name. Squad groups are a runtime tree (0x1e92348, 0x38 B).
+- `ai_migrate` really rewrites actor+0x30 and unit+0x3e8 (0x619c50 -> 0x625840/0x637b20). No origin squad is stored; start-loc names are generic (not unique). Origin must be captured at spawn (0x639c70).
+- ai_index kinds: 0 squad, 1 squad group, 2 actor, 3 starting location. No encounter level.
+- Mission name field not found statically; scenario tag pointer 0xe6f768. game_won = 0x7899b0 -> 0x6a7ad0.
+- Unproven (R): kill-only discrimination, unit_kill flag state at death, killer (unit+0x318 damage record, cleared after a delay).
+
 ## Hypotheses to test first (unverified)
 - (unverified) H2 replaced CE encounters with squads + starting locations + zones; the squad is likely the stable unit again.
 - (V, 2026-11-21) scnr squad groups +0x158/0x24, squads +0x160/0x74 (starting locations +0x48/0x64), zones +0x168/0x38: empirical survey + upstream/Assembly Plugins/Halo2MCC/scnr.xml:1608-1726.

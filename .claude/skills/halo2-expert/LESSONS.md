@@ -45,3 +45,20 @@
 - Root cause: the first rule used one absolute hostile-team list for all 15 maps.
 - Fix: per-map hero table (ARBITER_MAPS) + per-hero team sets in tools/h2/enum_actors.py; `player_hero`/`player_team` in the JSON; tests pin the table and 01b/04a spot checks.
 - Rule: "hostile" is always relative to a side; record which side next to the result and test one mission of each kind.
+## 2026-11-22 — (cross-post from halo1-expert) Do not count kills by the squad at death time
+- Halo 2 uses the same scripting model (`ai_migrate`-style moves into other squads, empty destination squads), so a
+  kill attributed by the (encounter, squad) an actor dies in will drop migrated actors. When H2 kill checks are
+  designed, count by actor variant/character hostility from map data and add origin tracking before any squad check.
+  See CE LESSONS and ADR-003 amendment 2.
+
+## 2026-11-22 - the "died" argument of actor_delete does not mean kill
+- Symptom: first read of 0x623490 suggested its second parameter (1) marked a real death.
+- Root cause: erase paths (ai_erase etc.) call actor_died 0x624b20, which passes 1 too; only the caller context differs.
+- Fix: doc h2-kill-path.md section 5 uses "inside unit_die 0x8f6a90" as the kill discriminator (H, R to confirm).
+- Rule: before trusting a flag argument as the kill/erase switch, list every caller of the function that sets it (XrefsTo).
+
+## 2026-11-22 - the unit object's squad field is current, not origin
+- Symptom: unit+0x3e8 looked like an origin-squad record.
+- Root cause: 0x637b20 rewrites it on ai_migrate; only the starting-location name (+0x3f0) survives, and it is generic.
+- Fix: origin must be captured by hooking spawn (0x639c70); noted in the doc.
+- Rule: "stored at spawn" is not "never updated"; check the writers of the field.
