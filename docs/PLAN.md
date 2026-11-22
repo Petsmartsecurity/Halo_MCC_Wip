@@ -76,6 +76,13 @@ Per game: read-only cache reader + golden test -> AI enumeration -> identity dec
 These depend on the upstream mod adding that game's mission/unlock support first (it's on their roadmap), or
 on us doing that too, which is a much larger scope. Decision deferred to the end of Phase 7.
 
+### Halo 2 (user started research 2026-11-21, alongside the CE playtests)
+Step table 8.H2.0-12 in `docs/research/h2-scoping.md` section 8. 8.H2.1-8.H2.4 are offline (no game, no base-support
+decision); 8.H2.5 is the user's call on who builds H2 base support (upstream has none).
+- [x] 8.H2.0 Scoping (`docs/research/h2-scoping.md`). Downloads proposed there need the user's OK.
+- [ ] 8.H2.1 `tools/h2/maplib.py` cache reader + tests. [ ] 8.H2.2 tag definitions (needs a download).
+- [ ] 8.H2.3 AI enumeration. [ ] 8.H2.4 Ghidra halo2.dll (run when MCC is closed: heavy).
+
 ## Decisions (user, 2026-11-21)
 - Phase 1 installs/downloads approved. Kill credit = on kill. The user will do the Phase 4 telemetry playthroughs.
 

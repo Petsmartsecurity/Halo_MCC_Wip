@@ -5,12 +5,25 @@ description: Halo 2 (MCC) engine and data expert for the halo-ap killsanity fork
 
 # Halo 2 expert
 
-Status: **not started**. The mod supports only Halo CE today. Nothing below is verified unless marked.
+Status: **scoped (8.H2.0, 2026-11-21)**; full report `docs/research/h2-scoping.md`. The mod supports only Halo CE today. Nothing below is verified unless marked.
 
 ## Verified (2026-11-21, read-only survey of the install)
 - Module: `<MCC>/halo2/halo2.dll`; maps in `<MCC>/halo2/h2_maps_win64_dx11` (header magic `daeh`, u32 at +4 = 13; meaning per game unverified).
 - Campaign maps present: 00a_introduction, 01a_tutorial, 01b_spacestation, 03a_oldmombasa, 03b_newmombasa, 04a_gasgiant, 04b_floodlab, 05a_deltaapproach, 05b_deltatowers, 06a_sentinelwalls, 06b_floodzone, 07a_highcharity, 07b_forerunnership, 08a_deltacliffs, 08b_deltacontrol
 - Baseline hash in `data/build_fingerprint.json`.
+
+## Verified 2026-11-21 (8.H2.0, read-only on the install; details and offsets in docs/research/h2-scoping.md)
+- Campaign map = `daeh` v13, header 0x380 B (`toof` footer at +0x37C), header +8 = decompressed size (15/15 maps), body = back-to-back
+  zlib streams (CMF/FLG `28 15`) of 0x40000 B each starting at 0x380, 0x80-aligned. Chunk table at EOF: `{i32 comp_size, u32 file_offset}`;
+  negative size = stored chunk (06b, 07a, 08a have one). Source: scripts decompress all 15 maps to exactly the header size.
+- Tag index at decompressed offset = header +0x10: `{groups_off 0x20, group_count 120, tags_off, scenario_id, globals_id, crc, tag_count, 'sgat'}`;
+  tag entry 16 B `{group4cc reversed, id, offset, size}`, offsets relative to the index start. Names: header +0x24 buffer, +0x2C u32 offset table.
+  Matches the Vista layout in xboxdevwiki.net/Halo_2 (index header, 12 B groups, 16 B tags).
+- Scenario reflexives are `{u32 count, u32 offset}` (offset relative to the index start). Empirical (E, no public def read): squad groups at scnr+0x158
+  (36 B), squads +0x160 (116 B), zones +0x168 (56 B), same on all 15 maps; 1,807 squads total.
+- halo2.dll: script table entries `[ret][name*][0][parser 0x781560][evaluate]`; evaluate RVAs ai_kill 0x786500, ai_living_count 0x786b50,
+  unit_kill 0x784fe0, game_won 0x7899b0. No `OnSkullClaimed` string. Exports like halo1.dll (`CreateGameEngine`). Level paths `scenarios\solo\<m>\<m>`.
+- Not found: any public mod/trainer for H2 MCC AI or mission state. Public tag definitions for MCC H2 not yet read (Halo 2 Mod Tools tags.zip, Reclaimer, Assembly).
 
 ## Hypotheses to test first (unverified)
 - (unverified) H2 replaced CE encounters with squads + starting locations + zones; the squad is likely the stable unit again.
