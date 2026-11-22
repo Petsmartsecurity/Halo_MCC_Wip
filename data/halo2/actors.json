@@ -41,6 +41,8 @@
     "index": 0,
     "name": "objects\\characters\\marine\\ai\\marine_johnson",
     "species": "marine",
+    "tag_id": 3871409483,
+    "tag_index": 1355,
     "team": "human",
     "unit": "objects\\characters\\marine\\marine"
    },
@@ -48,6 +50,8 @@
     "index": 1,
     "name": "objects\\characters\\marine\\ai\\crewman",
     "species": "crew",
+    "tag_id": 3872392538,
+    "tag_index": 1370,
     "team": "human",
     "unit": "objects\\characters\\marine\\crewman\\crewman"
    },
@@ -55,6 +59,8 @@
     "index": 2,
     "name": "objects\\characters\\marine\\ai\\marine",
     "species": "marine",
+    "tag_id": 3871475020,
+    "tag_index": 1356,
     "team": "human",
     "unit": "objects\\characters\\marine\\marine"
    },
@@ -62,6 +68,8 @@
     "index": 3,
     "name": "objects\\characters\\marine\\ai\\marine_massive",
     "species": "marine",
+    "tag_id": 3873310056,
+    "tag_index": 1384,
     "team": "human",
     "unit": "objects\\characters\\marine\\marine_massive"
    },
@@ -69,6 +77,8 @@
     "index": 4,
     "name": "objects\\characters\\marine\\ai\\marine_johnson_dress",
     "species": "marine",
+    "tag_id": 3873441130,
+    "tag_index": 1386,
     "team": "human",
     "unit": "objects\\characters\\marine\\marine"
    }
@@ -688,6 +698,8 @@
     "index": 0,
     "name": "objects\\characters\\elite\\ai\\elite",
     "species": "elite",
+    "tag_id": 2174754665,
+    "tag_index": 8041,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite"
    },
@@ -695,6 +707,8 @@
     "index": 1,
     "name": "objects\\characters\\grunt\\ai\\grunt",
     "species": "grunt",
+    "tag_id": 2175737720,
+    "tag_index": 8056,
     "team": "covenant",
     "unit": "objects\\characters\\grunt\\grunt"
    },
@@ -702,6 +716,8 @@
     "index": 2,
     "name": "objects\\characters\\marine\\ai\\marine",
     "species": "marine",
+    "tag_id": 2175999868,
+    "tag_index": 8060,
     "team": "human",
     "unit": "objects\\characters\\marine\\marine"
    },
@@ -709,6 +725,8 @@
     "index": 3,
     "name": "objects\\characters\\marine\\ai\\marine_johnson",
     "species": "marine",
+    "tag_id": 2176130942,
+    "tag_index": 8062,
     "team": "human",
     "unit": "objects\\characters\\marine\\marine"
    },
@@ -716,6 +734,8 @@
     "index": 4,
     "name": "objects\\characters\\bugger\\ai\\bugger",
     "species": "bugger",
+    "tag_id": 2176196479,
+    "tag_index": 8063,
     "team": "prophet",
     "unit": "objects\\characters\\bugger\\bugger"
    },
@@ -723,6 +743,8 @@
     "index": 5,
     "name": "objects\\characters\\marine\\ai\\marine_female",
     "species": "marine",
+    "tag_id": 2182422494,
+    "tag_index": 8158,
     "team": "human",
     "unit": "objects\\characters\\marine\\marine_female\\marine_female"
    },
@@ -730,6 +752,8 @@
     "index": 6,
     "name": "objects\\characters\\marine\\ai\\marine_odst",
     "species": "marine",
+    "tag_id": 2210930953,
+    "tag_index": 8457,
     "team": "human",
     "unit": "objects\\characters\\marine\\marine"
    },
@@ -737,6 +761,8 @@
     "index": 7,
     "name": "objects\\characters\\marine\\ai\\marine_wounded",
     "species": "marine",
+    "tag_id": 2210996492,
+    "tag_index": 8460,
     "team": "human",
     "unit": "objects\\characters\\marine\\marine"
    },
@@ -744,6 +770,8 @@
     "index": 8,
     "name": "objects\\characters\\miranda\\ai\\miranda",
     "species": "marine",
+    "tag_id": 2211062045,
+    "tag_index": 8477,
     "team": "human",
     "unit": "objects\\characters\\miranda\\miranda"
    },
@@ -751,6 +779,8 @@
     "index": 9,
     "name": "objects\\characters\\elite\\ai\\elite_ranger",
     "species": "elite",
+    "tag_id": 2211127582,
+    "tag_index": 8478,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite_ranger\\elite_ranger"
    },
@@ -758,6 +788,8 @@
     "index": 10,
     "name": "objects\\characters\\elite\\ai\\elite_specops",
     "species": "elite",
+    "tag_id": 2214339009,
+    "tag_index": 8641,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite"
    },
@@ -765,6 +797,8 @@
     "index": 11,
     "name": "objects\\characters\\grunt\\ai\\grunt_heavy",
     "species": "grunt",
+    "tag_id": 2214470083,
+    "tag_index": 8643,
     "team": "covenant",
     "unit": "objects\\characters\\grunt\\grunt"
    },
@@ -772,6 +806,8 @@
     "index": 12,
     "name": "objects\\characters\\elite\\ai\\elite_stealth",
     "species": "elite",
+    "tag_id": 2214535620,
+    "tag_index": 8644,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite"
    },
@@ -779,6 +815,8 @@
     "index": 13,
     "name": "objects\\characters\\cortana\\ai\\cortana",
     "species": "marine",
+    "tag_id": 2214732231,
+    "tag_index": 8647,
     "team": "human",
     "unit": "objects\\characters\\cortana\\cortana"
    },
@@ -786,6 +824,8 @@
     "index": 14,
     "name": "objects\\characters\\marine\\ai\\marine_dress",
     "species": "marine",
+    "tag_id": 2214863305,
+    "tag_index": 8649,
     "team": "human",
     "unit": "objects\\characters\\marine\\marine"
    },
@@ -793,6 +833,8 @@
     "index": 15,
     "name": "objects\\characters\\elite\\ai\\elite_zealot",
     "species": "elite",
+    "tag_id": 2214928842,
+    "tag_index": 8650,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite"
    },
@@ -800,6 +842,8 @@
     "index": 16,
     "name": "objects\\characters\\elite\\ai\\elite_ultra",
     "species": "elite",
+    "tag_id": 2175672183,
+    "tag_index": 8055,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite"
    },
@@ -807,6 +851,8 @@
     "index": 17,
     "name": "objects\\characters\\grunt\\ai\\grunt_ultra",
     "species": "grunt",
+    "tag_id": 2175934331,
+    "tag_index": 8059,
     "team": "covenant",
     "unit": "objects\\characters\\grunt\\grunt"
    },
@@ -814,6 +860,8 @@
     "index": 18,
     "name": "objects\\characters\\elite\\ai\\elite_major",
     "species": "elite",
+    "tag_id": 2175606646,
+    "tag_index": 8054,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite"
    },
@@ -821,6 +869,8 @@
     "index": 19,
     "name": "objects\\characters\\marine\\ai\\marine_johnson_dress",
     "species": "marine",
+    "tag_id": 2215059916,
+    "tag_index": 8652,
     "team": "human",
     "unit": "objects\\characters\\marine\\marine"
    }
@@ -9362,6 +9412,8 @@
     "index": 0,
     "name": "objects\\characters\\elite\\ai\\elite",
     "species": "elite",
+    "tag_id": 2156404047,
+    "tag_index": 7503,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite"
    },
@@ -9369,6 +9421,8 @@
     "index": 1,
     "name": "objects\\characters\\marine\\ai\\marine",
     "species": "marine",
+    "tag_id": 2156666195,
+    "tag_index": 7507,
     "team": "human",
     "unit": "objects\\characters\\marine\\marine"
    },
@@ -9376,6 +9430,8 @@
     "index": 2,
     "name": "objects\\characters\\grunt\\ai\\grunt",
     "species": "grunt",
+    "tag_id": 2156797312,
+    "tag_index": 7552,
     "team": "covenant",
     "unit": "objects\\characters\\grunt\\grunt"
    },
@@ -9383,6 +9439,8 @@
     "index": 3,
     "name": "objects\\characters\\jackal\\ai\\jackal",
     "species": "jackal",
+    "tag_id": 2157059500,
+    "tag_index": 7596,
     "team": "prophet",
     "unit": "objects\\characters\\jackal\\jackal"
    },
@@ -9390,6 +9448,8 @@
     "index": 4,
     "name": "objects\\characters\\bugger\\ai\\bugger",
     "species": "bugger",
+    "tag_id": 2157256111,
+    "tag_index": 7599,
     "team": "prophet",
     "unit": "objects\\characters\\bugger\\bugger"
    },
@@ -9397,6 +9457,8 @@
     "index": 5,
     "name": "objects\\characters\\hunter\\ai\\hunter",
     "species": "hunter",
+    "tag_id": 2163875504,
+    "tag_index": 7856,
     "team": "covenant",
     "unit": "objects\\characters\\hunter\\hunter"
    },
@@ -9404,6 +9466,8 @@
     "index": 6,
     "name": "objects\\characters\\marine\\ai\\marine_johnson",
     "species": "marine",
+    "tag_id": 2178293644,
+    "tag_index": 8076,
     "team": "human",
     "unit": "objects\\characters\\marine\\marine"
    },
@@ -9411,6 +9475,8 @@
     "index": 7,
     "name": "objects\\characters\\elite\\ai\\elite_ultra",
     "species": "elite",
+    "tag_id": 2156600658,
+    "tag_index": 7506,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite"
    },
@@ -9418,6 +9484,8 @@
     "index": 8,
     "name": "objects\\characters\\jackal\\ai\\jackal_sniper",
     "species": "jackal",
+    "tag_id": 2178359181,
+    "tag_index": 8077,
     "team": "prophet",
     "unit": "objects\\characters\\jackal\\jackal"
    },
@@ -9425,6 +9493,8 @@
     "index": 9,
     "name": "objects\\characters\\marine\\ai\\marine_sgt",
     "species": "marine",
+    "tag_id": 2178490255,
+    "tag_index": 8079,
     "team": "human",
     "unit": "objects\\characters\\marine\\marine"
    },
@@ -9432,6 +9502,8 @@
     "index": 10,
     "name": "objects\\characters\\elite\\ai\\elite_zealot",
     "species": "elite",
+    "tag_id": 2178555792,
+    "tag_index": 8080,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite"
    },
@@ -9439,6 +9511,8 @@
     "index": 11,
     "name": "objects\\characters\\elite\\ai\\elite_stealth",
     "species": "elite",
+    "tag_id": 2178686866,
+    "tag_index": 8082,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite"
    },
@@ -9446,6 +9520,8 @@
     "index": 12,
     "name": "objects\\characters\\elite\\ai\\elite_major",
     "species": "elite",
+    "tag_id": 2156535121,
+    "tag_index": 7505,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite"
    },
@@ -9453,6 +9529,8 @@
     "index": 13,
     "name": "objects\\characters\\grunt\\ai\\grunt_heavy",
     "species": "grunt",
+    "tag_id": 2178883477,
+    "tag_index": 8085,
     "team": "covenant",
     "unit": "objects\\characters\\grunt\\grunt"
    },
@@ -9460,6 +9538,8 @@
     "index": 14,
     "name": "objects\\characters\\marine\\ai\\marine",
     "species": "marine",
+    "tag_id": 2156666195,
+    "tag_index": 7507,
     "team": "human",
     "unit": "objects\\characters\\marine\\marine"
    }
@@ -19834,6 +19914,8 @@
     "index": 0,
     "name": "objects\\characters\\elite\\ai\\elite",
     "species": "elite",
+    "tag_id": 2199724088,
+    "tag_index": 8248,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite"
    },
@@ -19841,6 +19923,8 @@
     "index": 1,
     "name": "objects\\characters\\marine\\ai\\marine",
     "species": "marine",
+    "tag_id": 2199986236,
+    "tag_index": 8252,
     "team": "human",
     "unit": "objects\\characters\\marine\\marine"
    },
@@ -19848,6 +19932,8 @@
     "index": 2,
     "name": "objects\\characters\\grunt\\ai\\grunt",
     "species": "grunt",
+    "tag_id": 2200117373,
+    "tag_index": 8317,
     "team": "covenant",
     "unit": "objects\\characters\\grunt\\grunt"
    },
@@ -19855,6 +19941,8 @@
     "index": 3,
     "name": "objects\\characters\\jackal\\ai\\jackal",
     "species": "jackal",
+    "tag_id": 2200379579,
+    "tag_index": 8379,
     "team": "prophet",
     "unit": "objects\\characters\\jackal\\jackal"
    },
@@ -19862,6 +19950,8 @@
     "index": 4,
     "name": "objects\\characters\\elite\\ai\\elite_ultra",
     "species": "elite",
+    "tag_id": 2199920699,
+    "tag_index": 8251,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite"
    },
@@ -19869,6 +19959,8 @@
     "index": 5,
     "name": "objects\\characters\\marine\\ai\\marine_female",
     "species": "marine",
+    "tag_id": 2206802354,
+    "tag_index": 8626,
     "team": "human",
     "unit": "objects\\characters\\marine\\marine_female\\marine_female"
    },
@@ -19876,6 +19968,8 @@
     "index": 6,
     "name": "objects\\characters\\elite\\ai\\elite_major",
     "species": "elite",
+    "tag_id": 2199855162,
+    "tag_index": 8250,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite"
    },
@@ -19883,6 +19977,8 @@
     "index": 7,
     "name": "objects\\characters\\grunt\\ai\\grunt_major",
     "species": "grunt",
+    "tag_id": 2200248465,
+    "tag_index": 8337,
     "team": "covenant",
     "unit": "objects\\characters\\grunt\\grunt"
    },
@@ -19890,6 +19986,8 @@
     "index": 8,
     "name": "objects\\characters\\grunt\\ai\\grunt_ultra",
     "species": "grunt",
+    "tag_id": 2200314042,
+    "tag_index": 8378,
     "team": "covenant",
     "unit": "objects\\characters\\grunt\\grunt"
    },
@@ -19897,6 +19995,8 @@
     "index": 9,
     "name": "objects\\characters\\marine\\ai\\marine_johnson",
     "species": "marine",
+    "tag_id": 2206867891,
+    "tag_index": 8627,
     "team": "human",
     "unit": "objects\\characters\\marine\\marine"
    },
@@ -19904,6 +20004,8 @@
     "index": 10,
     "name": "objects\\characters\\jackal\\ai\\jackal_sniper",
     "species": "jackal",
+    "tag_id": 2206933428,
+    "tag_index": 8628,
     "team": "prophet",
     "unit": "objects\\characters\\jackal\\jackal"
    },
@@ -19911,6 +20013,8 @@
     "index": 11,
     "name": "objects\\characters\\marine\\ai\\marine_sgt",
     "species": "marine",
+    "tag_id": 2207064502,
+    "tag_index": 8630,
     "team": "human",
     "unit": "objects\\characters\\marine\\marine"
    },
@@ -19918,6 +20022,8 @@
     "index": 12,
     "name": "objects\\characters\\elite\\ai\\elite_stealth",
     "species": "elite",
+    "tag_id": 2207130039,
+    "tag_index": 8631,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite"
    },
@@ -19925,6 +20031,8 @@
     "index": 13,
     "name": "objects\\characters\\elite\\ai\\elite_zealot",
     "species": "elite",
+    "tag_id": 2207326650,
+    "tag_index": 8634,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite"
    },
@@ -19932,6 +20040,8 @@
     "index": 14,
     "name": "objects\\characters\\grunt\\ai\\grunt_heavy",
     "species": "grunt",
+    "tag_id": 2207457724,
+    "tag_index": 8636,
     "team": "covenant",
     "unit": "objects\\characters\\grunt\\grunt"
    }
@@ -26844,6 +26954,8 @@
     "index": 0,
     "name": "objects\\characters\\heretic\\ai\\heretic",
     "species": "elite",
+    "tag_id": 4153807879,
+    "tag_index": 5127,
     "team": "heretic",
     "unit": "objects\\characters\\heretic\\heretic"
    },
@@ -26851,6 +26963,8 @@
     "index": 1,
     "name": "objects\\characters\\sentinel_aggressor\\ai\\sentinel_aggressor_halo1",
     "species": "sentinel",
+    "tag_id": 4154004490,
+    "tag_index": 5130,
     "team": "sentinel",
     "unit": "objects\\characters\\sentinel_aggressor\\sentinel_aggressor_halo1"
    },
@@ -26858,6 +26972,8 @@
     "index": 2,
     "name": "objects\\characters\\elite\\ai\\elite_specops",
     "species": "elite",
+    "tag_id": 4159575461,
+    "tag_index": 5541,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite"
    },
@@ -26865,6 +26981,8 @@
     "index": 3,
     "name": "objects\\characters\\grunt\\ai\\grunt_specops",
     "species": "grunt",
+    "tag_id": 4159968683,
+    "tag_index": 5547,
     "team": "covenant",
     "unit": "objects\\characters\\grunt\\grunt"
    },
@@ -26872,6 +26990,8 @@
     "index": 4,
     "name": "objects\\characters\\heretic\\ai\\heretic_leader",
     "species": "elite",
+    "tag_id": 4160296368,
+    "tag_index": 5552,
     "team": "heretic",
     "unit": "objects\\characters\\heretic\\heretic_leader\\heretic_leader"
    },
@@ -26879,6 +26999,8 @@
     "index": 5,
     "name": "objects\\characters\\heretic_grunt\\ai\\heretic_grunt",
     "species": "grunt",
+    "tag_id": 4160492979,
+    "tag_index": 5555,
     "team": "heretic",
     "unit": "objects\\characters\\heretic_grunt\\heretic_grunt"
    }
@@ -37175,6 +37297,8 @@
     "index": 0,
     "name": "objects\\characters\\heretic\\ai\\heretic",
     "species": "elite",
+    "tag_id": 4159181911,
+    "tag_index": 5207,
     "team": "heretic",
     "unit": "objects\\characters\\heretic\\heretic"
    },
@@ -37182,6 +37306,8 @@
     "index": 1,
     "name": "objects\\characters\\sentinel_aggressor\\ai\\sentinel_aggressor_halo1",
     "species": "sentinel",
+    "tag_id": 4159378522,
+    "tag_index": 5210,
     "team": "sentinel",
     "unit": "objects\\characters\\sentinel_aggressor\\sentinel_aggressor_halo1"
    },
@@ -37189,6 +37315,8 @@
     "index": 2,
     "name": "objects\\characters\\floodcombat_elite\\ai\\floodcombat_elite",
     "species": "combat_form",
+    "tag_id": 3934456076,
+    "tag_index": 2316,
     "team": "flood",
     "unit": "objects\\characters\\floodcombat_elite\\floodcombat_elite"
    },
@@ -37196,6 +37324,8 @@
     "index": 3,
     "name": "objects\\characters\\elite\\ai\\elite_specops",
     "species": "elite",
+    "tag_id": 4163835366,
+    "tag_index": 5606,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite"
    },
@@ -37203,6 +37333,8 @@
     "index": 4,
     "name": "objects\\characters\\grunt\\ai\\grunt_specops",
     "species": "grunt",
+    "tag_id": 4164228588,
+    "tag_index": 5612,
     "team": "covenant",
     "unit": "objects\\characters\\grunt\\grunt"
    },
@@ -37210,6 +37342,8 @@
     "index": 5,
     "name": "objects\\characters\\heretic\\ai\\heretic_leader",
     "species": "elite",
+    "tag_id": 4164556273,
+    "tag_index": 5617,
     "team": "heretic",
     "unit": "objects\\characters\\heretic\\heretic_leader\\heretic_leader"
    },
@@ -37217,6 +37351,8 @@
     "index": 6,
     "name": "objects\\characters\\heretic\\ai\\heretic_leader_hologram",
     "species": "elite",
+    "tag_id": 4164687347,
+    "tag_index": 5619,
     "team": "heretic",
     "unit": "objects\\characters\\heretic\\heretic_leader\\heretic_leader_hologram"
    },
@@ -37224,6 +37360,8 @@
     "index": 7,
     "name": "objects\\characters\\flood_infection\\ai\\flood_infection",
     "species": "infection_form",
+    "tag_id": 3935439131,
+    "tag_index": 2331,
     "team": "flood",
     "unit": "objects\\characters\\flood_infection\\flood_infection"
    },
@@ -37231,6 +37369,8 @@
     "index": 8,
     "name": "objects\\characters\\floodcarrier\\ai\\flood_carrier",
     "species": "carrier_form",
+    "tag_id": 4164752884,
+    "tag_index": 5620,
     "team": "flood",
     "unit": "objects\\characters\\floodcarrier\\floodcarrier"
    },
@@ -37238,6 +37378,8 @@
     "index": 9,
     "name": "objects\\characters\\monitor\\ai\\monitor",
     "species": "monitor",
+    "tag_id": 4167898660,
+    "tag_index": 5668,
     "team": "sentinel",
     "unit": "objects\\characters\\monitor\\monitor"
    },
@@ -37245,6 +37387,8 @@
     "index": 10,
     "name": "objects\\characters\\elite\\ai\\elite_specops_commander",
     "species": "elite",
+    "tag_id": 4168029734,
+    "tag_index": 5670,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite"
    },
@@ -37252,6 +37396,8 @@
     "index": 11,
     "name": "objects\\characters\\heretic_grunt\\ai\\heretic_grunt",
     "species": "grunt",
+    "tag_id": 4168160808,
+    "tag_index": 5672,
     "team": "heretic",
     "unit": "objects\\characters\\heretic_grunt\\heretic_grunt"
    },
@@ -37259,6 +37405,8 @@
     "index": 12,
     "name": "objects\\characters\\dervish\\ai\\dervish",
     "species": "elite",
+    "tag_id": 4168291882,
+    "tag_index": 5674,
     "team": "player",
     "unit": "objects\\characters\\dervish\\dervish"
    }
@@ -53512,6 +53660,8 @@
     "index": 0,
     "name": "objects\\characters\\marine\\ai\\marine",
     "species": "marine",
+    "tag_id": 4288224362,
+    "tag_index": 7274,
     "team": "human",
     "unit": "objects\\characters\\marine\\marine"
    },
@@ -53519,6 +53669,8 @@
     "index": 1,
     "name": "objects\\characters\\elite\\ai\\elite",
     "species": "elite",
+    "tag_id": 4288355436,
+    "tag_index": 7276,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite"
    },
@@ -53526,6 +53678,8 @@
     "index": 2,
     "name": "objects\\characters\\bugger\\ai\\bugger",
     "species": "bugger",
+    "tag_id": 2192515172,
+    "tag_index": 8292,
     "team": "prophet",
     "unit": "objects\\characters\\bugger\\bugger"
    },
@@ -53533,6 +53687,8 @@
     "index": 3,
     "name": "objects\\characters\\grunt\\ai\\grunt",
     "species": "grunt",
+    "tag_id": 2199199946,
+    "tag_index": 8394,
     "team": "covenant",
     "unit": "objects\\characters\\grunt\\grunt"
    },
@@ -53540,6 +53696,8 @@
     "index": 4,
     "name": "objects\\characters\\jackal\\ai\\jackal",
     "species": "jackal",
+    "tag_id": 2199462094,
+    "tag_index": 8398,
     "team": "prophet",
     "unit": "objects\\characters\\jackal\\jackal"
    },
@@ -53547,6 +53705,8 @@
     "index": 5,
     "name": "objects\\characters\\elite\\ai\\elite_honor_guard",
     "species": "elite",
+    "tag_id": 2199658705,
+    "tag_index": 8401,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite"
    },
@@ -53554,6 +53714,8 @@
     "index": 6,
     "name": "objects\\characters\\marine\\ai\\marine_odst",
     "species": "marine",
+    "tag_id": 2199724242,
+    "tag_index": 8402,
     "team": "human",
     "unit": "objects\\characters\\marine\\marine"
    },
@@ -53561,6 +53723,8 @@
     "index": 7,
     "name": "objects\\characters\\marine\\ai\\marine_female",
     "species": "marine",
+    "tag_id": 2199789779,
+    "tag_index": 8403,
     "team": "human",
     "unit": "objects\\characters\\marine\\marine_female\\marine_female"
    },
@@ -53568,6 +53732,8 @@
     "index": 8,
     "name": "objects\\characters\\elite\\ai\\elite_stealth",
     "species": "elite",
+    "tag_id": 2215649733,
+    "tag_index": 8645,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite"
    },
@@ -53575,6 +53741,8 @@
     "index": 9,
     "name": "objects\\characters\\jackal\\ai\\jackal_sniper",
     "species": "jackal",
+    "tag_id": 2215846344,
+    "tag_index": 8648,
     "team": "prophet",
     "unit": "objects\\characters\\jackal\\jackal"
    },
@@ -53582,6 +53750,8 @@
     "index": 10,
     "name": "objects\\characters\\elite\\ai\\elite_ranger",
     "species": "elite",
+    "tag_id": 2215977418,
+    "tag_index": 8650,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite_ranger\\elite_ranger"
    },
@@ -53589,6 +53759,8 @@
     "index": 11,
     "name": "objects\\characters\\grunt\\ai\\grunt_heavy",
     "species": "grunt",
+    "tag_id": 2219188731,
+    "tag_index": 8699,
     "team": "covenant",
     "unit": "objects\\characters\\grunt\\grunt"
    },
@@ -53596,6 +53768,8 @@
     "index": 12,
     "name": "objects\\characters\\marine\\ai\\marine_sgt",
     "species": "marine",
+    "tag_id": 2219254268,
+    "tag_index": 8700,
     "team": "human",
     "unit": "objects\\characters\\marine\\marine"
    }
@@ -70007,6 +70181,8 @@
     "index": 0,
     "name": "objects\\characters\\elite\\ai\\elite",
     "species": "elite",
+    "tag_id": 4250802913,
+    "tag_index": 6881,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite"
    },
@@ -70014,6 +70190,8 @@
     "index": 1,
     "name": "objects\\characters\\elite\\ai\\elite_honor_guard",
     "species": "elite",
+    "tag_id": 4251065061,
+    "tag_index": 6885,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite"
    },
@@ -70021,6 +70199,8 @@
     "index": 2,
     "name": "objects\\characters\\grunt\\ai\\grunt",
     "species": "grunt",
+    "tag_id": 4251130598,
+    "tag_index": 6886,
     "team": "covenant",
     "unit": "objects\\characters\\grunt\\grunt"
    },
@@ -70028,6 +70208,8 @@
     "index": 3,
     "name": "objects\\characters\\jackal\\ai\\jackal",
     "species": "jackal",
+    "tag_id": 2157780562,
+    "tag_index": 7762,
     "team": "prophet",
     "unit": "objects\\characters\\jackal\\jackal"
    },
@@ -70035,6 +70217,8 @@
     "index": 4,
     "name": "objects\\characters\\hunter\\ai\\hunter",
     "species": "hunter",
+    "tag_id": 2164268725,
+    "tag_index": 7861,
     "team": "covenant",
     "unit": "objects\\characters\\hunter\\hunter"
    },
@@ -70042,6 +70226,8 @@
     "index": 5,
     "name": "objects\\characters\\bugger\\ai\\bugger",
     "species": "bugger",
+    "tag_id": 2164399799,
+    "tag_index": 7863,
     "team": "prophet",
     "unit": "objects\\characters\\bugger\\bugger"
    },
@@ -70049,6 +70235,8 @@
     "index": 6,
     "name": "objects\\characters\\marine\\ai\\marine",
     "species": "marine",
+    "tag_id": 2169839370,
+    "tag_index": 7946,
     "team": "human",
     "unit": "objects\\characters\\marine\\marine"
    },
@@ -70056,6 +70244,8 @@
     "index": 7,
     "name": "objects\\characters\\marine\\ai\\marine_female",
     "species": "marine",
+    "tag_id": 2169970444,
+    "tag_index": 7948,
     "team": "human",
     "unit": "objects\\characters\\marine\\marine_female\\marine_female"
    },
@@ -70063,6 +70253,8 @@
     "index": 8,
     "name": "objects\\characters\\elite\\ai\\elite_ranger",
     "species": "elite",
+    "tag_id": 2197495848,
+    "tag_index": 8232,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite_ranger\\elite_ranger"
    },
@@ -70070,6 +70262,8 @@
     "index": 9,
     "name": "objects\\characters\\jackal\\ai\\jackal_sniper",
     "species": "jackal",
+    "tag_id": 2200707293,
+    "tag_index": 8413,
     "team": "prophet",
     "unit": "objects\\characters\\jackal\\jackal"
    },
@@ -70077,6 +70271,8 @@
     "index": 10,
     "name": "objects\\characters\\prophet\\ai\\prophet_regret",
     "species": "prophet",
+    "tag_id": 2200838367,
+    "tag_index": 8415,
     "team": "prophet",
     "unit": "objects\\characters\\prophet\\regret\\prophet_regret"
    },
@@ -70084,6 +70280,8 @@
     "index": 11,
     "name": "objects\\characters\\elite\\ai\\elite_stealth",
     "species": "elite",
+    "tag_id": 2200969441,
+    "tag_index": 8417,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite"
    },
@@ -70091,6 +70289,8 @@
     "index": 12,
     "name": "objects\\characters\\marine\\ai\\marine_sgt",
     "species": "marine",
+    "tag_id": 2201166052,
+    "tag_index": 8420,
     "team": "human",
     "unit": "objects\\characters\\marine\\marine"
    }
@@ -83986,6 +84186,8 @@
     "index": 0,
     "name": "objects\\characters\\sentinel_aggressor\\ai\\sentinel_aggressor",
     "species": "sentinel",
+    "tag_id": 2157976961,
+    "tag_index": 7553,
     "team": "sentinel",
     "unit": "objects\\characters\\sentinel_aggressor\\sentinel_aggressor"
    },
@@ -83993,6 +84195,8 @@
     "index": 1,
     "name": "objects\\characters\\sentinel_enforcer\\ai\\sentinel_enforcer",
     "species": "sentinel",
+    "tag_id": 2158173572,
+    "tag_index": 7556,
     "team": "sentinel",
     "unit": "objects\\characters\\sentinel_enforcer\\sentinel_enforcer"
    },
@@ -84000,6 +84204,8 @@
     "index": 2,
     "name": "objects\\characters\\floodcombat_elite\\ai\\floodcombat_elite",
     "species": "combat_form",
+    "tag_id": 4049604584,
+    "tag_index": 4072,
     "team": "flood",
     "unit": "objects\\characters\\floodcombat_elite\\floodcombat_elite"
    },
@@ -84007,6 +84213,8 @@
     "index": 3,
     "name": "objects\\characters\\floodcarrier\\ai\\flood_carrier",
     "species": "carrier_form",
+    "tag_id": 2158304646,
+    "tag_index": 7558,
     "team": "flood",
     "unit": "objects\\characters\\floodcarrier\\floodcarrier"
    },
@@ -84014,6 +84222,8 @@
     "index": 4,
     "name": "objects\\characters\\marine\\ai\\marine",
     "species": "marine",
+    "tag_id": 2160860801,
+    "tag_index": 7809,
     "team": "human",
     "unit": "objects\\characters\\marine\\marine"
    },
@@ -84021,6 +84231,8 @@
     "index": 5,
     "name": "objects\\characters\\jackal\\ai\\jackal_major",
     "species": "jackal",
+    "tag_id": 2160991875,
+    "tag_index": 7811,
     "team": "prophet",
     "unit": "objects\\characters\\jackal\\jackal"
    },
@@ -84028,6 +84240,8 @@
     "index": 6,
     "name": "objects\\characters\\flood_infection\\ai\\flood_infection",
     "species": "infection_form",
+    "tag_id": 4050587639,
+    "tag_index": 4087,
     "team": "flood",
     "unit": "objects\\characters\\flood_infection\\flood_infection"
    },
@@ -84035,6 +84249,8 @@
     "index": 7,
     "name": "objects\\characters\\elite\\ai\\elite_specops",
     "species": "elite",
+    "tag_id": 2161188486,
+    "tag_index": 7814,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite"
    },
@@ -84042,6 +84258,8 @@
     "index": 8,
     "name": "objects\\characters\\flood_infection\\ai\\flood_infection",
     "species": "infection_form",
+    "tag_id": 4050587639,
+    "tag_index": 4087,
     "team": "flood",
     "unit": "objects\\characters\\flood_infection\\flood_infection"
    },
@@ -84049,6 +84267,8 @@
     "index": 9,
     "name": "objects\\characters\\floodcombat_human\\ai\\flood_combat_human",
     "species": "combat_form",
+    "tag_id": 4143715527,
+    "tag_index": 5319,
     "team": "flood",
     "unit": "objects\\characters\\floodcombat_human\\floodcombat_human"
    },
@@ -84056,6 +84276,8 @@
     "index": 10,
     "name": "objects\\characters\\sentinel_aggressor\\ai\\sentinel_aggressor_major",
     "species": "sentinel",
+    "tag_id": 2158108035,
+    "tag_index": 7555,
     "team": "sentinel",
     "unit": "objects\\characters\\sentinel_aggressor\\sentinel_aggressor"
    },
@@ -84063,6 +84285,8 @@
     "index": 11,
     "name": "objects\\characters\\sentinel_aggressor\\ai\\sentinel_aggressor_eliminator",
     "species": "sentinel",
+    "tag_id": 2161581708,
+    "tag_index": 7820,
     "team": "sentinel",
     "unit": "objects\\characters\\sentinel_aggressor\\sentinel_aggressor"
    },
@@ -84070,6 +84294,8 @@
     "index": 12,
     "name": "objects\\characters\\elite\\ai\\elite_specops_commander",
     "species": "elite",
+    "tag_id": 2161647245,
+    "tag_index": 7821,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite"
    },
@@ -84077,6 +84303,8 @@
     "index": 13,
     "name": "objects\\characters\\sentinel_constructor\\ai\\sentinel_constructor",
     "species": "sentinel",
+    "tag_id": 2161778319,
+    "tag_index": 7823,
     "team": "sentinel",
     "unit": "objects\\characters\\sentinel_constructor\\sentinel_constructor"
    },
@@ -84084,6 +84312,8 @@
     "index": 14,
     "name": "objects\\characters\\grunt\\ai\\grunt_major",
     "species": "grunt",
+    "tag_id": 2161909393,
+    "tag_index": 7825,
     "team": "covenant",
     "unit": "objects\\characters\\grunt\\grunt"
    },
@@ -84091,6 +84321,8 @@
     "index": 15,
     "name": "objects\\characters\\grunt\\ai\\grunt_ultra",
     "species": "grunt",
+    "tag_id": 2162106004,
+    "tag_index": 7828,
     "team": "covenant",
     "unit": "objects\\characters\\grunt\\grunt"
    },
@@ -84098,6 +84330,8 @@
     "index": 16,
     "name": "objects\\characters\\grunt\\ai\\grunt_heavy",
     "species": "grunt",
+    "tag_id": 2162171541,
+    "tag_index": 7829,
     "team": "covenant",
     "unit": "objects\\characters\\grunt\\grunt"
    },
@@ -84105,6 +84339,8 @@
     "index": 17,
     "name": "objects\\characters\\jackal\\ai\\jackal_sniper",
     "species": "jackal",
+    "tag_id": 2162237078,
+    "tag_index": 7830,
     "team": "prophet",
     "unit": "objects\\characters\\jackal\\jackal"
    },
@@ -84112,6 +84348,8 @@
     "index": 18,
     "name": "objects\\characters\\brute\\ai\\brute",
     "species": "brute",
+    "tag_id": 2162761373,
+    "tag_index": 7837,
     "team": "prophet",
     "unit": "objects\\characters\\brute\\brute"
    },
@@ -84119,6 +84357,8 @@
     "index": 19,
     "name": "objects\\characters\\elite\\ai\\elite_honor_guard",
     "species": "elite",
+    "tag_id": 2163023521,
+    "tag_index": 7841,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite"
    }
@@ -96590,6 +96830,8 @@
     "index": 0,
     "name": "objects\\characters\\sentinel_enforcer\\ai\\sentinel_enforcer",
     "species": "sentinel",
+    "tag_id": 4279180461,
+    "tag_index": 7341,
     "team": "sentinel",
     "unit": "objects\\characters\\sentinel_enforcer\\sentinel_enforcer"
    },
@@ -96597,6 +96839,8 @@
     "index": 1,
     "name": "objects\\characters\\elite\\ai\\elite",
     "species": "elite",
+    "tag_id": 4279311535,
+    "tag_index": 7343,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite"
    },
@@ -96604,6 +96848,8 @@
     "index": 2,
     "name": "objects\\characters\\floodcombat_elite\\ai\\floodcombat_elite",
     "species": "combat_form",
+    "tag_id": 3979414458,
+    "tag_index": 3002,
     "team": "flood",
     "unit": "objects\\characters\\floodcombat_elite\\floodcombat_elite"
    },
@@ -96611,6 +96857,8 @@
     "index": 3,
     "name": "objects\\characters\\floodcarrier\\ai\\flood_carrier",
     "species": "carrier_form",
+    "tag_id": 4279573755,
+    "tag_index": 7419,
     "team": "flood",
     "unit": "objects\\characters\\floodcarrier\\floodcarrier"
    },
@@ -96618,6 +96866,8 @@
     "index": 4,
     "name": "objects\\characters\\marine\\ai\\marine",
     "species": "marine",
+    "tag_id": 4282195376,
+    "tag_index": 7600,
     "team": "human",
     "unit": "objects\\characters\\marine\\marine"
    },
@@ -96625,6 +96875,8 @@
     "index": 5,
     "name": "objects\\characters\\flood_infection\\ai\\flood_infection",
     "species": "infection_form",
+    "tag_id": 3980397513,
+    "tag_index": 3017,
     "team": "flood",
     "unit": "objects\\characters\\flood_infection\\flood_infection"
    },
@@ -96632,6 +96884,8 @@
     "index": 6,
     "name": "objects\\characters\\elite\\ai\\elite_specops",
     "species": "elite",
+    "tag_id": 4282326450,
+    "tag_index": 7602,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite"
    },
@@ -96639,6 +96893,8 @@
     "index": 7,
     "name": "objects\\characters\\floodcombat_human\\ai\\flood_combat_human",
     "species": "combat_form",
+    "tag_id": 3986099232,
+    "tag_index": 3104,
     "team": "flood",
     "unit": "objects\\characters\\floodcombat_human\\floodcombat_human"
    },
@@ -96646,6 +96902,8 @@
     "index": 8,
     "name": "objects\\characters\\sentinel_aggressor\\ai\\sentinel_aggressor_eliminator",
     "species": "sentinel",
+    "tag_id": 4282457524,
+    "tag_index": 7604,
     "team": "sentinel",
     "unit": "objects\\characters\\sentinel_aggressor\\sentinel_aggressor"
    },
@@ -96653,6 +96911,8 @@
     "index": 9,
     "name": "objects\\characters\\marine\\ai\\marine",
     "species": "marine",
+    "tag_id": 4282195376,
+    "tag_index": 7600,
     "team": "human",
     "unit": "objects\\characters\\marine\\marine"
    },
@@ -96660,6 +96920,8 @@
     "index": 10,
     "name": "objects\\characters\\sentinel_aggressor\\ai\\sentinel_aggressor",
     "species": "sentinel",
+    "tag_id": 4282523061,
+    "tag_index": 7605,
     "team": "sentinel",
     "unit": "objects\\characters\\sentinel_aggressor\\sentinel_aggressor"
    },
@@ -96667,6 +96929,8 @@
     "index": 11,
     "name": "objects\\characters\\sentinel_aggressor\\ai\\sentinel_aggressor_major",
     "species": "sentinel",
+    "tag_id": 4282654135,
+    "tag_index": 7607,
     "team": "sentinel",
     "unit": "objects\\characters\\sentinel_aggressor\\sentinel_aggressor"
    }
@@ -111383,6 +111647,8 @@
     "index": 0,
     "name": "objects\\characters\\bugger\\ai\\bugger",
     "species": "bugger",
+    "tag_id": 4278328354,
+    "tag_index": 7202,
     "team": "prophet",
     "unit": "objects\\characters\\bugger\\bugger"
    },
@@ -111390,6 +111656,8 @@
     "index": 1,
     "name": "objects\\characters\\jackal\\ai\\jackal_major",
     "species": "jackal",
+    "tag_id": 4278459428,
+    "tag_index": 7204,
     "team": "prophet",
     "unit": "objects\\characters\\jackal\\jackal"
    },
@@ -111397,6 +111665,8 @@
     "index": 2,
     "name": "objects\\characters\\jackal\\ai\\jackal",
     "species": "jackal",
+    "tag_id": 4278524965,
+    "tag_index": 7205,
     "team": "prophet",
     "unit": "objects\\characters\\jackal\\jackal"
    },
@@ -111404,6 +111674,8 @@
     "index": 3,
     "name": null,
     "species": null,
+    "tag_id": null,
+    "tag_index": null,
     "team": null,
     "unit": null
    },
@@ -111411,6 +111683,8 @@
     "index": 4,
     "name": "objects\\characters\\elite\\ai\\elite_zealot",
     "species": "elite",
+    "tag_id": 4278656114,
+    "tag_index": 7282,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite"
    },
@@ -111418,6 +111692,8 @@
     "index": 5,
     "name": "objects\\characters\\elite\\ai\\elite",
     "species": "elite",
+    "tag_id": 4278787200,
+    "tag_index": 7296,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite"
    },
@@ -111425,6 +111701,8 @@
     "index": 6,
     "name": "objects\\characters\\elite\\ai\\elite_honor_guard",
     "species": "elite",
+    "tag_id": 4279049375,
+    "tag_index": 7327,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite"
    },
@@ -111432,6 +111710,8 @@
     "index": 7,
     "name": "objects\\characters\\elite\\ai\\elite_major",
     "species": "elite",
+    "tag_id": 4278721663,
+    "tag_index": 7295,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite"
    },
@@ -111439,6 +111719,8 @@
     "index": 8,
     "name": "objects\\characters\\elite\\ai\\elite_specops",
     "species": "elite",
+    "tag_id": 4279114912,
+    "tag_index": 7328,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite"
    },
@@ -111446,6 +111728,8 @@
     "index": 9,
     "name": "objects\\characters\\elite\\ai\\elite_stealth",
     "species": "elite",
+    "tag_id": 4279246141,
+    "tag_index": 7485,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite"
    },
@@ -111453,6 +111737,8 @@
     "index": 10,
     "name": "objects\\characters\\elite\\ai\\elite_stealth_major",
     "species": "elite",
+    "tag_id": 4279377215,
+    "tag_index": 7487,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite"
    },
@@ -111460,6 +111746,8 @@
     "index": 11,
     "name": "objects\\characters\\elite\\ai\\elite_ultra",
     "species": "elite",
+    "tag_id": 4278918301,
+    "tag_index": 7325,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite"
    },
@@ -111467,6 +111755,8 @@
     "index": 12,
     "name": "objects\\characters\\grunt\\ai\\grunt_ultra",
     "species": "grunt",
+    "tag_id": 4279442752,
+    "tag_index": 7488,
     "team": "covenant",
     "unit": "objects\\characters\\grunt\\grunt"
    },
@@ -111474,6 +111764,8 @@
     "index": 13,
     "name": "objects\\characters\\grunt\\ai\\grunt",
     "species": "grunt",
+    "tag_id": 4279573826,
+    "tag_index": 7490,
     "team": "covenant",
     "unit": "objects\\characters\\grunt\\grunt"
    },
@@ -111481,6 +111773,8 @@
     "index": 14,
     "name": "objects\\characters\\grunt\\ai\\grunt_major",
     "species": "grunt",
+    "tag_id": 4279508289,
+    "tag_index": 7489,
     "team": "covenant",
     "unit": "objects\\characters\\grunt\\grunt"
    },
@@ -111488,6 +111782,8 @@
     "index": 15,
     "name": "objects\\characters\\grunt\\ai\\grunt_specops",
     "species": "grunt",
+    "tag_id": 4279704900,
+    "tag_index": 7492,
     "team": "covenant",
     "unit": "objects\\characters\\grunt\\grunt"
    },
@@ -111495,6 +111791,8 @@
     "index": 16,
     "name": "objects\\characters\\hunter\\ai\\hunter",
     "species": "hunter",
+    "tag_id": 4279770437,
+    "tag_index": 7493,
     "team": "covenant",
     "unit": "objects\\characters\\hunter\\hunter"
    },
@@ -111502,6 +111800,8 @@
     "index": 17,
     "name": "objects\\characters\\marine\\ai\\marine",
     "species": "marine",
+    "tag_id": 4279901511,
+    "tag_index": 7495,
     "team": "human",
     "unit": "objects\\characters\\marine\\marine"
    },
@@ -111509,6 +111809,8 @@
     "index": 18,
     "name": "objects\\characters\\brute\\ai\\brute_honor_guard",
     "species": "brute",
+    "tag_id": 4280032585,
+    "tag_index": 7497,
     "team": "prophet",
     "unit": "objects\\characters\\brute\\brute"
    },
@@ -111516,6 +111818,8 @@
     "index": 19,
     "name": "objects\\characters\\brute\\ai\\brute",
     "species": "brute",
+    "tag_id": 4280163659,
+    "tag_index": 7499,
     "team": "prophet",
     "unit": "objects\\characters\\brute\\brute"
    },
@@ -111523,6 +111827,8 @@
     "index": 20,
     "name": "objects\\characters\\brute\\ai\\brute_captain",
     "species": "brute",
+    "tag_id": 4280294733,
+    "tag_index": 7501,
     "team": "prophet",
     "unit": "objects\\characters\\brute\\brute"
    },
@@ -111530,6 +111836,8 @@
     "index": 21,
     "name": "objects\\characters\\cortana\\ai\\cortana",
     "species": "marine",
+    "tag_id": 4280360270,
+    "tag_index": 7502,
     "team": "human",
     "unit": "objects\\characters\\cortana\\cortana"
    },
@@ -111537,6 +111845,8 @@
     "index": 22,
     "name": "objects\\characters\\elite\\ai\\elite_ranger",
     "species": "elite",
+    "tag_id": 4280425807,
+    "tag_index": 7503,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite_ranger\\elite_ranger"
    },
@@ -111544,6 +111854,8 @@
     "index": 23,
     "name": "objects\\characters\\jackal\\ai\\jackal_sniper",
     "species": "jackal",
+    "tag_id": 2155421348,
+    "tag_index": 7844,
     "team": "prophet",
     "unit": "objects\\characters\\jackal\\jackal"
    },
@@ -111551,6 +111863,8 @@
     "index": 24,
     "name": "objects\\characters\\grunt\\ai\\grunt_heavy",
     "species": "grunt",
+    "tag_id": 2155552422,
+    "tag_index": 7846,
     "team": "covenant",
     "unit": "objects\\characters\\grunt\\grunt"
    },
@@ -111558,6 +111872,8 @@
     "index": 25,
     "name": null,
     "species": null,
+    "tag_id": null,
+    "tag_index": null,
     "team": null,
     "unit": null
    },
@@ -111565,6 +111881,8 @@
     "index": 26,
     "name": "objects\\characters\\flood_infection\\ai\\flood_infection",
     "species": "infection_form",
+    "tag_id": 2155617959,
+    "tag_index": 7847,
     "team": "flood",
     "unit": "objects\\characters\\flood_infection\\flood_infection"
    },
@@ -111572,6 +111890,8 @@
     "index": 27,
     "name": "objects\\characters\\flood_infection\\ai\\flood_infection",
     "species": "infection_form",
+    "tag_id": 2155617959,
+    "tag_index": 7847,
     "team": "flood",
     "unit": "objects\\characters\\flood_infection\\flood_infection"
    }
@@ -131802,6 +132122,8 @@
     "index": 0,
     "name": "objects\\characters\\floodcombat_elite\\ai\\floodcombat_elite",
     "species": "combat_form",
+    "tag_id": 3991145393,
+    "tag_index": 2993,
     "team": "flood",
     "unit": "objects\\characters\\floodcombat_elite\\floodcombat_elite"
    },
@@ -131809,6 +132131,8 @@
     "index": 1,
     "name": "objects\\characters\\brute\\ai\\brute",
     "species": "brute",
+    "tag_id": 4204599136,
+    "tag_index": 5984,
     "team": "prophet",
     "unit": "objects\\characters\\brute\\brute"
    },
@@ -131816,6 +132140,8 @@
     "index": 2,
     "name": "objects\\characters\\jackal\\ai\\jackal",
     "species": "jackal",
+    "tag_id": 4204861352,
+    "tag_index": 6056,
     "team": "prophet",
     "unit": "objects\\characters\\jackal\\jackal"
    },
@@ -131823,6 +132149,8 @@
     "index": 3,
     "name": "objects\\characters\\flood_infection\\ai\\flood_infection",
     "species": "infection_form",
+    "tag_id": 3991342004,
+    "tag_index": 2996,
     "team": "flood",
     "unit": "objects\\characters\\flood_infection\\flood_infection"
    },
@@ -131830,6 +132158,8 @@
     "index": 4,
     "name": "objects\\characters\\floodcombat_human\\ai\\flood_combat_human",
     "species": "combat_form",
+    "tag_id": 3995798520,
+    "tag_index": 3064,
     "team": "flood",
     "unit": "objects\\characters\\floodcombat_human\\floodcombat_human"
    },
@@ -131837,6 +132167,8 @@
     "index": 5,
     "name": "objects\\characters\\flood_juggernaut\\ai\\flood_juggernaut",
     "species": "juggernaut",
+    "tag_id": 4205057988,
+    "tag_index": 6084,
     "team": "flood",
     "unit": "objects\\characters\\flood_juggernaut\\flood_juggernaut"
    },
@@ -131844,6 +132176,8 @@
     "index": 6,
     "name": "objects\\characters\\floodcarrier\\ai\\flood_carrier",
     "species": "carrier_form",
+    "tag_id": 4206041196,
+    "tag_index": 6252,
     "team": "flood",
     "unit": "objects\\characters\\floodcarrier\\floodcarrier"
    },
@@ -131851,6 +132185,8 @@
     "index": 7,
     "name": "objects\\characters\\grunt\\ai\\grunt",
     "species": "grunt",
+    "tag_id": 4208269454,
+    "tag_index": 6286,
     "team": "covenant",
     "unit": "objects\\characters\\grunt\\grunt"
    },
@@ -131858,6 +132194,8 @@
     "index": 8,
     "name": "objects\\characters\\grunt\\ai\\grunt_major",
     "species": "grunt",
+    "tag_id": 4208400528,
+    "tag_index": 6288,
     "team": "covenant",
     "unit": "objects\\characters\\grunt\\grunt"
    },
@@ -131865,6 +132203,8 @@
     "index": 9,
     "name": "objects\\characters\\grunt\\ai\\grunt_ultra",
     "species": "grunt",
+    "tag_id": 4208466065,
+    "tag_index": 6289,
     "team": "covenant",
     "unit": "objects\\characters\\grunt\\grunt"
    },
@@ -131872,6 +132212,8 @@
     "index": 10,
     "name": "objects\\characters\\bugger\\ai\\bugger",
     "species": "bugger",
+    "tag_id": 4208531602,
+    "tag_index": 6290,
     "team": "prophet",
     "unit": "objects\\characters\\bugger\\bugger"
    },
@@ -131879,6 +132221,8 @@
     "index": 11,
     "name": "objects\\characters\\brute\\ai\\brute_honor_guard",
     "species": "brute",
+    "tag_id": 4215216376,
+    "tag_index": 6392,
     "team": "prophet",
     "unit": "objects\\characters\\brute\\brute"
    },
@@ -131886,6 +132230,8 @@
     "index": 12,
     "name": "objects\\characters\\brute\\ai\\brute_major",
     "species": "brute",
+    "tag_id": 4204730210,
+    "tag_index": 5986,
     "team": "prophet",
     "unit": "objects\\characters\\brute\\brute"
    },
@@ -131893,6 +132239,8 @@
     "index": 13,
     "name": "objects\\characters\\brute\\ai\\brute_captain",
     "species": "brute",
+    "tag_id": 4204795815,
+    "tag_index": 6055,
     "team": "prophet",
     "unit": "objects\\characters\\brute\\brute"
    },
@@ -131900,6 +132248,8 @@
     "index": 14,
     "name": "objects\\characters\\jackal\\ai\\jackal_major",
     "species": "jackal",
+    "tag_id": 4204992426,
+    "tag_index": 6058,
     "team": "prophet",
     "unit": "objects\\characters\\jackal\\jackal"
    },
@@ -131907,6 +132257,8 @@
     "index": 15,
     "name": "objects\\characters\\jackal\\ai\\jackal_sniper",
     "species": "jackal",
+    "tag_id": 4215281913,
+    "tag_index": 6393,
     "team": "prophet",
     "unit": "objects\\characters\\jackal\\jackal"
    },
@@ -131914,6 +132266,8 @@
     "index": 16,
     "name": "objects\\characters\\floodcombat_elite\\ai\\floodcombat_elite_shielded",
     "species": "combat_form",
+    "tag_id": 3991276467,
+    "tag_index": 2995,
     "team": "flood",
     "unit": "objects\\characters\\floodcombat_elite\\floodcombat_elite"
    },
@@ -131921,6 +132275,8 @@
     "index": 17,
     "name": "objects\\characters\\cortana\\ai\\cortana",
     "species": "marine",
+    "tag_id": 4215412987,
+    "tag_index": 6395,
     "team": "human",
     "unit": "objects\\characters\\cortana\\cortana"
    }
@@ -139166,6 +139522,8 @@
     "index": 0,
     "name": "objects\\characters\\elite\\ai\\elite",
     "species": "elite",
+    "tag_id": 4221507677,
+    "tag_index": 6237,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite"
    },
@@ -139173,6 +139531,8 @@
     "index": 1,
     "name": "objects\\characters\\brute\\ai\\brute",
     "species": "brute",
+    "tag_id": 4221769865,
+    "tag_index": 6281,
     "team": "prophet",
     "unit": "objects\\characters\\brute\\brute"
    },
@@ -139180,6 +139540,8 @@
     "index": 2,
     "name": "objects\\characters\\jackal\\ai\\jackal",
     "species": "jackal",
+    "tag_id": 4222032047,
+    "tag_index": 6319,
     "team": "prophet",
     "unit": "objects\\characters\\jackal\\jackal"
    },
@@ -139187,6 +139549,8 @@
     "index": 3,
     "name": "objects\\characters\\bugger\\ai\\bugger",
     "species": "bugger",
+    "tag_id": 4228323775,
+    "tag_index": 6591,
     "team": "prophet",
     "unit": "objects\\characters\\bugger\\bugger"
    },
@@ -139194,6 +139558,8 @@
     "index": 4,
     "name": "objects\\characters\\hunter\\ai\\hunter",
     "species": "hunter",
+    "tag_id": 4234943012,
+    "tag_index": 6692,
     "team": "covenant",
     "unit": "objects\\characters\\hunter\\hunter"
    },
@@ -139201,6 +139567,8 @@
     "index": 5,
     "name": "objects\\characters\\grunt\\ai\\grunt",
     "species": "grunt",
+    "tag_id": 4235074086,
+    "tag_index": 6694,
     "team": "covenant",
     "unit": "objects\\characters\\grunt\\grunt"
    },
@@ -139208,6 +139576,8 @@
     "index": 6,
     "name": "objects\\characters\\elite\\ai\\elite_stealth",
     "species": "elite",
+    "tag_id": 4235336234,
+    "tag_index": 6698,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite"
    },
@@ -139215,6 +139585,8 @@
     "index": 7,
     "name": "objects\\characters\\elite\\ai\\elite_stealth_major",
     "species": "elite",
+    "tag_id": 4235467308,
+    "tag_index": 6700,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite"
    },
@@ -139222,6 +139594,8 @@
     "index": 8,
     "name": "objects\\characters\\elite\\ai\\elite_zealot",
     "species": "elite",
+    "tag_id": 4235532845,
+    "tag_index": 6701,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite"
    },
@@ -139229,6 +139603,8 @@
     "index": 9,
     "name": "objects\\characters\\elite\\ai\\elite_specops",
     "species": "elite",
+    "tag_id": 4235663919,
+    "tag_index": 6703,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite"
    },
@@ -139236,6 +139612,8 @@
     "index": 10,
     "name": "objects\\characters\\brute\\ai\\brute_captain",
     "species": "brute",
+    "tag_id": 4221966476,
+    "tag_index": 6284,
     "team": "prophet",
     "unit": "objects\\characters\\brute\\brute"
    },
@@ -139243,6 +139621,8 @@
     "index": 11,
     "name": "objects\\characters\\jackal\\ai\\jackal_sniper",
     "species": "jackal",
+    "tag_id": 4235794993,
+    "tag_index": 6705,
     "team": "prophet",
     "unit": "objects\\characters\\jackal\\jackal"
    }
@@ -145749,6 +146129,8 @@
     "index": 0,
     "name": "objects\\characters\\elite\\ai\\elite",
     "species": "elite",
+    "tag_id": 4294581636,
+    "tag_index": 7556,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite"
    },
@@ -145756,6 +146138,8 @@
     "index": 1,
     "name": "objects\\characters\\jackal\\ai\\jackal",
     "species": "jackal",
+    "tag_id": 4294843833,
+    "tag_index": 7609,
     "team": "prophet",
     "unit": "objects\\characters\\jackal\\jackal"
    },
@@ -145763,6 +146147,8 @@
     "index": 2,
     "name": "objects\\characters\\brute\\ai\\brute",
     "species": "brute",
+    "tag_id": 2147622368,
+    "tag_index": 7648,
     "team": "prophet",
     "unit": "objects\\characters\\brute\\brute"
    },
@@ -145770,6 +146156,8 @@
     "index": 3,
     "name": "objects\\characters\\hunter\\ai\\hunter",
     "species": "hunter",
+    "tag_id": 2147884516,
+    "tag_index": 7652,
     "team": "covenant",
     "unit": "objects\\characters\\hunter\\hunter"
    },
@@ -145777,6 +146165,8 @@
     "index": 4,
     "name": "objects\\characters\\elite\\ai\\elite_specops",
     "species": "elite",
+    "tag_id": 2148015739,
+    "tag_index": 7803,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite"
    },
@@ -145784,6 +146174,8 @@
     "index": 5,
     "name": "objects\\characters\\elite\\ai\\elite_zealot",
     "species": "elite",
+    "tag_id": 2148146813,
+    "tag_index": 7805,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite"
    },
@@ -145791,6 +146183,8 @@
     "index": 6,
     "name": "objects\\characters\\marine\\ai\\marine",
     "species": "marine",
+    "tag_id": 2148277887,
+    "tag_index": 7807,
     "team": "human",
     "unit": "objects\\characters\\marine\\marine"
    },
@@ -145798,6 +146192,8 @@
     "index": 7,
     "name": "objects\\characters\\marine\\ai\\marine_johnson",
     "species": "marine",
+    "tag_id": 2148408961,
+    "tag_index": 7809,
     "team": "human",
     "unit": "objects\\characters\\marine\\marine"
    },
@@ -145805,6 +146201,8 @@
     "index": 8,
     "name": "objects\\characters\\elite\\ai\\elite_specops_commander",
     "species": "elite",
+    "tag_id": 2148474498,
+    "tag_index": 7810,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite"
    },
@@ -145812,6 +146210,8 @@
     "index": 9,
     "name": "objects\\characters\\brute\\ai\\brute_tartarus",
     "species": "brute",
+    "tag_id": 2148605572,
+    "tag_index": 7812,
     "team": "prophet",
     "unit": "objects\\characters\\brute\\tartarus\\brute_tartarus"
    },
@@ -145819,6 +146219,8 @@
     "index": 10,
     "name": "objects\\characters\\brute\\ai\\brute_captain",
     "species": "brute",
+    "tag_id": 2147818979,
+    "tag_index": 7651,
     "team": "prophet",
     "unit": "objects\\characters\\brute\\brute"
    },
@@ -145826,6 +146228,8 @@
     "index": 11,
     "name": "objects\\characters\\brute\\ai\\brute_honor_guard",
     "species": "brute",
+    "tag_id": 2148736646,
+    "tag_index": 7814,
     "team": "prophet",
     "unit": "objects\\characters\\brute\\brute"
    },
@@ -145833,6 +146237,8 @@
     "index": 12,
     "name": "objects\\characters\\miranda\\ai\\miranda",
     "species": "marine",
+    "tag_id": 2148802183,
+    "tag_index": 7815,
     "team": "human",
     "unit": "objects\\characters\\miranda\\miranda"
    },
@@ -145840,6 +146246,8 @@
     "index": 13,
     "name": "objects\\characters\\monitor\\ai\\monitor",
     "species": "monitor",
+    "tag_id": 2148867720,
+    "tag_index": 7816,
     "team": "sentinel",
     "unit": "objects\\characters\\monitor\\monitor"
    },
@@ -145847,6 +146255,8 @@
     "index": 14,
     "name": "objects\\characters\\elite\\ai\\elite_councilor",
     "species": "elite",
+    "tag_id": 2148998794,
+    "tag_index": 7818,
     "team": "covenant",
     "unit": "objects\\characters\\elite\\elite"
    },
@@ -145854,6 +146264,8 @@
     "index": 15,
     "name": "objects\\characters\\marine\\ai\\marine_sgt",
     "species": "marine",
+    "tag_id": 2149064331,
+    "tag_index": 7819,
     "team": "human",
     "unit": "objects\\characters\\marine\\marine"
    },
@@ -145861,6 +146273,8 @@
     "index": 16,
     "name": "objects\\characters\\marine\\ai\\marine_johnson_boss",
     "species": "marine",
+    "tag_id": 2149129868,
+    "tag_index": 7820,
     "team": "human",
     "unit": "objects\\characters\\marine\\marine_massive"
    },
@@ -145868,6 +146282,8 @@
     "index": 17,
     "name": "objects\\characters\\jackal\\ai\\jackal_sniper",
     "species": "jackal",
+    "tag_id": 2149260942,
+    "tag_index": 7822,
     "team": "prophet",
     "unit": "objects\\characters\\jackal\\jackal"
    },
@@ -145875,6 +146291,8 @@
     "index": 18,
     "name": "objects\\characters\\brute\\ai\\brute_major",
     "species": "brute",
+    "tag_id": 2147753442,
+    "tag_index": 7650,
     "team": "prophet",
     "unit": "objects\\characters\\brute\\brute"
    },
@@ -145882,6 +146300,8 @@
     "index": 19,
     "name": "objects\\characters\\bugger\\ai\\bugger",
     "species": "bugger",
+    "tag_id": 2149392016,
+    "tag_index": 7824,
     "team": "prophet",
     "unit": "objects\\characters\\bugger\\bugger"
    }

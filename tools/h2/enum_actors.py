@@ -268,7 +268,10 @@ class Mission:
         tot['insane_hostile'] = sum(s['insane'] for s in squads if s['class'] == 'hostile')
         mp = pathlib.Path(self.m.scenario_path).name
         return {'map': mp, 'player_hero': HERO[mp], 'player_team': PLAYER_SIDE[mp], 'scenario': self.m.scenario_path,
-                'characters': [{'index': i, 'name': t['name'] if t else None, **cinfo[i]} for i, t in enumerate(chars)],
+                # tag_id = the char tag's datum handle, which the runtime actor stores at +0x54 (h2-kill-path.md, QA M5);
+                # tag_index = id & 0xFFFF = its position in the map's tag table, so a live actor maps to this entry
+                'characters': [{'index': i, 'name': t['name'] if t else None, 'tag_id': t['id'] if t else None,
+                                'tag_index': (t['id'] & 0xFFFF) if t else None, **cinfo[i]} for i, t in enumerate(chars)],
                 'vehicles': [{'index': i, 'name': t['name'] if t else None, 'team': vteam[i]} for i, t in enumerate(vehs)],
                 'zones': zones, 'squad_groups': groups, 'squads': squads, 'totals': tot}
 

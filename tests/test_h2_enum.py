@@ -205,5 +205,21 @@ class CampaignEnum(unittest.TestCase):
         self.assertEqual(self.live['00a_introduction']['totals']['squads'], 0)
 
 
+class CharacterTagIndex(unittest.TestCase):
+    def test_tag_index_is_tag_table_position(self):
+        """Runtime actor+0x54 holds the char tag datum handle; its low 16 bits must be the tag-table position
+        (h2-kill-path.md QA M5) so live kills map to actors.json characters offline."""
+        if not MAPS.is_dir():
+            self.skipTest('no install')
+        for name in ('03a_oldmombasa', '08b_deltacontrol'):
+            m = enum.H2Map(MAPS / f'{name}.map')
+            for c in enum.dump(MAPS / f'{name}.map')['characters']:
+                if c['tag_id'] is None:
+                    continue
+                t = m.tags[c['tag_index']]
+                self.assertEqual((t['id'], t['cls'], t['name']), (c['tag_id'], 'char', c['name']), (name, c))
+            del m
+
+
 if __name__ == '__main__':
     unittest.main()
