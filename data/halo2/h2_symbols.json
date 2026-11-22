@@ -1,0 +1,17 @@
+{
+ "kGameStartPattern": "0x6a6170",
+ "kStartForMapPattern": "0x37080",
+ "kCompletePattern": "0x356e0",
+ "kTitlePattern": "0x6f5280",
+ "kShellPattern": "0x3a2d0",
+ "kDiedPattern": "0x624b20",
+ "kUnitDiePattern": "0x8f6a90",
+ "kCachePattern": "0x6c9970",
+ "kDifficultyPattern": "0x6a5e70",
+ "kHdrFromCache": "0x15e4b50",
+ "kGlobalsFromDifficulty": "0xe80a78",
+ "kActorsFromDied": "0x1a79298",
+ "killRet": "0x8f6bb4",
+ "loadRet": "0x3708e",
+ "resetRet": "0x34cbe"
+}

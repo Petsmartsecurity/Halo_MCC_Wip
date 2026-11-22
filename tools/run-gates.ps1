@@ -19,7 +19,8 @@ Gate 'build-fingerprint' { python -I "$root\tools\shared\build_fingerprint.py" $
 Gate 'hook-patterns'     { python -I "$root\tools\shared\check_mod_patterns.py" "$root\mcc-ap" $Mcc }
 Gate 'hardcoded-offsets' { python -I "$root\tools\shared\check_hardcoded_offsets.py" "$root\mcc-ap" "$root\data\hardcoded_offsets.json" $Mcc }
 Gate 'ce-symbols'        { python -I "$root\tools\h1\ce_symbols.py" "$root\mcc-ap\HaloAP_DLL\hooks\kill_hook.cpp" "$Mcc\halo1\halo1.dll" "$root\data\h1\ce_symbols.json" }
-Gate 'h1-catalog'        { python -I "$root\tools\shared\check_catalog.py" "$root\tools\h1" "$root\data\h1\actors.json" "$root\data\h1\kill_catalog.json" }
+Gate 'h2-symbols'        { python -I "$root\tools\h2\h2_symbols.py" "$root\mcc-ap\HaloAP_DLL\hooks\h2_observe.cpp" "$Mcc\halo2\halo2.dll" "$root\data\halo2\h2_symbols.json" }
+Gate 'h1-catalog'       { python -I "$root\tools\shared\check_catalog.py" "$root\tools\h1" "$root\data\h1\actors.json" "$root\data\h1\kill_catalog.json" }
 Gate 'apworld-killdata'  { python -I "$root\tools\h1\gen_apworld_kills.py" "$root\data\h1\kill_catalog.json" "$root\mcc-ap\apworld\halo_mcc\data\halo_ce_kill_data.py" --check }
 Gate 'h2-missions'       { python -I "$root\tools\h2\gen_apworld_missions.py" "$root\data\halo2\missions.json" "$root\mcc-ap\apworld\halo_mcc\data\halo2_location_data.py" --check }
 Gate 'launcher-killmap'  { python -I "$root\tools\h1\gen_launcher_kills.py" "$root\data\h1\kill_catalog.json" "$root\data\h1\variants.json" "$root\data\h1\variant_teams.json" "$root\mcc-ap\HaloAP_launcher\Data\kill_map.h" --check }

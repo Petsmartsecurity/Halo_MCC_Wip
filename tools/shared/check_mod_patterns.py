@@ -20,9 +20,11 @@ def join_literals(text):
     return re.sub(r'"\s*(?://[^\n]*)?\s*\n\s*"', '', text)
 
 def target_module(text):
-    """A hook file scans halo1.dll if it asks for it; otherwise the MCC exe (GetModuleHandleA(nullptr))."""
+    """A hook file scans halo1.dll / halo2.dll if it asks for it; otherwise the MCC exe (GetModuleHandleA(nullptr))."""
     mods = set()
     if re.search(r'GetModuleHandle[AW]?\(\s*L?"halo1\.dll"', text): mods.add('halo1')
+    # halo2.dll by name, also through GetModuleHandleExA(flags, "halo2.dll", &h)
+    if re.search(r'GetModuleHandle\w*\([^;]*?"halo2\.dll"', text): mods.add('halo2')
     if re.search(r'GetModuleHandle[AW]?\(\s*(?:nullptr|NULL|0)\s*\)', text): mods.add('exe')
     return mods
 
@@ -43,7 +45,7 @@ def main(src, inst):
     bins = {k: (inst / v).read_bytes() for k, v in MODULES.items() if (inst / v).exists()}
     fails = 0
     for f in sorted(pathlib.Path(src).rglob('*.cpp')):
-        if {'minhook', 'thirdparty'} & set(f.parts):
+        if {'minhook', 'thirdparty', 'tests'} & set(f.parts):  # tests use byte-looking literals as scan inputs
             continue
         text = f.read_text(encoding='utf-8', errors='replace')
         sigs = list(signatures(text))
