@@ -6,6 +6,7 @@ $out = "$root\mcc-ap\x64\tests"
 New-Item -ItemType Directory -Force $out | Out-Null
 $src = "$root\mcc-ap\HaloAP_launcher"
 $cmd = "call `"$vcvars`" >nul 2>&1 && cl /nologo /std:c++20 /EHsc /W4 /WX /I`"$src`" /I`"$root\mcc-ap\HaloAP_Shared`" /Fe`"$out\test_pipe_protocol.exe`" `"$root\mcc-ap\tests\test_pipe_protocol.cpp`" `"$src\pipe_protocol.cpp`" `"$src\pending_checks.cpp`" `"$src\telemetry_log.cpp`" &&`"$out\test_pipe_protocol.exe`" && cl /nologo /std:c++20 /EHsc /W4 /WX /I`"$src`" /I`"$root\mcc-ap\HaloAP_Shared`" /Fe`"$out\test_kill_tracker.exe`" `"$root\mcc-ap\tests\test_kill_tracker.cpp`" `"$src\kill_tracker.cpp`" `"$src\pipe_protocol.cpp`" &&`"$out\test_kill_tracker.exe`""
+$cmd += " && cl /nologo /std:c++20 /EHsc /W4 /WX /I`"$src`" /I`"$src\thirdparty\json\include`" /I`"$root\mcc-ap\HaloAP_Shared`" /Fe`"$out\test_game_progress.exe`" `"$root\mcc-ap\tests\test_game_progress.cpp`" `"$src\game_progress.cpp`" `"$src\kill_tracker.cpp`" `"$src\pipe_protocol.cpp`" && `"$out\test_game_progress.exe`""
 Push-Location $out   # object files land in the cwd
 try { $log = cmd /c $cmd 2>&1; $code = $LASTEXITCODE } finally { Pop-Location }
 $log | Select-Object -Last 12

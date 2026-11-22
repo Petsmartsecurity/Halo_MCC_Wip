@@ -23,6 +23,7 @@ Gate 'h1-catalog'        { python -I "$root\tools\shared\check_catalog.py" "$roo
 Gate 'apworld-killdata'  { python -I "$root\tools\h1\gen_apworld_kills.py" "$root\data\h1\kill_catalog.json" "$root\mcc-ap\apworld\halo_mcc\data\halo_ce_kill_data.py" --check }
 Gate 'h2-missions'       { python -I "$root\tools\h2\gen_apworld_missions.py" "$root\data\halo2\missions.json" "$root\mcc-ap\apworld\halo_mcc\data\halo2_location_data.py" --check }
 Gate 'launcher-killmap'  { python -I "$root\tools\h1\gen_launcher_kills.py" "$root\data\h1\kill_catalog.json" "$root\data\h1\variants.json" "$root\data\h1\variant_teams.json" "$root\mcc-ap\HaloAP_launcher\Data\kill_map.h" --check }
+Gate 'launcher-h2map'    { python -I "$root\tools\h2\gen_launcher_missions.py" "$root\data\halo2\missions.json" "$root\mcc-ap\HaloAP_launcher\Data\h2_map.h" --check }
 Gate 'mod-build'      { powershell -NoProfile -File "$root\tools\build-mod.ps1" }
 Gate 'native-tests'      { powershell -NoProfile -File "$root\tools\build-native-tests.ps1" }
 if (Test-Path "$root\.toolchain\ap-run\worlds\halo_mcc") {

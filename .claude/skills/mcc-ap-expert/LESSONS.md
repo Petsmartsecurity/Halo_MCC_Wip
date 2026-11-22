@@ -53,3 +53,9 @@
 - Why: migrated actors die in empty destination squads or enc/sq = -1; squad gating dropped ~half of a30/a50 kills.
 - Native tests cover: migration-destination squad, enc/sq = -1, friendly variant inside a hostile squad, flood_infection,
   erase, scripted unit_kill. Rebuild the playtest package after any table change (`tools/package-playtest.ps1`).
+
+## 2026-11-22 — Per-game goal flags (8.H2.7b)
+- Symptom: QA 8.H2.6 M1: `MISSION_NAME_TO_INDEX[""]` inserted 0, so an H2-only seed sent GOAL for The Pillar of Autumn.
+- Root cause: unchecked `operator[]` on slot_data names plus one global goal flag.
+- Fix: `game_progress.{h,cpp}` (config by `.find`, per-game finals), `PendingChecks` `GOAL:<game>` flags, GOAL decided in `FlushPending`.
+- Rule: never `operator[]` an unordered_map with a name from slot_data; a goal is "every enabled game's final", evaluated where the slot config is known.

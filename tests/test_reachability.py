@@ -119,6 +119,12 @@ class Reachability(unittest.TestCase):
         out, _ = r.fold(events, CAT, VARIANTS)
         self.assertEqual(out['a10/sq/0.0/e0.g'], 'partial')
 
+    def test_h2_lines_are_ignored(self):
+        base = [ev('mission_load', gen=1), death(0, 0, '0x1', el=0, et=1), ev('squad', enc=0, sq=0, living=0, spawned=1)]
+        h2 = [dict(ev='h2', t=5, gen=1, msg='MISSION_LOAD 03a_oldmombasa'), dict(ev='h2', t=6, gen=1, msg='kill ah=0x1')]
+        want = r.fold(base, CAT, VARIANTS, HV)
+        self.assertEqual(r.fold(h2[:1] + base[:2] + h2[1:] + base[2:] + h2, CAT, VARIANTS, HV), want)
+
     def test_bad_lines_are_skipped(self):
         import tempfile, io, contextlib
         with tempfile.TemporaryDirectory() as d:

@@ -16,6 +16,7 @@ ignored by the tools, so the format can grow.
 | `erase` | actor_died inside actor_erase | same fields as `death` |
 | `squad` | right after each death/erase: that squad's counters | `mission`, `enc`, `sq`, `living`, `spawned` |
 | `mission_end` | MISSION_COMPLETE | `mission`, `reason` (`won` only; quits are not reported), `rejected` |
+| `h2` | a DLL message starting `H2: ` (Halo 2 observe-only build, ADR-004 decision 5) | `msg`: the text after the prefix. Does not change `gen`; has no `mission` field. |
 
 ## `gen`
 
@@ -60,3 +61,10 @@ actors report enc/sq = -1. So per-squad and per-encounter `seen`/`partial` in `r
 the destination squad, and squad/encounter checks need origin tracking (spawn squad per actor handle) later. Kill
 COUNTS do not depend on squads: they are by actor `variant` (ADR-003 amendment 2); `reachability.json` has
 `_counted_kills` per mission by that rule.
+
+## `h2` lines (observe-only)
+
+The launcher writes the text of every `H2: <text>` pipe message as `{"ev":"h2","t":..,"gen":..,"msg":"<text>"}` and does
+nothing else with it: no mission state, kill tracker, location or goal. `msg` is JSON-escaped (control characters become
+`\u00XX`), cut to 2048 bytes at a character boundary, and invalid UTF-8 bytes become U+FFFD. `tools/h1/reachability.py`
+ignores `h2` lines (tests/test_reachability.py). The format of `<text>` belongs to the DLL.
