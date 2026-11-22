@@ -63,3 +63,10 @@ Confidence tags: V = read in decompile, H = inferred, R = needs runtime telemetr
 
 ## Peers
 `../halo-ap-orchestrator/ROSTER.md`. Lessons in `LESSONS.md`.
+
+## 2026-11-22 (8.H2.7a base hooks; details in docs/research/h2-base-hooks.md)
+- (V) Mission load: `game_start_for_map` 0x37080 `bool(game_options*)`; opts +0 mode (1 campaign), +0xA4 legacy map id, +0xA8 UTF-16 name/path, +0x2BE difficulty (H). Cache header of the loaded map is raw in BSS (ptr global 0x15e4b50, name +0xB0, path +0xD0); anchor = RIP operand at 0x6c9970+0x11. Map id table 0xb16980 (0x18 B rows) equals Halo2.json.
+- (V) `game_won` 0x6a7ad0 can be entered twice (script + event 0x87e0a0) but the payload runs once per game start (globals+0x1818); hook 0x356e0 for a once-only event. All 15 maps call game_won; game_lost unused.
+- (V) halo2 `CreateGameEngine` object is a forwarding wrapper (global 0x1e8cfa0); real shell funcs: 0x3a2d0 `(msg, ctx)`, 0x3ae20 (string; `HS: `/`MPBOT: `, not level load, H).
+- (V) chapter: 0x6f5280 `(ushort idx)`, idx = Cutscene Titles block index; delayed variant unused. Difficulty: `*(short*)(*0xe80a78+0x2c6)`.
+- Everything about thread, revert/restart/co-op behaviour and MCC completion notification is R; see the doc checklist.

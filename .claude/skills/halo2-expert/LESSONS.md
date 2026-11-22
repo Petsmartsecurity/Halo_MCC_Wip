@@ -80,3 +80,14 @@
 - Root cause: I summarised from memory of the decompiles instead of the XrefsTo list.
 - Fix: seven-row table in doc 5.2.
 - Rule: derive "all callers" lists mechanically from the XrefsTo output and tick each one off.
+
+## 2026-11-22 - Decompile.java silently drops output after an import call
+- Symptom: a multi-function query printed only the first function.
+- Root cause: `callee.getEntryPoint().subtract(base)` throws for EXTERNAL callees (e.g. 0x3ae20 calls `_strdup`), aborting the script.
+- Fix: query such functions singly (output before the abort is complete); a robust variant lives in the scratchpad, shared tool not changed.
+- Rule: if a list query returns fewer functions than asked, rerun them one by one before concluding anything.
+
+## 2026-11-22 - analyzeHeadless .bat mangles `;` and `%` in script args
+- Symptom: only the first of several `;`-joined commands ran; `%s%s%s.map` searched nothing.
+- Root cause: cmd.exe argument splitting and percent expansion.
+- Rule: separate args with `+`/`:`, never search format strings through the .bat; use Python on the file bytes instead.
