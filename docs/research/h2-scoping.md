@@ -217,3 +217,14 @@ Steps 8.H2.1-8.H2.4 need no game process and don't depend on the base-support de
 2. **Gravemind2401/Reclaimer** source (git clone, read-only, GPL-3.0) - public H2 MCC header/definitions check (S2).
 3. **XboxChaos/Assembly** source (git clone, read-only, GPL-3.0) - H2 Vista scnr plugin XML (S3).
 Optional: H2Codez (S7).
+
+## 10. Downloads made (user OK 2026-11-21)
+- `upstream/Reclaimer` (GPL-3.0, shallow clone of master @ 4b4a04e, 7 MB, read-only reference).
+  `Reclaimer.Blam/Blam/Common/CacheFactory.cs` has an MCC H2 path (`Halo2.MccCompressedCacheStream`, line 107).
+- `upstream/Assembly` (GPL-3.0, shallow clone of dev @ fd14ef3, 124 MB, read-only reference).
+  **Confirms section 4's empirical scenario offsets:** `src/Assembly/Plugins/Halo2MCC/scnr.xml` lines 1608/1613/1726:
+  Squad Groups +0x158 size 0x24 (36), Squads +0x160 size 0x74 (116), Zones +0x168 size 0x38 (56); Squads have a nested
+  Starting Locations block at +0x48, size 0x64. Status: V (two independent sources).
+- Halo 2 Mod Tools - MCC: the user installs from Steam (Library -> Tools). Not yet installed.
+- Licence note: both repos are GPL-3.0. We read them as references and write our own reader; no code is copied into
+  `tools/` or `mcc-ap/` (the plugin XML is data we cite by file:line, not vendor).

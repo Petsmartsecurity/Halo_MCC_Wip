@@ -27,6 +27,7 @@ Status: **scoped (8.H2.0, 2026-11-21)**; full report `docs/research/h2-scoping.m
 
 ## Hypotheses to test first (unverified)
 - (unverified) H2 replaced CE encounters with squads + starting locations + zones; the squad is likely the stable unit again.
+- (V, 2026-11-21) scnr squad groups +0x158/0x24, squads +0x160/0x74 (starting locations +0x48/0x64), zones +0x168/0x38: empirical survey + upstream/Assembly Plugins/Halo2MCC/scnr.xml:1608-1726.
 - (unverified) Classic and Anniversary graphics share one simulation in halo2.dll; checks must not depend on the renderer.
 - No hook pattern from halo1.dll transfers; each must be re-found in this module and pass check_mod_patterns.
 
