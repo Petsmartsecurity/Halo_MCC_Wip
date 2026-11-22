@@ -30,7 +30,43 @@ def launcher_formula():
     return base, game, maxk, body, mult
 
 
+def launcher_hostile_variants():
+    """{mission: set of variant tag indices} parsed from the generated kill_map.h (last field of each mission table)."""
+    h = (ROOT / 'mcc-ap/HaloAP_launcher/Data/kill_map.h').read_text(encoding='utf-8')
+    out = {}
+    for m, body in re.findall(r'\{"(\w{3})", \{(.*?)\n        \}\},', h, re.S):
+        got = re.search(r'// hostile countable variant tag indices[^\n]*\n\s*\{([^}]*)\}', body)
+        out[m] = {int(x) for x in re.findall(r'\d+', got.group(1))} if got else None
+    return out
+
+
 class KillIdsAgree(unittest.TestCase):
+    def test_launcher_hostile_variants_match_map_data(self):
+        """ADR-003 amendment 2: the launcher's hostile-variant sets == what the generator derives from map data
+        (variant_teams.json, itself checked against actors.json actor_teams), recomputed here independently."""
+        teams = json.loads((ROOT / 'data/h1/variant_teams.json').read_text(encoding='utf-8'))
+        actors = json.loads((ROOT / 'data/h1/actors.json').read_text(encoding='utf-8'))
+        bc = load('build_catalog', ROOT / 'tools/h1/build_catalog.py')
+        launcher = launcher_hostile_variants()
+        self.assertEqual(list(launcher), CAMPAIGN)
+        for m in CAMPAIGN:
+            # variant_teams (actv index -> name, team) must agree with actors.json actor_teams (name -> team)
+            self.assertEqual({n: t for n, t in teams[m].values()}, actors[m]['actor_teams'], m)
+            expect = {int(i) for i, (name, team) in teams[m].items()
+                      if team in {'covenant', 'flood', 'sentinel'} and name.split('\\')[1] not in {'monitor', 'flood_infection'}}
+            self.assertEqual(launcher[m], expect, m)
+            self.assertEqual(launcher[m], set(bc.hostile_variants(teams[m])), m)
+            self.assertTrue(launcher[m], m)
+
+    def test_species_variants_are_hostile(self):
+        """Species checks key on variant; every variant that maps to a catalog species location is a hostile one."""
+        h = launcher_hostile_variants()
+        variants = json.loads((ROOT / 'data/h1/variants.json').read_text(encoding='utf-8'))
+        for v in self.catalog.values():
+            if v['kind'] == 'species' and not v.get('retired'):
+                idx = {int(i) for i, sp in variants[v['mission']].items() if sp == v['species']}
+                self.assertTrue(idx & h[v['mission']], v)
+
     def setUp(self):
         self.catalog = json.loads((ROOT / 'data/h1/kill_catalog.json').read_text(encoding='utf-8'))
         self.ids = load('kill_ids', APWORLD / 'kill_ids.py')

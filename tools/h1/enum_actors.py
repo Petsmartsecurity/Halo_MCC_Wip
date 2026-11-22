@@ -14,6 +14,20 @@ SZ = {k: D.struct_size(k) for k in ('ScenarioEncounter', 'ScenarioSquad', 'Scena
 def s16(m, o): return struct.unpack_from('<h', m.d, o)[0]
 def tstr(m, o): return m.d[o:o + 32].split(b'\0')[0].decode('latin1')
 
+def variant_teams(m):
+    """actor_variant (actv) tag index -> (tag name, default team): actv -> unit (biped/vehicle) -> default team.
+    Tag index = the `variant` the DLL logs (var & 0xFFFF). Variants without a unit are omitted. Shared with
+    variant_index.py so the per-mission hostile variant sets and actors.json actor_teams cannot drift."""
+    AV, UN = D.offsets('ActorVariant'), D.offsets('Unit')
+    out = {}
+    for i, t in enumerate(m.tags):
+        if t['cls'] == 'actv':
+            uid = struct.unpack_from('<I', m.d, m.off(t['ptr']) + AV['unit'][0] + 12)[0]
+            if uid != 0xFFFFFFFF:
+                ut = m.tag_by_id(uid)
+                out[i] = (t['name'], TEAMS[s16(m, m.off(ut['ptr']) + UN['default team'][0])])
+    return out
+
 def dump(path):
     m = H1Map(path)
     so = m.off(m.tag_by_id(m.scenario_id)['ptr'])
@@ -22,15 +36,7 @@ def dump(path):
     for i in range(n):
         tid = struct.unpack_from('<I', m.d, po + i * SZ['ScenarioActorPalette'] + 12)[0]
         palette.append(m.tag_by_id(tid)['name'] if tid != 0xFFFFFFFF else None)
-    # actor_variant -> unit (biped) -> default team
-    AV, UN = D.offsets('ActorVariant'), D.offsets('Unit')
-    teams = {}
-    for t in m.tags:
-        if t['cls'] == 'actv':
-            uid = struct.unpack_from('<I', m.d, m.off(t['ptr']) + AV['unit'][0] + 12)[0]
-            if uid != 0xFFFFFFFF:
-                ut = m.tag_by_id(uid)
-                teams[t['name']] = TEAMS[s16(m, m.off(ut['ptr']) + UN['default team'][0])]
+    teams = {name: team for name, team in variant_teams(m).values()}
     encounters = []
     ne, eo = m.reflexive(so, SC['encounters'][0])
     for e in range(ne):

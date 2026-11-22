@@ -1,11 +1,18 @@
 """Fold Phase 4 telemetry logs into per-check reachability (PLAN 4.3).
-Usage: python -I reachability.py <telemetry_dir> <kill_catalog.json> <variants.json> <out reachability.json>
+Usage: python -I reachability.py <telemetry_dir> <kill_catalog.json> <variants.json> <variant_teams.json> <out reachability.json>
 A catalog check is:
   seen      - the telemetry shows it would have fired (squad wiped / encounter living==0 after a kill / milestone reached /
               species killed). A "kill" is a death or an erase (script despawn, QUESTIONS #9) in a catalog (hostile)
               squad, minus scripted unit_kill deaths; milestones use distinct actor handles per gen.
   partial   - its squad or encounter had deaths, but it was never fully wiped/cleared
   not_seen  - nothing in that squad/encounter ever died
+IMPORTANT (ADR-003 amendment 2): per-squad/encounter `seen`/`partial` use the (enc, sq) the actor had AT DEATH TIME.
+CE scripts migrate actors (ai_migrate) into other, often empty, squads, so a kill can be attributed to its destination
+squad (or to -1/-1), not the squad it spawned in. Squad/encounter checks therefore need origin tracking (remember each
+actor handle's spawn squad) before they can be trusted; milestones and species do not: they use `counted_kills`, the
+kills by actor VARIANT (hostile countable variant of the mission, deaths + erases, minus scripted unit_kill, unique by
+actor handle per mission run), which is exactly what the launcher's KillTracker counts.
+The output also has `_counted_kills`: {mission: unique counted kills across the logs} (not a check).
 Missions with no telemetry, or whose pipe dropped between mission_load and mission_end with the same log carrying on
 afterwards, are `untested`. A drop as the log's last event is the player quitting: the mission keeps its partial data."""
 import json, pathlib, sys
@@ -25,10 +32,12 @@ def load_events(tele_dir):
             except json.JSONDecodeError:
                 print(f'WARN {p.name}:{n}: not JSON, skipped', file=sys.stderr)
 
-def fold(events, catalog, variant_species=None):
+def fold(events, catalog, variant_species=None, hostile_variants=None):
     """variant_species: {mission: {tag_index_str: species}} from variant_index.py.
-    Returns (statuses, kills) where kills = {mission: {'raw': deaths in catalog squads, 'unique': distinct actor handles}}.
-    Only deaths in catalog (hostile) squads count; milestones use the unique-ah number."""
+    hostile_variants: {mission: set/list of hostile countable variant tag indices} (build_catalog.hostile_variants).
+    Returns (statuses, kills) where kills = {mission: {'raw': deaths in catalog squads, 'unique': distinct actor handles
+    in catalog squads (the OLD, squad-gated rule), 'counted': distinct actor handles by the actor-variant rule}}.
+    `counted` is what the launcher counts (ADR-003 amendment 2); squad statuses still use the death-time squad."""
     cat_squads = set()
     enc_squads = defaultdict(list)
     for k, v in catalog.items():
@@ -43,6 +52,8 @@ def fold(events, catalog, variant_species=None):
     species_killed = defaultdict(set)  # mission -> species of catalog-squad deaths
     raw = defaultdict(int)             # mission -> deaths in catalog squads
     uniq = defaultdict(set)            # mission -> {(file, gen, ah)} (deaths without ah count individually)
+    cuniq = defaultdict(set)           # mission -> {(file, gen, ah)} counted by actor variant (the launcher's rule)
+    hv = {m: set(v) for m, v in (hostile_variants or {}).items()}
     missions_seen = set()
     disconnected = set()               # missions with a pipe drop between mission_load and mission_end
     open_missions = {}                 # (file, gen) -> mission, from mission_load until mission_end
@@ -81,13 +92,15 @@ def fold(events, catalog, variant_species=None):
             # an erase (script despawn) of a hostile actor counts as a kill, like the launcher does (QUESTIONS #9)
             counted = ev in ('death', 'erase')
             last = (key, counted)
+            ah = e.get('ah')
+            if ah is None:
+                anon += 1
+                ah = ('anon', anon)
+            if counted and e.get('variant') in hv.get(m, ()):
+                cuniq[m].add((gk, ah))
             if counted and key in cat_squads:
                 deaths[key] += 1
                 raw[m] += 1
-                ah = e.get('ah')
-                if ah is None:
-                    anon += 1
-                    ah = ('anon', anon)
                 uniq[m].add((gk, ah))
                 sp = variant_species.get(m, {}).get(str(e.get('variant')))
                 if sp:
@@ -122,14 +135,19 @@ def fold(events, catalog, variant_species=None):
             out[k] = 'seen' if len(uniq[m]) >= v['threshold'] else 'not_seen'
         elif kind == 'species':
             out[k] = 'seen' if v['species'] in species_killed[m] else 'not_seen'
-    return out, {m: {'raw': raw[m], 'unique': len(uniq[m])} for m in sorted(missions_seen)}
+    return out, {m: {'raw': raw[m], 'unique': len(uniq[m]), 'counted': len(cuniq[m])} for m in sorted(missions_seen)}
 
 if __name__ == '__main__':
-    tele, cat_path, var_path, out_path = sys.argv[1:5]
+    tele, cat_path, var_path, teams_path, out_path = sys.argv[1:6]
+    sys.path.insert(0, str(pathlib.Path(__file__).parent))
+    from build_catalog import hostile_variants
+    teams = json.loads(pathlib.Path(teams_path).read_text(encoding='utf-8'))
     catalog = json.loads(pathlib.Path(cat_path).read_text(encoding='utf-8'))
     variants = json.loads(pathlib.Path(var_path).read_text(encoding='utf-8'))
-    result, kills = fold(load_events(tele), catalog, variants)
+    result, kills = fold(load_events(tele), catalog, variants, {m: hostile_variants(t) for m, t in teams.items()})
+    result['_counted_kills'] = {m: k['counted'] for m, k in kills.items()}  # per mission, by actor variant (ADR-003 am. 2)
     pathlib.Path(out_path).write_bytes((json.dumps(result, indent=1, sort_keys=True) + '\n').encode('utf-8'))
     from collections import Counter
-    print('kills per mission (raw deaths / unique actors):', {m: f"{k['raw']}/{k['unique']}" for m, k in kills.items()})
-    print(dict(Counter(result.values())))
+    print('kills per mission (raw deaths / unique in squads / counted by variant):',
+          {m: f"{k['raw']}/{k['unique']}/{k['counted']}" for m, k in kills.items()})
+    print(dict(Counter(v for k, v in result.items() if not k.startswith('_'))))

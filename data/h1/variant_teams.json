@@ -1,0 +1,1094 @@
+{
+ "a10": {
+  "1745": [
+   "characters\\captain\\captain",
+   "human"
+  ],
+  "2411": [
+   "characters\\crewman\\crewman tech",
+   "human"
+  ],
+  "2413": [
+   "characters\\crewman\\crewman security pistol",
+   "human"
+  ],
+  "2415": [
+   "characters\\marine_armored\\marine_armored assault rifle",
+   "human"
+  ],
+  "2417": [
+   "characters\\marine_armored\\marine_armored assault rifle major",
+   "human"
+  ],
+  "2419": [
+   "characters\\elite\\elite minor\\elite minor plasma rifle",
+   "covenant"
+  ],
+  "2651": [
+   "characters\\elite\\elite major\\elite major plasma rifle",
+   "covenant"
+  ],
+  "2653": [
+   "characters\\crewman\\crewman engineer",
+   "human"
+  ],
+  "2654": [
+   "characters\\crewman\\crewman science",
+   "human"
+  ],
+  "2655": [
+   "characters\\grunt\\grunt minor plasma pistol",
+   "covenant"
+  ],
+  "2880": [
+   "characters\\grunt\\grunt major plasma pistol",
+   "covenant"
+  ],
+  "2882": [
+   "characters\\crewman\\crewman command",
+   "human"
+  ],
+  "2883": [
+   "characters\\crewman\\crewman pilot",
+   "human"
+  ],
+  "2884": [
+   "characters\\elite\\elite minor\\elite minor plasma rifle ranged",
+   "covenant"
+  ]
+ },
+ "a30": {
+  "1695": [
+   "vehicles\\c_dropship\\cd_gun\\cd gun turret gunner",
+   "covenant"
+  ],
+  "2091": [
+   "characters\\marine\\marine assault rifle",
+   "human"
+  ],
+  "2106": [
+   "characters\\marine\\marine assault rifle major",
+   "human"
+  ],
+  "2108": [
+   "characters\\crewman\\crewman pistol",
+   "human"
+  ],
+  "2158": [
+   "characters\\grunt\\grunt minor plasma pistol",
+   "covenant"
+  ],
+  "2292": [
+   "characters\\grunt\\grunt major plasma pistol",
+   "covenant"
+  ],
+  "2294": [
+   "characters\\elite\\elite minor\\elite minor plasma rifle",
+   "covenant"
+  ],
+  "2472": [
+   "characters\\elite\\elite major\\elite major plasma rifle",
+   "covenant"
+  ],
+  "2474": [
+   "characters\\jackal\\jackal minor plasma pistol",
+   "covenant"
+  ],
+  "2565": [
+   "characters\\jackal\\jackal major plasma pistol",
+   "covenant"
+  ],
+  "2568": [
+   "characters\\grunt\\grunt minor needler",
+   "covenant"
+  ],
+  "2569": [
+   "characters\\grunt\\grunt major needler",
+   "covenant"
+  ],
+  "2647": [
+   "characters\\elite\\elite minor\\elite minor needler",
+   "covenant"
+  ],
+  "2648": [
+   "characters\\marine_wounded\\sitting_1\\marine_wounded_sitting_1 assault rifle",
+   "human"
+  ],
+  "2650": [
+   "characters\\marine_armored\\marine_armored assault rifle",
+   "human"
+  ],
+  "2652": [
+   "characters\\marine_armored\\marine_armored assault rifle major",
+   "human"
+  ],
+  "2654": [
+   "characters\\marine_armored\\marine_armored sniper rifle",
+   "human"
+  ],
+  "2656": [
+   "characters\\marine_armored\\marine_armored sniper rifle major",
+   "human"
+  ]
+ },
+ "a50": {
+  "1802": [
+   "vehicles\\c_dropship\\cd_gun\\cd gun turret gunner",
+   "covenant"
+  ],
+  "2234": [
+   "characters\\elite\\elite stealth\\stealth elite plasma rifle",
+   "covenant"
+  ],
+  "2245": [
+   "characters\\elite\\elite stealth\\stealth elite major plasma rifle",
+   "covenant"
+  ],
+  "2246": [
+   "characters\\elite\\elite major\\elite major plasma rifle",
+   "covenant"
+  ],
+  "2248": [
+   "characters\\elite\\elite minor\\elite minor needler",
+   "covenant"
+  ],
+  "2250": [
+   "characters\\elite\\elite minor\\elite minor plasma rifle",
+   "covenant"
+  ],
+  "2251": [
+   "characters\\elite\\elite major\\elite major needler",
+   "covenant"
+  ],
+  "2252": [
+   "characters\\grunt\\grunt major plasma pistol",
+   "covenant"
+  ],
+  "2473": [
+   "characters\\grunt\\grunt minor needler",
+   "covenant"
+  ],
+  "2475": [
+   "characters\\grunt\\grunt major needler",
+   "covenant"
+  ],
+  "2476": [
+   "characters\\grunt\\grunt minor plasma pistol",
+   "covenant"
+  ],
+  "2477": [
+   "characters\\hunter\\hunter",
+   "covenant"
+  ],
+  "2479": [
+   "characters\\hunter\\hunter major",
+   "covenant"
+  ],
+  "2480": [
+   "characters\\jackal\\jackal minor plasma pistol",
+   "covenant"
+  ],
+  "2570": [
+   "characters\\jackal\\jackal major plasma pistol",
+   "covenant"
+  ],
+  "2573": [
+   "characters\\marine_armored\\marine_armored assault rifle",
+   "human"
+  ],
+  "2575": [
+   "characters\\marine_armored\\marine_armored assault rifle major",
+   "human"
+  ],
+  "2577": [
+   "characters\\captain_ingame\\captain_ingame",
+   "human"
+  ],
+  "2579": [
+   "characters\\marine\\marine plasma rifle",
+   "human"
+  ],
+  "2582": [
+   "characters\\elite\\elite commander\\elite commander plasma rifle",
+   "covenant"
+  ],
+  "2782": [
+   "characters\\elite\\elite stealth\\stealth elite major energy sword",
+   "covenant"
+  ],
+  "2804": [
+   "characters\\elite\\elite commander\\elite commander energy sword",
+   "covenant"
+  ]
+ },
+ "b30": {
+  "2005": [
+   "vehicles\\c_dropship\\cd_gun\\cd gun turret gunner",
+   "covenant"
+  ],
+  "2395": [
+   "characters\\grunt\\grunt minor plasma pistol",
+   "covenant"
+  ],
+  "2529": [
+   "characters\\grunt\\grunt major plasma pistol",
+   "covenant"
+  ],
+  "2531": [
+   "characters\\elite\\elite minor\\elite minor plasma rifle",
+   "covenant"
+  ],
+  "2533": [
+   "characters\\elite\\elite major\\elite major plasma rifle",
+   "covenant"
+  ],
+  "2535": [
+   "characters\\marine_armored\\marine_armored assault rifle",
+   "human"
+  ],
+  "2537": [
+   "characters\\marine_armored\\marine_armored assault rifle major",
+   "human"
+  ],
+  "2539": [
+   "characters\\hunter\\hunter",
+   "covenant"
+  ],
+  "2631": [
+   "characters\\hunter\\hunter major",
+   "covenant"
+  ],
+  "2632": [
+   "characters\\jackal\\jackal minor plasma pistol",
+   "covenant"
+  ],
+  "2720": [
+   "characters\\jackal\\jackal major plasma pistol",
+   "covenant"
+  ],
+  "2723": [
+   "characters\\elite\\elite stealth\\stealth elite plasma rifle",
+   "covenant"
+  ],
+  "2734": [
+   "characters\\elite\\elite stealth\\stealth elite major plasma rifle",
+   "covenant"
+  ],
+  "2735": [
+   "characters\\elite\\elite minor\\elite minor needler",
+   "covenant"
+  ],
+  "2812": [
+   "characters\\grunt\\grunt minor needler",
+   "covenant"
+  ],
+  "2813": [
+   "characters\\grunt\\grunt major needler",
+   "covenant"
+  ],
+  "2814": [
+   "characters\\engineer\\engineer major plasma pistol",
+   "covenant"
+  ],
+  "2834": [
+   "characters\\elite\\elite commander\\elite commander energy sword",
+   "covenant"
+  ]
+ },
+ "b40": {
+  "2561": [
+   "vehicles\\c_dropship\\cd_gun\\cd gun turret gunner",
+   "covenant"
+  ],
+  "3047": [
+   "characters\\elite\\elite stealth\\stealth elite plasma rifle",
+   "covenant"
+  ],
+  "3058": [
+   "characters\\elite\\elite stealth\\stealth elite major plasma rifle",
+   "covenant"
+  ],
+  "3059": [
+   "characters\\elite\\elite major\\elite major needler",
+   "covenant"
+  ],
+  "3061": [
+   "characters\\elite\\elite major\\elite major plasma rifle",
+   "covenant"
+  ],
+  "3062": [
+   "characters\\elite\\elite minor\\elite minor plasma rifle",
+   "covenant"
+  ],
+  "3064": [
+   "characters\\elite\\elite minor\\elite minor needler",
+   "covenant"
+  ],
+  "3065": [
+   "characters\\grunt\\grunt major plasma pistol",
+   "covenant"
+  ],
+  "3067": [
+   "characters\\grunt\\grunt minor needler",
+   "covenant"
+  ],
+  "3069": [
+   "characters\\grunt\\grunt major needler",
+   "covenant"
+  ],
+  "3070": [
+   "characters\\grunt\\grunt minor plasma pistol",
+   "covenant"
+  ],
+  "3071": [
+   "characters\\hunter\\hunter",
+   "covenant"
+  ],
+  "3073": [
+   "characters\\hunter\\hunter major",
+   "covenant"
+  ],
+  "3074": [
+   "characters\\jackal\\jackal minor plasma pistol",
+   "covenant"
+  ],
+  "3076": [
+   "characters\\jackal\\jackal major plasma pistol",
+   "covenant"
+  ],
+  "3079": [
+   "characters\\marine_armored\\marine_armored plasma rifle",
+   "human"
+  ],
+  "3081": [
+   "characters\\marine_armored\\marine_armored plasma rifle major",
+   "human"
+  ],
+  "3083": [
+   "characters\\marine_armored\\marine_armored assault rifle",
+   "human"
+  ],
+  "3084": [
+   "characters\\marine_armored\\marine_armored assault rifle major",
+   "human"
+  ],
+  "3085": [
+   "characters\\elite\\elite commander\\elite commander plasma rifle",
+   "covenant"
+  ],
+  "3087": [
+   "characters\\elite\\elite commander\\elite commander energy sword",
+   "covenant"
+  ],
+  "3108": [
+   "characters\\elite\\elite stealth\\stealth elite major energy sword",
+   "covenant"
+  ],
+  "3110": [
+   "characters\\marine_armored\\marine_armored sniper rifle",
+   "human"
+  ],
+  "3112": [
+   "characters\\marine_armored\\marine_armored sniper rifle major",
+   "human"
+  ],
+  "3113": [
+   "characters\\marine_armored\\marine_armored needler",
+   "human"
+  ]
+ },
+ "c10": {
+  "1583": [
+   "characters\\flood_infection\\flood_infection",
+   "flood"
+  ],
+  "1585": [
+   "characters\\marine\\marine assault rifle",
+   "human"
+  ],
+  "1587": [
+   "characters\\marine\\marine assault rifle major",
+   "human"
+  ],
+  "1599": [
+   "characters\\captain\\captain",
+   "human"
+  ],
+  "1679": [
+   "characters\\monitor\\monitor",
+   "sentinel"
+  ],
+  "2724": [
+   "characters\\grunt\\grunt flee major plasma pistol",
+   "covenant"
+  ],
+  "2726": [
+   "characters\\grunt\\grunt flee minor needler",
+   "covenant"
+  ],
+  "2728": [
+   "characters\\grunt\\grunt major needler",
+   "covenant"
+  ],
+  "2730": [
+   "characters\\grunt\\grunt flee minor plasma pistol",
+   "covenant"
+  ],
+  "2731": [
+   "characters\\grunt\\grunt major plasma pistol",
+   "covenant"
+  ],
+  "2732": [
+   "characters\\grunt\\grunt flee major needler",
+   "covenant"
+  ],
+  "2733": [
+   "characters\\jackal\\jackal minor plasma pistol",
+   "covenant"
+  ],
+  "2735": [
+   "characters\\jackal\\jackal major plasma pistol",
+   "covenant"
+  ],
+  "2738": [
+   "characters\\sentinel\\sentinel",
+   "sentinel"
+  ],
+  "2790": [
+   "characters\\sentinel\\sentinel major",
+   "sentinel"
+  ],
+  "2792": [
+   "characters\\floodcombat elite\\floodcombat elite unarmed",
+   "flood"
+  ],
+  "2794": [
+   "characters\\floodcombat elite\\floodcombat elite needler",
+   "flood"
+  ],
+  "2795": [
+   "characters\\floodcombat elite\\floodcombat elite pistol",
+   "flood"
+  ],
+  "2796": [
+   "characters\\floodcombat elite\\floodcombat elite plasma pistol",
+   "flood"
+  ],
+  "2797": [
+   "characters\\floodcombat elite\\floodcombat elite plasma rifle",
+   "flood"
+  ],
+  "2798": [
+   "characters\\floodcombat elite\\floodcombat elite assault rifle",
+   "flood"
+  ],
+  "2799": [
+   "characters\\flood_infection\\flood_infection nopop",
+   "flood"
+  ],
+  "2804": [
+   "characters\\floodcombat_human\\floodcombat_human unarmed",
+   "flood"
+  ],
+  "2820": [
+   "characters\\floodcombat_human\\floodcombat_human needler",
+   "flood"
+  ],
+  "2821": [
+   "characters\\floodcombat_human\\floodcombat_human pistol",
+   "flood"
+  ],
+  "2822": [
+   "characters\\floodcombat_human\\floodcombat_human plasma pistol",
+   "flood"
+  ],
+  "2823": [
+   "characters\\floodcombat_human\\floodcombat_human plasma rifle",
+   "flood"
+  ],
+  "2824": [
+   "characters\\floodcombat_human\\floodcombat_human assault rifle",
+   "flood"
+  ],
+  "2825": [
+   "characters\\marine_suicidal\\marine_suicidal",
+   "unused6"
+  ],
+  "2826": [
+   "characters\\floodcombat elite\\floodcombat elite shotgun",
+   "flood"
+  ],
+  "2827": [
+   "characters\\floodcombat_human\\floodcombat_human shotgun",
+   "flood"
+  ],
+  "2828": [
+   "characters\\floodcombat_human\\floodcombat_human rocket launcher",
+   "flood"
+  ],
+  "2901": [
+   "characters\\marine\\marine shotgun",
+   "human"
+  ],
+  "2903": [
+   "characters\\marine_armored\\marine_armored shotgun major",
+   "human"
+  ],
+  "2926": [
+   "characters\\marine\\marine plasma rifle",
+   "human"
+  ],
+  "2927": [
+   "characters\\marine\\marine needler",
+   "human"
+  ]
+ },
+ "c20": {
+  "1043": [
+   "characters\\floodcombat elite\\floodcombat elite plasma pistol",
+   "flood"
+  ],
+  "1138": [
+   "characters\\floodcombat elite\\floodcombat elite rocket launcher",
+   "flood"
+  ],
+  "1139": [
+   "characters\\floodcombat elite\\floodcombat elite flame thrower",
+   "flood"
+  ],
+  "1216": [
+   "characters\\floodcarrier\\floodcarrier",
+   "flood"
+  ],
+  "1244": [
+   "characters\\flood_infection\\flood_infection",
+   "flood"
+  ],
+  "1264": [
+   "characters\\sentinel\\sentinel",
+   "sentinel"
+  ],
+  "1316": [
+   "characters\\sentinel\\sentinel major",
+   "sentinel"
+  ],
+  "1318": [
+   "characters\\floodcombat_human\\floodcombat_human unarmed",
+   "flood"
+  ],
+  "1334": [
+   "characters\\floodcombat_human\\floodcombat_human assault rifle",
+   "flood"
+  ],
+  "1335": [
+   "characters\\monitor\\monitor",
+   "sentinel"
+  ],
+  "1337": [
+   "characters\\floodcombat_human\\floodcombat_human flame thrower",
+   "flood"
+  ],
+  "1338": [
+   "characters\\floodcombat_human\\floodcombat_human needler",
+   "flood"
+  ],
+  "1339": [
+   "characters\\floodcombat_human\\floodcombat_human pistol",
+   "flood"
+  ],
+  "1340": [
+   "characters\\floodcombat_human\\floodcombat_human plasma pistol",
+   "flood"
+  ],
+  "1341": [
+   "characters\\floodcombat_human\\floodcombat_human plasma rifle",
+   "flood"
+  ],
+  "1342": [
+   "characters\\floodcombat_human\\floodcombat_human rocket launcher",
+   "flood"
+  ],
+  "1343": [
+   "characters\\floodcombat_human\\floodcombat_human shotgun",
+   "flood"
+  ],
+  "1486": [
+   "characters\\sentinel\\sentinel_defensive",
+   "sentinel"
+  ],
+  "499": [
+   "characters\\floodcombat elite\\floodcombat elite assault rifle",
+   "flood"
+  ],
+  "695": [
+   "characters\\floodcombat elite\\floodcombat elite plasma rifle",
+   "flood"
+  ],
+  "794": [
+   "characters\\floodcombat elite\\floodcombat elite shotgun",
+   "flood"
+  ],
+  "882": [
+   "characters\\floodcombat elite\\floodcombat elite unarmed",
+   "flood"
+  ],
+  "883": [
+   "characters\\floodcombat elite\\floodcombat elite needler",
+   "flood"
+  ],
+  "969": [
+   "characters\\floodcombat elite\\floodcombat elite pistol",
+   "flood"
+  ]
+ },
+ "c40": {
+  "1534": [
+   "vehicles\\c_dropship\\cd_gun\\cd gun turret gunner",
+   "covenant"
+  ],
+  "2332": [
+   "characters\\sentinel\\sentinel",
+   "sentinel"
+  ],
+  "2334": [
+   "characters\\sentinel\\sentinel major",
+   "sentinel"
+  ],
+  "2336": [
+   "characters\\elite\\elite commander\\elite commander plasma rifle",
+   "covenant"
+  ],
+  "2347": [
+   "characters\\elite\\elite minor\\elite minor needler",
+   "covenant"
+  ],
+  "2349": [
+   "characters\\elite\\elite major\\elite major plasma rifle",
+   "covenant"
+  ],
+  "2423": [
+   "characters\\elite\\elite minor\\elite minor plasma rifle",
+   "covenant"
+  ],
+  "2424": [
+   "characters\\grunt\\grunt major needler",
+   "covenant"
+  ],
+  "2426": [
+   "characters\\grunt\\grunt major plasma pistol",
+   "covenant"
+  ],
+  "2427": [
+   "characters\\grunt\\grunt minor needler",
+   "covenant"
+  ],
+  "2429": [
+   "characters\\grunt\\grunt minor plasma pistol",
+   "covenant"
+  ],
+  "2430": [
+   "characters\\grunt\\grunt specops fuel rod",
+   "covenant"
+  ],
+  "2443": [
+   "characters\\jackal\\jackal minor plasma pistol",
+   "covenant"
+  ],
+  "2534": [
+   "characters\\jackal\\jackal major plasma pistol",
+   "covenant"
+  ],
+  "2537": [
+   "characters\\hunter\\hunter",
+   "covenant"
+  ],
+  "2625": [
+   "characters\\hunter\\hunter major",
+   "covenant"
+  ],
+  "2626": [
+   "characters\\flood_infection\\flood_infection",
+   "flood"
+  ],
+  "2648": [
+   "characters\\floodcarrier\\floodcarrier",
+   "flood"
+  ],
+  "2673": [
+   "characters\\floodcombat elite\\floodcombat elite assault rifle",
+   "flood"
+  ],
+  "2695": [
+   "characters\\floodcombat elite\\floodcombat elite needler",
+   "flood"
+  ],
+  "2696": [
+   "characters\\floodcombat elite\\floodcombat elite pistol",
+   "flood"
+  ],
+  "2697": [
+   "characters\\floodcombat elite\\floodcombat elite plasma pistol",
+   "flood"
+  ],
+  "2698": [
+   "characters\\floodcombat elite\\floodcombat elite plasma rifle",
+   "flood"
+  ],
+  "2699": [
+   "characters\\floodcombat elite\\floodcombat elite rocket launcher",
+   "flood"
+  ],
+  "2700": [
+   "characters\\floodcombat elite\\floodcombat elite shotgun",
+   "flood"
+  ],
+  "2701": [
+   "characters\\floodcombat elite\\floodcombat elite sniper rifle",
+   "flood"
+  ],
+  "2702": [
+   "characters\\floodcombat elite\\floodcombat elite unarmed",
+   "flood"
+  ],
+  "2703": [
+   "characters\\floodcombat_human\\floodcombat_human assault rifle",
+   "flood"
+  ],
+  "2705": [
+   "characters\\floodcombat_human\\floodcombat_human needler",
+   "flood"
+  ],
+  "2706": [
+   "characters\\floodcombat_human\\floodcombat_human pistol",
+   "flood"
+  ],
+  "2707": [
+   "characters\\floodcombat_human\\floodcombat_human plasma pistol",
+   "flood"
+  ],
+  "2708": [
+   "characters\\floodcombat_human\\floodcombat_human plasma rifle",
+   "flood"
+  ],
+  "2709": [
+   "characters\\floodcombat_human\\floodcombat_human rocket launcher",
+   "flood"
+  ],
+  "2710": [
+   "characters\\floodcombat_human\\floodcombat_human shotgun",
+   "flood"
+  ],
+  "2711": [
+   "characters\\floodcombat_human\\floodcombat_human unarmed",
+   "flood"
+  ],
+  "2712": [
+   "characters\\sentinel\\sentinel_defensive",
+   "sentinel"
+  ],
+  "2713": [
+   "characters\\elite\\elite commander\\elite commander energy sword",
+   "covenant"
+  ],
+  "2733": [
+   "characters\\grunt\\grunt specops fuel rod airdef",
+   "covenant"
+  ],
+  "2734": [
+   "characters\\elite\\elite stealth\\stealth elite major energy sword",
+   "covenant"
+  ],
+  "2736": [
+   "characters\\elite\\elite stealth\\stealth elite major plasma rifle",
+   "covenant"
+  ],
+  "2738": [
+   "characters\\sentinel\\sentinel_shielded major",
+   "sentinel"
+  ],
+  "515": [
+   "characters\\monitor\\monitor",
+   "sentinel"
+  ]
+ },
+ "d20": {
+  "1075": [
+   "characters\\elite\\elite major\\elite major plasma rifle",
+   "covenant"
+  ],
+  "1077": [
+   "characters\\elite\\elite minor\\elite minor needler",
+   "covenant"
+  ],
+  "1156": [
+   "characters\\grunt\\grunt minor plasma pistol",
+   "covenant"
+  ],
+  "1382": [
+   "characters\\grunt\\grunt major plasma pistol",
+   "covenant"
+  ],
+  "1384": [
+   "characters\\grunt\\grunt minor needler",
+   "covenant"
+  ],
+  "1385": [
+   "characters\\grunt\\grunt major needler",
+   "covenant"
+  ],
+  "1386": [
+   "characters\\jackal\\jackal minor plasma pistol",
+   "covenant"
+  ],
+  "1478": [
+   "characters\\jackal\\jackal major plasma pistol",
+   "covenant"
+  ],
+  "1481": [
+   "characters\\hunter\\hunter",
+   "covenant"
+  ],
+  "1573": [
+   "characters\\hunter\\hunter major",
+   "covenant"
+  ],
+  "1574": [
+   "characters\\floodcombat elite\\floodcombat elite unarmed",
+   "flood"
+  ],
+  "1631": [
+   "characters\\floodcombat elite\\floodcombat elite pistol",
+   "flood"
+  ],
+  "1632": [
+   "characters\\floodcombat elite\\floodcombat elite flame thrower",
+   "flood"
+  ],
+  "1707": [
+   "characters\\floodcombat elite\\floodcombat elite needler",
+   "flood"
+  ],
+  "1708": [
+   "characters\\floodcombat elite\\floodcombat elite assault rifle",
+   "flood"
+  ],
+  "1709": [
+   "characters\\floodcombat elite\\floodcombat elite shotgun",
+   "flood"
+  ],
+  "1796": [
+   "characters\\floodcombat elite\\floodcombat elite plasma rifle",
+   "flood"
+  ],
+  "1797": [
+   "characters\\floodcombat elite\\floodcombat elite rocket launcher",
+   "flood"
+  ],
+  "1869": [
+   "characters\\floodcombat elite\\floodcombat elite plasma pistol",
+   "flood"
+  ],
+  "1870": [
+   "characters\\floodcarrier\\floodcarrier",
+   "flood"
+  ],
+  "1894": [
+   "characters\\flood_infection\\flood_infection",
+   "flood"
+  ],
+  "1913": [
+   "characters\\floodcombat_human\\floodcombat_human unarmed",
+   "flood"
+  ],
+  "1929": [
+   "characters\\floodcombat_human\\floodcombat_human assault rifle",
+   "flood"
+  ],
+  "1930": [
+   "characters\\elite\\elite major\\elite major needler",
+   "covenant"
+  ],
+  "1931": [
+   "characters\\elite\\elite specops\\elite specops plasma rifle",
+   "covenant"
+  ],
+  "1942": [
+   "characters\\elite\\elite specops\\elite specops needler",
+   "covenant"
+  ],
+  "1943": [
+   "characters\\grunt\\grunt specops needler",
+   "covenant"
+  ],
+  "1946": [
+   "characters\\grunt\\grunt specops fuel rod",
+   "covenant"
+  ],
+  "1953": [
+   "characters\\floodcombat_human\\floodcombat_human flame thrower",
+   "flood"
+  ],
+  "1954": [
+   "characters\\floodcombat_human\\floodcombat_human needler",
+   "flood"
+  ],
+  "1955": [
+   "characters\\floodcombat_human\\floodcombat_human pistol",
+   "flood"
+  ],
+  "1956": [
+   "characters\\floodcombat_human\\floodcombat_human plasma pistol",
+   "flood"
+  ],
+  "1957": [
+   "characters\\floodcombat_human\\floodcombat_human plasma rifle",
+   "flood"
+  ],
+  "1958": [
+   "characters\\floodcombat_human\\floodcombat_human rocket launcher",
+   "flood"
+  ],
+  "1959": [
+   "characters\\floodcombat_human\\floodcombat_human shotgun",
+   "flood"
+  ],
+  "813": [
+   "vehicles\\c_dropship\\cd_gun\\cd gun turret gunner",
+   "covenant"
+  ],
+  "935": [
+   "characters\\elite\\elite minor\\elite minor plasma rifle",
+   "covenant"
+  ]
+ },
+ "d40": {
+  "1341": [
+   "characters\\grunt\\grunt specops needler",
+   "covenant"
+  ],
+  "1446": [
+   "characters\\monitor\\monitor",
+   "sentinel"
+  ],
+  "1467": [
+   "characters\\captain\\captain",
+   "human"
+  ],
+  "1515": [
+   "characters\\floodcombat elite\\floodcombat elite unarmed",
+   "flood"
+  ],
+  "1834": [
+   "vehicles\\c_dropship\\cd_gun\\cd gun turret gunner",
+   "covenant"
+  ],
+  "1842": [
+   "characters\\elite\\elite specops\\elite specops plasma rifle",
+   "covenant"
+  ],
+  "2367": [
+   "characters\\floodcombat elite\\floodcombat elite assault rifle",
+   "flood"
+  ],
+  "2368": [
+   "characters\\floodcombat elite\\floodcombat elite needler",
+   "flood"
+  ],
+  "2369": [
+   "characters\\floodcombat elite\\floodcombat elite pistol",
+   "flood"
+  ],
+  "2370": [
+   "characters\\floodcombat elite\\floodcombat elite plasma pistol",
+   "flood"
+  ],
+  "2371": [
+   "characters\\floodcombat elite\\floodcombat elite plasma rifle",
+   "flood"
+  ],
+  "2372": [
+   "characters\\floodcombat elite\\floodcombat elite rocket launcher",
+   "flood"
+  ],
+  "2373": [
+   "characters\\floodcombat elite\\floodcombat elite shotgun",
+   "flood"
+  ],
+  "2374": [
+   "characters\\floodcarrier\\floodcarrier",
+   "flood"
+  ],
+  "2376": [
+   "characters\\floodcombat_human\\floodcombat_human unarmed",
+   "flood"
+  ],
+  "2378": [
+   "characters\\floodcombat_human\\floodcombat_human assault rifle",
+   "flood"
+  ],
+  "2379": [
+   "characters\\floodcombat_human\\floodcombat_human needler",
+   "flood"
+  ],
+  "2380": [
+   "characters\\floodcombat_human\\floodcombat_human pistol",
+   "flood"
+  ],
+  "2381": [
+   "characters\\floodcombat_human\\floodcombat_human plasma pistol",
+   "flood"
+  ],
+  "2382": [
+   "characters\\floodcombat_human\\floodcombat_human plasma rifle",
+   "flood"
+  ],
+  "2383": [
+   "characters\\floodcombat_human\\floodcombat_human shotgun",
+   "flood"
+  ],
+  "2384": [
+   "characters\\hunter\\hunter",
+   "covenant"
+  ],
+  "2476": [
+   "characters\\hunter\\hunter major",
+   "covenant"
+  ],
+  "2477": [
+   "characters\\grunt\\grunt specops fuel rod",
+   "covenant"
+  ],
+  "2484": [
+   "characters\\elite\\elite specops\\elite specops needler",
+   "covenant"
+  ],
+  "2485": [
+   "characters\\monitor\\monitor_no_light",
+   "sentinel"
+  ],
+  "2488": [
+   "characters\\sentinel\\sentinel_defensive",
+   "sentinel"
+  ],
+  "2490": [
+   "characters\\sentinel\\sentinel major",
+   "sentinel"
+  ],
+  "2491": [
+   "characters\\floodcombat elite\\floodcombat elite stealth unarmed",
+   "flood"
+  ],
+  "2493": [
+   "characters\\sentinel\\sentinel_shielded",
+   "sentinel"
+  ],
+  "2494": [
+   "characters\\sentinel\\sentinel_shielded major",
+   "sentinel"
+  ],
+  "761": [
+   "characters\\flood_infection\\flood_infection",
+   "flood"
+  ]
+ }
+}

@@ -46,7 +46,24 @@ class Reachability(unittest.TestCase):
         self.assertEqual(out['a10/sp/grunt'], 'seen')
         self.assertEqual(out['a30/ms/10'], 'untested')
         self.assertNotIn('a10/counts', out)
-        self.assertEqual(kills, {'a10': {'raw': 4, 'unique': 4}})   # the erase counts; the non-catalog death does not
+        self.assertEqual(kills, {'a10': {'raw': 4, 'unique': 4, 'counted': 0}})   # the erase counts; the non-catalog death does not
+
+    def test_counted_kills_by_actor_variant(self):
+        # ADR-003 amendment 2: counted by hostile variant, regardless of squad (migration destination, -1/-1)
+        hv = {'a10': {7}}
+        events = [ev('mission_load', gen=1),
+                  death(0, 0, '0x1'),                         # hostile variant in a catalog squad
+                  death(77, 3, '0x2'),                        # hostile variant in an empty destination squad
+                  death(-1, -1, '0x3'),                       # enc/sq = -1
+                  ev('erase', enc=-1, sq=-1, variant=7, ah='0x4', gen=1),
+                  death(0, 0, '0x5', variant=9),              # friendly variant inside a catalog squad
+                  death(0, 0, '0x6', ekf='0x20'),             # scripted unit_kill
+                  death(0, 0, '0x1')]                         # same actor again
+        _, kills = r.fold(events, CAT, VARIANTS, hv)
+        self.assertEqual(kills['a10']['counted'], 4)
+        self.assertEqual(kills['a10']['unique'], 2)           # the old squad-gated count only sees catalog squads
+        _, kills = r.fold(events, CAT, VARIANTS)
+        self.assertEqual(kills['a10']['counted'], 0)          # no variant sets given: nothing is hostile
 
     def test_encounter_seen_needs_el_zero(self):
         events = [ev('mission_load', gen=1), death(0, 0, '0x1', el=1, et=3), death(0, 1, '0x2', el=0, et=3)]
@@ -67,7 +84,7 @@ class Reachability(unittest.TestCase):
     def test_dedupe_by_ah_within_gen(self):
         events = [ev('mission_load', gen=1)] + [death(0, 0, '0x1') for _ in range(5)] + [death(0, 0, '0x2')]
         out, kills = r.fold(events, CAT, VARIANTS)
-        self.assertEqual(kills['a10'], {'raw': 6, 'unique': 2})
+        self.assertEqual(kills['a10'], {'raw': 6, 'unique': 2, 'counted': 0})
         self.assertEqual(out['a10/ms/2'], 'seen')
         # same handle in a new gen (new mission load) is a different actor
         events += [ev('mission_load', gen=2), death(0, 0, '0x1', gen=2)]

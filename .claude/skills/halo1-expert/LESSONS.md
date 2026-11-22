@@ -40,3 +40,12 @@
   via the append-only mechanism (no ID changed).
 - Rule: a check may only depend on events the hook demonstrably sees. When the hook's coverage changes, re-derive the
   catalog.
+## 2026-11-22 — Count kills by actor variant, not by the squad it dies in (PLAN 5.6)
+- Symptom: run 2 telemetry: only 87 of 166 real a30 hostile kills (and 209 of ~305 in a50) were counted.
+- Root cause: CE scripts migrate actors (`ai_migrate`) into empty "destination" squads (0 starting locations/counts) and
+  some actors report enc/sq = -1. The (enc, sq) in a death/erase is the squad AT DEATH TIME, not where it spawned, so
+  a catalog-squad gate drops them. Kill-count totals (`<m>/counts`) come from source squads and were fine.
+- Fix: count by actor variant (tag index) being hostile + countable per map data; encounters set a non-default team in
+  only one place (d20 enc 49, hostile -> hostile), so the actor's default team suffices (asserted in a test).
+- Rule: never attribute a kill to a squad/encounter from death-time fields; squad/encounter checks need origin tracking
+  (handle -> spawn squad) first. Replay real telemetry through any new counting rule before shipping it.

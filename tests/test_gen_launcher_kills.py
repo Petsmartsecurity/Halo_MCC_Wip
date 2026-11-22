@@ -6,6 +6,7 @@ import gen_launcher_kills as g
 
 CATALOG = ROOT / 'data' / 'h1' / 'kill_catalog.json'
 VARIANTS = ROOT / 'data' / 'h1' / 'variants.json'
+TEAMS = ROOT / 'data' / 'h1' / 'variant_teams.json'
 SCRIPT = ROOT / 'tools' / 'h1' / 'gen_launcher_kills.py'
 
 
@@ -13,7 +14,8 @@ class TestGen(unittest.TestCase):
     def setUp(self):
         self.catalog = json.loads(CATALOG.read_text(encoding='utf-8'))
         self.variants = json.loads(VARIANTS.read_text(encoding='utf-8'))
-        self.data = g.build(self.catalog, self.variants)
+        self.teams = json.loads(TEAMS.read_text(encoding='utf-8'))
+        self.data = g.build(self.catalog, self.variants, self.teams)
 
     def test_all_missions_and_counts(self):
         self.assertEqual(list(self.data), g.CAMPAIGN)
@@ -29,6 +31,8 @@ class TestGen(unittest.TestCase):
         self.assertEqual(t['no'], 1)
         self.assertEqual(dict(t['species'])['grunt'], self.catalog['a10/sp/grunt']['id'])
         self.assertIn((2655, 'grunt'), t['variants'])
+        self.assertIn(2655, t['hostile_variants'])      # grunt
+        self.assertNotIn(2413, t['hostile_variants'])   # crewman (human)
 
     def test_retired_skipped(self):
         retired = [e for e in self.catalog.values() if e['kind'] == 'squad' and e.get('retired')]
@@ -44,14 +48,14 @@ class TestGen(unittest.TestCase):
             for k in t:
                 if k != 'no':
                     self.assertEqual(t[k], sorted(t[k]))
-        self.assertEqual(g.render(self.data), g.render(g.build(self.catalog, self.variants)))
+        self.assertEqual(g.render(self.data), g.render(g.build(self.catalog, self.variants, self.teams)))
         self.assertTrue(g.render(self.data).startswith(b'// GENERATED'))
 
     def test_check_mode_detects_drift(self):
         with tempfile.TemporaryDirectory() as d:
             out = pathlib.Path(d) / 'kill_map.h'
             run = lambda *a: subprocess.run([sys.executable, '-I', str(SCRIPT), str(CATALOG), str(VARIANTS),
-                                             str(out), *a], capture_output=True).returncode
+                                             str(TEAMS), str(out), *a], capture_output=True).returncode
             self.assertEqual(run('--check'), 1)  # missing file
             self.assertEqual(run(), 0)
             self.assertEqual(run('--check'), 0)

@@ -59,6 +59,12 @@ diff read; T2 = T1 + Opus QA of the diff. Executors write `docs/stage-reports/<i
   launcher regenerated and the ID-agreement test extended to every slider value. Tier T2.
 - 5.5 (QUESTIONS #6) Record difficulty in telemetry (`mission_load` field) so Legendary runs fold separately.
 
+- [x] 5.6 Count kills by actor, not by current squad (ADR-003 amendment 2): a death/erase counts iff its actor variant is a
+  hostile countable variant of the mission (map-derived `data/h1/variant_teams.json` -> `Data/kill_map.h`), deduped by
+  actor handle. Fixes dropped kills of migrated actors (a30 87 -> 166, a50 209 -> 305). Replay-tested on the real logs
+  (`tests/test_kill_by_actor.py`); `reachability.json` gains `_counted_kills`. Report: `docs/stage-reports/phase5.6-kill-by-actor.md`.
+  Open: squad/encounter checks need spawn-squad origin tracking (death-time squad is the destination).
+
 ## Phase 6 — QA
 - 6.1 apworld: WorldTestBase across every option combo + seeded generation smoke tests (scripted, many seeds).
 - 6.2 Local end-to-end: local MultiServer, throwaway slot, scripted pipe client that replays telemetry logs into

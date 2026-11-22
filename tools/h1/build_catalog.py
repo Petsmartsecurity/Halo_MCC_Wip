@@ -20,6 +20,12 @@ def species(actor_path):
     parts = actor_path.split('\\')
     return parts[1] if len(parts) > 2 else parts[-1]
 
+def hostile_variants(teams):
+    """ADR-003 amendment 2: the actor-variant tag indices whose deaths/erases count as kills in one mission.
+    teams = variant_teams.json[mission] = {tag_index: [actv tag name, default team]}. Hostile team and a countable
+    species; the squad/encounter the actor sits in at death time does not matter (migration). Returns sorted ints."""
+    return sorted(int(i) for i, (name, team) in teams.items() if team in HOSTILE and species(name) not in UNCOUNTABLE)
+
 def mission_base(mission):
     return KILL_BASE + GAME_CE * 10_000_000 + (CAMPAIGN.index(mission) + 1) * 10_000  # ADR-001 s3
 

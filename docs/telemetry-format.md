@@ -51,3 +51,12 @@ Non-zero means events were lost (the DLL and launcher formats may have drifted; 
 - Swarm (flood-swarm) deaths are not logged.
 - Events sent while the pipe is down never reach the launcher; `tools/h1/reachability.py` marks a mission `untested`
   if a `pipe` `disconnected` falls between its `mission_load` and `mission_end`.
+
+## Squad fields reflect the squad at death time
+
+`enc`, `sq`, `pl` (and the `squad` lines, `el`/`et`) describe the squad the actor is in WHEN IT DIES. CE scripts
+migrate actors (`ai_migrate`) into other squads, often empty destination squads with 0 starting locations, and some
+actors report enc/sq = -1. So per-squad and per-encounter `seen`/`partial` in `reachability.json` can be attributed to
+the destination squad, and squad/encounter checks need origin tracking (spawn squad per actor handle) later. Kill
+COUNTS do not depend on squads: they are by actor `variant` (ADR-003 amendment 2); `reachability.json` has
+`_counted_kills` per mission by that rule.

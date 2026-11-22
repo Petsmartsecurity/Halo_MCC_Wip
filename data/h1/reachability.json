@@ -1,4 +1,11 @@
 {
+ "_counted_kills": {
+  "a10": 133,
+  "a30": 166,
+  "a50": 305,
+  "b30": 144,
+  "b40": 279
+ },
  "a10/enc/1/cryo_bane": "seen",
  "a10/enc/13/cafeteria_anti": "seen",
  "a10/enc/15/airlock_1_anti": "seen",

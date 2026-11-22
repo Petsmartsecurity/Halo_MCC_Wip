@@ -47,3 +47,9 @@
 - `HaloAP_DLL/pipe_client.cpp` `bool completed[9]` was written/read at index 9: stack overwrite inside MCC whenever The
   Maw's completion is checked. Now [10] (header matched). Upstream PR candidate.
 - `PipeServer::Send` was called from 3 threads without a lock (interleaved frames drop the pipe). Added `m_sendMutex`.
+## 2026-11-22 — KillTracker counts by variant (ADR-003 amendment 2)
+- `MissionKillTable` has a 5th field `hostileVariants` (generated); `OnEvent` counts only death/erase whose
+  `var & 0xFFFF` is in it; the `squads` list is kept but unused for counting. Unknown variant = not counted.
+- Why: migrated actors die in empty destination squads or enc/sq = -1; squad gating dropped ~half of a30/a50 kills.
+- Native tests cover: migration-destination squad, enc/sq = -1, friendly variant inside a hostile squad, flood_infection,
+  erase, scripted unit_kill. Rebuild the playtest package after any table change (`tools/package-playtest.ps1`).

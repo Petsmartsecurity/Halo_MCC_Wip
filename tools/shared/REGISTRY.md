@@ -20,6 +20,7 @@
 | `tools/h2/enum_actors.py` | Halo 2 MCC only | squad groups/squads/starting locations/zones per campaign map, team resolved via char->unit, hostile/friendly/other/unknown class -> `data/halo2/actors.json`. Game-agnostic part: only the JSON shape idea (per-mission squads with normal/legendary counts) shared with `data/h1/actors.json`; keys differ (`insane` = legendary) | golden test `tests/test_h2_enum.py` |
 | `tools/h1/tagdef.py` | Halo CE only | field offsets from Invader JSON defs, self-checked against declared sizes | `tests/test_h1_enum.py` |
 | `tools/h1/enum_actors.py` | Halo CE only | encounters/squads/spawns/teams per mission -> `data/h1/actors.json` | golden test |
+| `tools/h1/variant_index.py` | Halo CE only | actv tag index -> species (`variants.json`) and -> (name, default team) (`variant_teams.json`, via `enum_actors.variant_teams`); feeds the launcher hostile-variant sets | `tests/test_kill_by_actor.py`, `tests/test_kill_ids_agree.py` |
 | `tools/h1/build_catalog.py` | Halo CE (pattern reusable) | append-only kill-check catalog per ADR-001 -> `data/h1/kill_catalog.json` | `tests/test_build_catalog.py` |
 
 Promotion rule: when a second game needs a CE-only tool's logic, lift the game-agnostic part into
