@@ -38,8 +38,10 @@ class ReplayCounts(unittest.TestCase):
         hv = {m: set(bc.hostile_variants(t)) for m, t in teams.items()}
         for e in r.load_events(ROOT / 'data/h1/telemetry'):
             if e.get('ev') in ('death', 'erase') and e['variant'] not in hv[e['mission']]:
+                # an unknown variant would be dropped silently (e.g. a map patch renumbered tags): fail on it
                 t = teams[e['mission']].get(str(e['variant']))
-                self.assertTrue(t is None or t[1] not in bc.HOSTILE or bc.species(t[0]) in bc.UNCOUNTABLE, e)
+                self.assertIsNotNone(t, ('variant missing from map data', e))
+                self.assertTrue(t[1] not in bc.HOSTILE or bc.species(t[0]) in bc.UNCOUNTABLE, e)
 
 
 class EncounterTeamOverride(unittest.TestCase):

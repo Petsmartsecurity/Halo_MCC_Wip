@@ -40,7 +40,8 @@ and none in b40, so the effect on milestones is small.
 ## Amendment 2 (2026-11-22, PLAN 5.6): count kills by actor, not by current squad
 Run 2 telemetry showed the squad-gated rule dropped real kills: CE scripts migrate actors (`ai_migrate`) into empty
 "destination" squads (0 starting locations, e.g. a30 `river_wave/wave_2_retreat`, a50 `hangar_cov_first_floor/marines_in_d`),
-and some actors have enc/sq = -1 (a50 `hunters`). The (enc, sq) in a death event is the squad AT DEATH TIME.
+and an actor can have enc/sq = -1 (in run 2 only 7 friendly marine erases did; an earlier note naming a50 `hunters` was a
+Python negative-index slip, corrected after 5.6 QA). The (enc, sq) in a death event is the squad AT DEATH TIME.
 **Rule:** a counted kill is a `death` (not a scripted unit_kill, `ekf & 0x20`) or an `erase` of an actor whose
 **actor variant** (event `variant` = tag index, `var & 0xFFFF`) is in the mission's hostile countable variant set,
 de-duplicated by actor handle per mission run. Squad/encounter membership no longer matters.

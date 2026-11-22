@@ -12,6 +12,9 @@ def fingerprint(inst):
         p = inst / rel
         if p.exists():
             out[k] = {'size': p.stat().st_size, 'sha256': hashlib.sha256(p.read_bytes()).hexdigest()}
+    # Halo CE campaign maps: kill counting keys on their actor-variant tag indices (PLAN 5.6, QA Major)
+    for p in sorted((inst / 'halo1' / 'maps').glob('[a-d][1-5]0.map')):
+        out['h1map:' + p.stem] = {'size': p.stat().st_size, 'sha256': hashlib.sha256(p.read_bytes()).hexdigest()}
     # Halo 2 campaign maps (00a..08b; MP maps / shared*.map excluded) - tools/h2/maplib.py depends on their layout
     for p in sorted((inst / 'halo2' / 'h2_maps_win64_dx11').glob('[0-9][0-9][ab]_*.map')):
         out['h2map:' + p.stem] = {'size': p.stat().st_size, 'sha256': hashlib.sha256(p.read_bytes()).hexdigest()}

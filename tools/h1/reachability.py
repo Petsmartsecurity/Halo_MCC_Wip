@@ -98,13 +98,14 @@ def fold(events, catalog, variant_species=None, hostile_variants=None):
                 ah = ('anon', anon)
             if counted and e.get('variant') in hv.get(m, ()):
                 cuniq[m].add((gk, ah))
+                # species checks follow the launcher: any counted kill of that variant, whatever its squad (5.6 QA)
+                sp = variant_species.get(m, {}).get(str(e.get('variant')))
+                if sp:
+                    species_killed[m].add(sp)
             if counted and key in cat_squads:
                 deaths[key] += 1
                 raw[m] += 1
                 uniq[m].add((gk, ah))
-                sp = variant_species.get(m, {}).get(str(e.get('variant')))
-                if sp:
-                    species_killed[m].add(sp)
                 if e.get('el') == 0 and (e.get('et') or 0) > 0:
                     enc_clear.add((m, e.get('enc')))
         elif ev == 'squad':

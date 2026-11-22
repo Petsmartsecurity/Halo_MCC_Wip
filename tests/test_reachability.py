@@ -15,6 +15,7 @@ CAT = {
     'a30/ms/10': {'kind': 'milestone', 'mission': 'a30', 'threshold': 10, 'id': 9},
 }
 VARIANTS = {'a10': {'7': 'grunt'}}
+HV = {'a10': {7, 9}}  # hostile countable variants (PLAN 5.6); 3 = a friendly variant
 
 def ev(kind, **kw):
     return dict(ev=kind, mission='a10', **kw)
@@ -32,8 +33,8 @@ class Reachability(unittest.TestCase):
                   death(0, 0, '0x2', el=1, et=3), ev('squad', enc=0, sq=0, living=0, spawned=2),
                   death(1, 0, '0x3', el=2, et=3, variant=9), ev('squad', enc=1, sq=0, living=2, spawned=3),
                   ev('erase', enc=0, sq=1, variant=9, ah='0x4', gen=1), ev('squad', enc=0, sq=1, living=0, spawned=1),
-                  death(5, 5, '0x5', el=0, et=1)]    # ally/non-catalog squad: ignored everywhere
-        out, kills = r.fold(events, CAT, VARIANTS)
+                  death(5, 5, '0x5', el=0, et=1, variant=3)]    # ally variant in a non-catalog squad: ignored everywhere
+        out, kills = r.fold(events, CAT, VARIANTS, HV)
         self.assertEqual(out['a10/sq/0.0/e0.g'], 'seen')
         # squad 0.1 was emptied by an erase: erases count as kills (QUESTIONS #9), so its wipe check fires
         self.assertEqual(out['a10/sq/0.1/e0.el'], 'seen')
@@ -44,10 +45,17 @@ class Reachability(unittest.TestCase):
         self.assertEqual(out['a10/ms/2'], 'seen')
         self.assertEqual(out['a10/ms/10'], 'not_seen')
         self.assertEqual(out['a10/sp/grunt'], 'seen')
+
         self.assertEqual(out['a30/ms/10'], 'untested')
         self.assertNotIn('a10/counts', out)
-        self.assertEqual(kills, {'a10': {'raw': 4, 'unique': 4, 'counted': 0}})   # the erase counts; the non-catalog death does not
+        self.assertEqual(kills, {'a10': {'raw': 4, 'unique': 4, 'counted': 4}})   # the erase counts; the friendly-variant death does not
 
+
+    def test_species_seen_from_migrated_squad(self):
+        # 5.6 QA: species follow the launcher (any counted kill of the variant), not the death-time squad
+        events = [ev('mission_load', gen=1), death(7, 40, '0x9')]   # grunt in an empty destination squad
+        out, _ = r.fold(events, CAT, VARIANTS, HV)
+        self.assertEqual(out['a10/sp/grunt'], 'seen')
     def test_counted_kills_by_actor_variant(self):
         # ADR-003 amendment 2: counted by hostile variant, regardless of squad (migration destination, -1/-1)
         hv = {'a10': {7}}
