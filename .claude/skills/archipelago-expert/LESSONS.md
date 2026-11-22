@@ -30,3 +30,16 @@
   Harmless before the first release. After a release, keep retired names in location_name_to_id (and never create
   them), so old seeds' data packages stay valid.
 - Rule: once published, data package entries are append-only too.
+
+## 2026-11-22 - AP scratch copies let pyximport write outside the project
+- Symptom: a QA replay in a scratch Archipelago tree made pyximport try to rebuild `_speedups` in the user's home `.pyxbld`
+  (link failed, the .pyd was not replaced, but temp files were left outside the project).
+- Root cause: `_speedups.pyx` in the scratch tree was newer than the cached build.
+- Fix: the reviewer removed the .pyx from its scratch copies.
+- Rule: run AP code in `.toolchain/ap-run`; a scratch AP copy must delete `_speedups.pyx` and `intset.h` before any import.
+
+## 2026-11-22 - Released IDs need a literal freeze, not a regenerate-and-compare
+- Symptom: chapter numbers came from a running counter; every gate would still pass after a renumber (QA 8.H2.6 M3).
+- Root cause: generator, generated file and golden were all regenerated together.
+- Fix: `K_ORDER` in tools/h2/build_missions.py + a literal id -> name table in tests/test_h2_missions.py.
+- Rule: anything released gets a hand-frozen table that only grows.

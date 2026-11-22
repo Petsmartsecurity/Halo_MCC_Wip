@@ -1,0 +1,799 @@
+{
+ "missions": [
+  {
+   "chapters": [
+    {
+     "exclude": "caption: cutscene location/date text (font Title Font, not the Subtitle Font chapter titles use)",
+     "font": "Title Font",
+     "k": null,
+     "shown_by": [
+      "x01_supratitle_01"
+     ],
+     "stringid_name": "cinematic_title0",
+     "text": "COVENANT HOLY CITY, HIGH CHARITY|nNINTH AGE OF RECLAMATION",
+     "text_source": "unic",
+     "title_index": 0,
+     "used": true
+    },
+    {
+     "exclude": "caption: cutscene location/date text (font Title Font, not the Subtitle Font chapter titles use)",
+     "font": "Title Font",
+     "k": null,
+     "shown_by": [
+      "c01_intro_supratitle_01"
+     ],
+     "stringid_name": "cinematic_title1",
+     "text": "EARTH DEFENSE PLATFORM, CAIRO|n10.20.2552 (MILITARY CALENDAR)",
+     "text_source": "unic",
+     "title_index": 1,
+     "used": true
+    }
+   ],
+   "code": "00a_introduction",
+   "cutscene": true,
+   "legacy_map_id": 1,
+   "map_id": "_map_id_halo2_the_heretic",
+   "n": 1,
+   "name": "The Heretic"
+  },
+  {
+   "chapters": [
+    {
+     "exclude": null,
+     "font": "Subtitle Font",
+     "k": 1,
+     "shown_by": [
+      "training_fade"
+     ],
+     "stringid_name": "title_1",
+     "text": "One Size Fits All",
+     "text_source": "unic",
+     "title_index": 0,
+     "used": true
+    }
+   ],
+   "code": "01a_tutorial",
+   "cutscene": false,
+   "legacy_map_id": 101,
+   "map_id": "_map_id_halo2_the_armory",
+   "n": 2,
+   "name": "The Armory"
+  },
+  {
+   "chapters": [
+    {
+     "exclude": null,
+     "font": "Subtitle Font",
+     "k": 1,
+     "shown_by": [
+      "title_1st"
+     ],
+     "stringid_name": "title_1st",
+     "text": "Home Field Advantage",
+     "text_source": "unic",
+     "title_index": 0,
+     "used": true
+    },
+    {
+     "exclude": null,
+     "font": "Subtitle Font",
+     "k": 2,
+     "shown_by": [
+      "title_bay2"
+     ],
+     "stringid_name": "title_bay2",
+     "text": "Priority Shift",
+     "text_source": "unic",
+     "title_index": 1,
+     "used": true
+    },
+    {
+     "exclude": null,
+     "font": "Subtitle Font",
+     "k": 3,
+     "shown_by": [
+      "title_dck"
+     ],
+     "stringid_name": "title_dck",
+     "text": "Authorized Personnel Only",
+     "text_source": "unic",
+     "title_index": 2,
+     "used": true
+    },
+    {
+     "exclude": null,
+     "font": "Subtitle Font",
+     "k": 4,
+     "shown_by": [
+      "title_gun"
+     ],
+     "stringid_name": "title_gun",
+     "text": "Return to Sender",
+     "text_source": "unic",
+     "title_index": 3,
+     "used": true
+    },
+    {
+     "exclude": "blank: no English text",
+     "font": "Subtitle Font",
+     "k": null,
+     "shown_by": [],
+     "stringid_name": "title_gun_alt",
+     "text": "Title Gun Alt",
+     "text_source": "stringid",
+     "title_index": 4,
+     "used": false
+    }
+   ],
+   "code": "01b_spacestation",
+   "cutscene": false,
+   "legacy_map_id": 105,
+   "map_id": "_map_id_halo2_cairo_station",
+   "n": 3,
+   "name": "Cairo Station"
+  },
+  {
+   "chapters": [
+    {
+     "exclude": null,
+     "font": "Subtitle Font",
+     "k": 1,
+     "shown_by": [
+      "chapter_title0"
+     ],
+     "stringid_name": "title0",
+     "text": "They'll Regret That Too",
+     "text_source": "unic",
+     "title_index": 0,
+     "used": true
+    },
+    {
+     "exclude": null,
+     "font": "Subtitle Font",
+     "k": 2,
+     "shown_by": [
+      "chapter_title1"
+     ],
+     "stringid_name": "title1",
+     "text": "A Day At The Beach",
+     "text_source": "unic",
+     "title_index": 1,
+     "used": true
+    },
+    {
+     "exclude": null,
+     "font": "Subtitle Font",
+     "k": 3,
+     "shown_by": [
+      "chapter_title2"
+     ],
+     "stringid_name": "title2",
+     "text": "Speed Zone Ahead",
+     "text_source": "unic",
+     "title_index": 2,
+     "used": true
+    }
+   ],
+   "code": "03a_oldmombasa",
+   "cutscene": false,
+   "legacy_map_id": 301,
+   "map_id": "_map_id_halo2_outskirts",
+   "n": 4,
+   "name": "Outskirts"
+  },
+  {
+   "chapters": [
+    {
+     "exclude": null,
+     "font": "Subtitle Font",
+     "k": 1,
+     "shown_by": [
+      "chapter_title0"
+     ],
+     "stringid_name": "title0_normal",
+     "text": "Ladies Like Armor-Plating",
+     "text_source": "unic",
+     "title_index": 0,
+     "used": true,
+     "variants": [
+      1,
+      2
+     ]
+    },
+    {
+     "exclude": "variant: shown by the same script as title 0 (difficulty variant)",
+     "font": "Subtitle Font",
+     "k": null,
+     "shown_by": [
+      "chapter_title0"
+     ],
+     "stringid_name": "title0_heroic",
+     "text": "Ladies Like Grinding Treads",
+     "text_source": "unic",
+     "title_index": 1,
+     "used": true
+    },
+    {
+     "exclude": "variant: shown by the same script as title 0 (difficulty variant)",
+     "font": "Subtitle Font",
+     "k": null,
+     "shown_by": [
+      "chapter_title0"
+     ],
+     "stringid_name": "title0_legendary",
+     "text": "Ladies Like Superior Firepower",
+     "text_source": "unic",
+     "title_index": 2,
+     "used": true
+    },
+    {
+     "exclude": null,
+     "font": "Subtitle Font",
+     "k": 2,
+     "shown_by": [
+      "chapter_title1"
+     ],
+     "stringid_name": "title1",
+     "text": "This Town Ain't Big Enough for Both of Us",
+     "text_source": "unic",
+     "title_index": 3,
+     "used": true
+    },
+    {
+     "exclude": null,
+     "font": "Subtitle Font",
+     "k": 3,
+     "shown_by": [
+      "chapter_title2"
+     ],
+     "stringid_name": "title2",
+     "text": "Field Expedient",
+     "text_source": "unic",
+     "title_index": 4,
+     "used": true
+    }
+   ],
+   "code": "03b_newmombasa",
+   "cutscene": false,
+   "legacy_map_id": 305,
+   "map_id": "_map_id_halo2_metropolis",
+   "n": 5,
+   "name": "Metropolis"
+  },
+  {
+   "chapters": [
+    {
+     "exclude": null,
+     "font": "Subtitle Font",
+     "k": 1,
+     "shown_by": [
+      "04a_title0"
+     ],
+     "stringid_name": "title_1",
+     "text": "A Whisper in the Storm",
+     "text_source": "unic",
+     "title_index": 0,
+     "used": true
+    },
+    {
+     "exclude": null,
+     "font": "Subtitle Font",
+     "k": 2,
+     "shown_by": [
+      "04a_title1"
+     ],
+     "stringid_name": "title_2",
+     "text": "To the Hunt",
+     "text_source": "unic",
+     "title_index": 1,
+     "used": true
+    }
+   ],
+   "code": "04a_gasgiant",
+   "cutscene": false,
+   "legacy_map_id": 401,
+   "map_id": "_map_id_halo2_the_arbiter",
+   "n": 6,
+   "name": "The Arbiter"
+  },
+  {
+   "chapters": [
+    {
+     "exclude": null,
+     "font": "Subtitle Font",
+     "k": 1,
+     "shown_by": [
+      "04b_title0"
+     ],
+     "stringid_name": "title_1",
+     "text": "Juggernaut",
+     "text_source": "unic",
+     "title_index": 0,
+     "used": true
+    },
+    {
+     "exclude": null,
+     "font": "Subtitle Font",
+     "k": 2,
+     "shown_by": [
+      "04b_title1"
+     ],
+     "stringid_name": "title_2",
+     "text": "Hey, Watch This!",
+     "text_source": "unic",
+     "title_index": 1,
+     "used": true
+    },
+    {
+     "exclude": null,
+     "font": "Subtitle Font",
+     "k": 3,
+     "shown_by": [
+      "04b_title2"
+     ],
+     "stringid_name": "title_3",
+     "text": "Dead or Alive...Actually, Just Dead",
+     "text_source": "unic",
+     "title_index": 2,
+     "used": true
+    }
+   ],
+   "code": "04b_floodlab",
+   "cutscene": false,
+   "legacy_map_id": 405,
+   "map_id": "_map_id_halo2_the_oracle",
+   "n": 7,
+   "name": "The Oracle"
+  },
+  {
+   "chapters": [
+    {
+     "exclude": null,
+     "font": "Subtitle Font",
+     "k": 1,
+     "shown_by": [
+      "05a_title0"
+     ],
+     "stringid_name": "title_1",
+     "text": "Helljumpers",
+     "text_source": "unic",
+     "title_index": 0,
+     "used": true
+    },
+    {
+     "exclude": null,
+     "font": "Subtitle Font",
+     "k": 2,
+     "shown_by": [
+      "05a_title1"
+     ],
+     "stringid_name": "title_2",
+     "text": "You Break It, You Buy It",
+     "text_source": "unic",
+     "title_index": 1,
+     "used": true
+    },
+    {
+     "exclude": null,
+     "font": "Subtitle Font",
+     "k": 3,
+     "shown_by": [
+      "05a_title2"
+     ],
+     "stringid_name": "title_3",
+     "text": "Off the Rock, Through the Bush, Nothing But Jackal",
+     "text_source": "unic",
+     "title_index": 2,
+     "used": true
+    }
+   ],
+   "code": "05a_deltaapproach",
+   "cutscene": false,
+   "legacy_map_id": 501,
+   "map_id": "_map_id_halo2_delta_halo",
+   "n": 8,
+   "name": "Delta Halo"
+  },
+  {
+   "chapters": [
+    {
+     "exclude": null,
+     "font": "Subtitle Font",
+     "k": 1,
+     "shown_by": [
+      "05b_title0"
+     ],
+     "stringid_name": "title_1",
+     "text": "Testament",
+     "text_source": "unic",
+     "title_index": 0,
+     "used": true
+    },
+    {
+     "exclude": null,
+     "font": "Subtitle Font",
+     "k": 2,
+     "shown_by": [
+      "05b_title1"
+     ],
+     "stringid_name": "title_2",
+     "text": "One-Way Ticket",
+     "text_source": "unic",
+     "title_index": 1,
+     "used": true
+    },
+    {
+     "exclude": "unused: its script 05b_title1_alt is never started (no wake or call from any reachable script)",
+     "font": "Subtitle Font",
+     "k": null,
+     "shown_by": [],
+     "stringid_name": "title_2alt",
+     "text": "Pressure",
+     "text_source": "unic",
+     "title_index": 2,
+     "used": false
+    },
+    {
+     "exclude": null,
+     "font": "Subtitle Font",
+     "k": 3,
+     "shown_by": [
+      "05b_title2"
+     ],
+     "stringid_name": "title_3",
+     "text": "Sorry, Were You in the Middle of Something?",
+     "text_source": "unic",
+     "title_index": 3,
+     "used": true
+    }
+   ],
+   "code": "05b_deltatowers",
+   "cutscene": false,
+   "legacy_map_id": 505,
+   "map_id": "_map_id_halo2_regret",
+   "n": 9,
+   "name": "Regret"
+  },
+  {
+   "chapters": [
+    {
+     "exclude": null,
+     "font": "Subtitle Font",
+     "k": 1,
+     "shown_by": [
+      "chapter_silence"
+     ],
+     "stringid_name": "title_1",
+     "text": "Uncomfortable Silence",
+     "text_source": "unic",
+     "title_index": 0,
+     "used": true
+    },
+    {
+     "exclude": null,
+     "font": "Subtitle Font",
+     "k": 2,
+     "shown_by": [
+      "chapter_remorse"
+     ],
+     "stringid_name": "title_2",
+     "text": "Buyer's Remorse",
+     "text_source": "unic",
+     "title_index": 1,
+     "used": true
+    },
+    {
+     "exclude": null,
+     "font": "Subtitle Font",
+     "k": 3,
+     "shown_by": [
+      "chapter_war"
+     ],
+     "stringid_name": "title_3",
+     "text": "100,000 Year's War",
+     "text_source": "unic",
+     "title_index": 2,
+     "used": true
+    },
+    {
+     "exclude": "caption: cutscene location/date text (font Title Font, not the Subtitle Font chapter titles use)",
+     "font": "Title Font",
+     "k": null,
+     "shown_by": [
+      "x06_supratitle_01"
+     ],
+     "stringid_name": "cinematic_title0",
+     "text": "COVENANT HOLY CITY, HIGH CHARITY|nSANCTUM OF THE HIERARCHS",
+     "text_source": "unic",
+     "title_index": 3,
+     "used": true
+    }
+   ],
+   "code": "06a_sentinelwalls",
+   "cutscene": false,
+   "legacy_map_id": 601,
+   "map_id": "_map_id_halo2_sacred_icon",
+   "n": 10,
+   "name": "Sacred Icon"
+  },
+  {
+   "chapters": [
+    {
+     "exclude": null,
+     "font": "Subtitle Font",
+     "k": 1,
+     "shown_by": [
+      "chapter_mirror"
+     ],
+     "stringid_name": "title_1",
+     "text": "Objects in Mirror are Larger Than They Appear",
+     "text_source": "unic",
+     "title_index": 0,
+     "used": true
+    },
+    {
+     "exclude": null,
+     "font": "Subtitle Font",
+     "k": 2,
+     "shown_by": [
+      "chapter_competition"
+     ],
+     "stringid_name": "title_2",
+     "text": "Healthy Competition",
+     "text_source": "unic",
+     "title_index": 1,
+     "used": true
+    },
+    {
+     "exclude": null,
+     "font": "Subtitle Font",
+     "k": 3,
+     "shown_by": [
+      "chapter_gallery"
+     ],
+     "stringid_name": "title_3",
+     "text": "Shooting Gallery",
+     "text_source": "unic",
+     "title_index": 2,
+     "used": true
+    },
+    {
+     "exclude": null,
+     "font": "Subtitle Font",
+     "k": 4,
+     "shown_by": [
+      "chapter_familiar"
+     ],
+     "stringid_name": "title_4",
+     "text": "That Old, Familiar Feeling",
+     "text_source": "unic",
+     "title_index": 3,
+     "used": true
+    }
+   ],
+   "code": "06b_floodzone",
+   "cutscene": false,
+   "legacy_map_id": 605,
+   "map_id": "_map_id_halo2_quarantine_zone",
+   "n": 11,
+   "name": "Quarantine Zone"
+  },
+  {
+   "chapters": [
+    {
+     "exclude": null,
+     "font": "Subtitle Font",
+     "k": 1,
+     "shown_by": [
+      "chapter_job"
+     ],
+     "stringid_name": "title_1",
+     "text": "Inside Job",
+     "text_source": "unic",
+     "title_index": 0,
+     "used": true
+    },
+    {
+     "exclude": "unused: its script chapter_thanks is never started (no wake or call from any reachable script)",
+     "font": "Subtitle Font",
+     "k": null,
+     "shown_by": [],
+     "stringid_name": "title_2",
+     "text": "You Can Thank Me Later",
+     "text_source": "unic",
+     "title_index": 1,
+     "used": false
+    },
+    {
+     "exclude": "unused: its script chapter_grudge is never started (no wake or call from any reachable script)",
+     "font": "Subtitle Font",
+     "k": null,
+     "shown_by": [],
+     "stringid_name": "title_3",
+     "text": "Grudge-Match",
+     "text_source": "unic",
+     "title_index": 2,
+     "used": false
+    },
+    {
+     "exclude": "unused: its script chapter_graves is never started (no wake or call from any reachable script)",
+     "font": "Subtitle Font",
+     "k": null,
+     "shown_by": [],
+     "stringid_name": "title_4",
+     "text": "Turning in Their Graves",
+     "text_source": "unic",
+     "title_index": 3,
+     "used": false
+    }
+   ],
+   "code": "07a_highcharity",
+   "cutscene": false,
+   "legacy_map_id": 701,
+   "map_id": "_map_id_halo2_gravemind",
+   "n": 12,
+   "name": "Gravemind"
+  },
+  {
+   "chapters": [
+    {
+     "exclude": null,
+     "font": "Subtitle Font",
+     "k": 1,
+     "shown_by": [
+      "chapter_title0"
+     ],
+     "stringid_name": "title0",
+     "text": "Oh, So That's How it Is",
+     "text_source": "unic",
+     "title_index": 0,
+     "used": true
+    },
+    {
+     "exclude": null,
+     "font": "Subtitle Font",
+     "k": 2,
+     "shown_by": [
+      "chapter_title1"
+     ],
+     "stringid_name": "title1",
+     "text": "Step Aside, Let the Man Go Through",
+     "text_source": "unic",
+     "title_index": 1,
+     "used": true
+    },
+    {
+     "exclude": null,
+     "font": "Subtitle Font",
+     "k": 3,
+     "shown_by": [
+      "chapter_title2"
+     ],
+     "stringid_name": "title2",
+     "text": "Fight Club",
+     "text_source": "unic",
+     "title_index": 2,
+     "used": true
+    }
+   ],
+   "code": "08a_deltacliffs",
+   "cutscene": false,
+   "legacy_map_id": 705,
+   "map_id": "_map_id_halo2_uprising",
+   "n": 13,
+   "name": "Uprising"
+  },
+  {
+   "chapters": [
+    {
+     "exclude": null,
+     "font": "Subtitle Font",
+     "k": 1,
+     "shown_by": [
+      "chapter_purposes"
+     ],
+     "stringid_name": "title_1",
+     "text": "Cross-Purposes",
+     "text_source": "unic",
+     "title_index": 0,
+     "used": true
+    },
+    {
+     "exclude": null,
+     "font": "Subtitle Font",
+     "k": 2,
+     "shown_by": [
+      "chapter_please"
+     ],
+     "stringid_name": "title_2",
+     "text": "Please, Make Yourself at Home",
+     "text_source": "unic",
+     "title_index": 1,
+     "used": true
+    },
+    {
+     "exclude": null,
+     "font": "Subtitle Font",
+     "k": 3,
+     "shown_by": [
+      "chapter_sanctified"
+     ],
+     "stringid_name": "title_3",
+     "text": "Sanctified",
+     "text_source": "unic",
+     "title_index": 2,
+     "used": true
+    },
+    {
+     "exclude": null,
+     "font": "Subtitle Font",
+     "k": 4,
+     "shown_by": [
+      "chapter_feeling"
+     ],
+     "stringid_name": "title_4",
+     "text": "Once More, With Feeling",
+     "text_source": "unic",
+     "title_index": 3,
+     "used": true
+    }
+   ],
+   "code": "07b_forerunnership",
+   "cutscene": false,
+   "legacy_map_id": 801,
+   "map_id": "_map_id_halo2_high_charity",
+   "n": 14,
+   "name": "High Charity"
+  },
+  {
+   "chapters": [
+    {
+     "exclude": null,
+     "font": "Subtitle Font",
+     "k": 1,
+     "shown_by": [
+      "chapter_title0"
+     ],
+     "stringid_name": "title0",
+     "text": "Your Ass, My Size-24 Hoof",
+     "text_source": "unic",
+     "title_index": 0,
+     "used": true
+    },
+    {
+     "exclude": null,
+     "font": "Subtitle Font",
+     "k": 2,
+     "shown_by": [
+      "chapter_title1"
+     ],
+     "stringid_name": "title1",
+     "text": "Backseat Driver",
+     "text_source": "unic",
+     "title_index": 1,
+     "used": true
+    },
+    {
+     "exclude": null,
+     "font": "Subtitle Font",
+     "k": 3,
+     "shown_by": [
+      "chapter_title2"
+     ],
+     "stringid_name": "title2",
+     "text": "Delusions and Grandeur",
+     "text_source": "unic",
+     "title_index": 2,
+     "used": true
+    }
+   ],
+   "code": "08b_deltacontrol",
+   "cutscene": false,
+   "legacy_map_id": 805,
+   "map_id": "_map_id_halo2_the_great_journey",
+   "n": 15,
+   "name": "The Great Journey"
+  }
+ ],
+ "rule": "Chapter = scenario cutscene title with the Subtitle Font, non-blank English text, shown by cinematic_set_title (or _delayed) from a script that is reachable (startup/continuous, or woken/called from a reachable script). Titles shown by one script (per-difficulty variants) share the chapter slot of the lowest title index; k (1..9) is frozen in K_ORDER and append-only. Everything else carries an exclude reason."
+}
