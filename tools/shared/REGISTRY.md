@@ -6,7 +6,7 @@
 | `tools/shared/check_mod_patterns.py` | all games | every hook signature (string or byte-array+mask) must match exactly once **in the module its file scans** | gate `hook-patterns` |
 | `tools/shared/check_hardcoded_offsets.py` | all games | hard-coded RVAs must be in `data/hardcoded_offsets.json` and re-verified for the installed build | gate `hardcoded-offsets` |
 | `tools/shared/check_catalog.py` | any game with a `build_catalog.py` | catalog is fresh and append-only vs git HEAD | gate `h1-catalog`, `tests/test_check_catalog.py` |
-| `tools/shared/build_fingerprint.py` | all games | sha256 of every game module + build_tag, diffed against `data/build_fingerprint.json` | gate `build-fingerprint` |
+| `tools/shared/build_fingerprint.py` | all games | sha256 of every game module + build_tag + the 15 H2 campaign maps (`h2map:*`), diffed against `data/build_fingerprint.json` | gate `build-fingerprint` |
 | `tools/shared/ghidra_sig.ps1` + `ghidra/DumpSig.java` | any PE (all games) | headless Ghidra disassembly at RVAs; prints update-proof signatures (wildcards address-carrying operands incl. RIP-relative) | used for PLAN 2.3. Known limit (fails safe as MISSING, never a wrong match): doesn't yet wildcard base-relocated imm64 or image-relative SIB disp32 (Phase 2 QA m6) |
 | `tools/shared/ghidra_analyze.ps1` | any PE | full auto-analysis into a persistent project `re-projects/<name>` (CE: ~11 min) | — |
 | `tools/shared/ghidra_query.ps1` + `ghidra/Decompile.java`, `ghidra/XrefsTo.java` | any analyzed project | decompile + callees/callers at RVAs; list functions referencing a global | used for Phase 3 |
@@ -15,6 +15,7 @@
 | `tools/run-ap-tests.ps1` | apworld | fork's apworld tests in the AP worktree | gate `apworld-tests` |
 | `tools/run-gates.ps1` | project | runs every gate, one line each | — |
 | `tools/h1/maplib.py` | Halo CE only | read-only CE cache-file reader (tags, reflexives) | `tests/test_h1_enum.py` |
+| `tools/h2/maplib.py` | Halo 2 MCC only (campaign maps) | read-only `daeh` v13 reader: EOF chunk table + zlib/stored inflate, tag index/names, tag lookup, reflexive/element read, cstr. Nothing game-agnostic yet: `parse_chunk_table`/`inflate_chunks` are H2-MCC-specific; the reflexive helper (`{count,offset}`) differs from CE `{count,ptr,0}` | `tests/test_h2_maplib.py` |
 | `tools/h1/tagdef.py` | Halo CE only | field offsets from Invader JSON defs, self-checked against declared sizes | `tests/test_h1_enum.py` |
 | `tools/h1/enum_actors.py` | Halo CE only | encounters/squads/spawns/teams per mission -> `data/h1/actors.json` | golden test |
 | `tools/h1/build_catalog.py` | Halo CE (pattern reusable) | append-only kill-check catalog per ADR-001 -> `data/h1/kill_catalog.json` | `tests/test_build_catalog.py` |

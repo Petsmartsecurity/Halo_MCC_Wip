@@ -25,6 +25,12 @@ Status: **scoped (8.H2.0, 2026-11-21)**; full report `docs/research/h2-scoping.m
   unit_kill 0x784fe0, game_won 0x7899b0. No `OnSkullClaimed` string. Exports like halo1.dll (`CreateGameEngine`). Level paths `scenarios\solo\<m>\<m>`.
 - Not found: any public mod/trainer for H2 MCC AI or mission state. Public tag definitions for MCC H2 not yet read (Halo 2 Mod Tools tags.zip, Reclaimer, Assembly).
 
+## Verified 2026-11-22 (8.H2.1, `tools/h2/maplib.py`, tests/test_h2_maplib.py, 15/15 maps)
+- Reader API: `H2Map(path)` -> `.image`, `.tags` (cls/id/off/size/name), `.find(cls,name)`, `.scnr()`, `.reflexive(tag,off)`, `.elements(tag,off,size)`, `.cstr(abs)`. Tag/reflexive offsets are relative to header +0x10 (index start); mask at +0x2D0 is 0.
+- Header offsets cross-checked vs upstream/Reclaimer `Halo2/Config/CacheFile.config.cs:66-90` (MccHalo2U1): index +0x10/+0x14, flags +0x1C, tag count +0x20, name table +0x24/+0x2C, scenario path +0xD0, chunk size/table/count +0x308/+0x310/+0x314.
+- Tests assert: image size == header+8, tag count == header+0x20, one scnr whose name == header+0xD0, squad groups/squads/zones counts per map, 1,807 squads. Campaign maps are fingerprinted (`h2map:*`).
+- Discrepancy (U): Reclaimer `MccCompressedCacheStream.cs:56` adds 2 to a stored chunk's address; on 06b the next chunk starts at offset+|size| so we read stored data at offset with no skip.
+
 ## Hypotheses to test first (unverified)
 - (unverified) H2 replaced CE encounters with squads + starting locations + zones; the squad is likely the stable unit again.
 - (V, 2026-11-21) scnr squad groups +0x158/0x24, squads +0x160/0x74 (starting locations +0x48/0x64), zones +0x168/0x38: empirical survey + upstream/Assembly Plugins/Halo2MCC/scnr.xml:1608-1726.
@@ -33,7 +39,7 @@ Status: **scoped (8.H2.0, 2026-11-21)**; full report `docs/research/h2-scoping.m
 
 ## How to start (when the plan reaches this game)
 1. Read `../halo1-expert/SKILL.md` + LESSONS (the CE approach and its pitfalls).
-2. Write a read-only cache reader for this game in `tools/halo2/`, golden-test it, register it.
+2. (done 8.H2.1) read-only cache reader `tools/h2/maplib.py`, golden-tested, registered.
 3. Enumerate hostile AI per mission into `data/halo2/actors.json`; decide the stable identity unit.
 4. Only then look for runtime kill hooks.
 

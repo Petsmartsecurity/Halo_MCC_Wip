@@ -12,6 +12,9 @@ def fingerprint(inst):
         p = inst / rel
         if p.exists():
             out[k] = {'size': p.stat().st_size, 'sha256': hashlib.sha256(p.read_bytes()).hexdigest()}
+    # Halo 2 campaign maps (00a..08b; MP maps / shared*.map excluded) - tools/h2/maplib.py depends on their layout
+    for p in sorted((inst / 'halo2' / 'h2_maps_win64_dx11').glob('[0-9][0-9][ab]_*.map')):
+        out['h2map:' + p.stem] = {'size': p.stat().st_size, 'sha256': hashlib.sha256(p.read_bytes()).hexdigest()}
     return out
 
 if __name__ == '__main__':

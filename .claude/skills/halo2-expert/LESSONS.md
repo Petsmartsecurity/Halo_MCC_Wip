@@ -15,3 +15,15 @@
 ## 2026-11-21 - hand-computed hex-to-decimal in a report was wrong twice
 - Symptom: two decompressed sizes in the draft report did not match their hex.
 - Fix: corrected in docs/research/h2-scoping.md. Rule: generate numbers in tables by script, don't convert by hand.
+
+## 2026-11-22 - stored-chunk layout: Reclaimer vs our reader disagree by 2 bytes
+- Symptom: Reclaimer MccCompressedCacheStream.cs:56 does `chunkAddress += 2` for negative-size chunks; our table shows the next chunk at offset+|size| with no 2-byte header.
+- Root cause: unknown - open. Counts/size tests pass on 06b/07a/08a either way (they do not read the stored chunk's bytes).
+- Fix: reader uses offset with no skip; flagged in report.
+- Rule: a size/count golden test does not prove the content of a stored chunk; compare its bytes against another source (e.g. Ghidra/Mod Tools) before relying on tags inside it.
+
+## 2026-11-22 - two tools named maplib collide in the shared unittest process
+- Symptom: gate unit-tests failed in test_h1_enum: `cannot import name 'H1Map' from 'maplib' (tools/h2/maplib.py)`.
+- Root cause: both tests did sys.path.insert + `import maplib`; sys.modules cached whichever loaded first.
+- Fix: tests/test_h2_maplib.py loads the file via importlib under the name `h2_maplib`.
+- Rule: run the full unittest discover (the gate), not just the new test module, before calling a test done; never import a per-game tool by a generic module name.

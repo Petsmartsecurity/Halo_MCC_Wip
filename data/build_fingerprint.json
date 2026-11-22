@@ -27,5 +27,65 @@
  "exe": {
   "size": 67179480,
   "sha256": "be70d6dcd1a884f10ceb342a7a2dcb35ee0fa43181b66a1d19c3d830e9834691"
+ },
+ "h2map:00a_introduction": {
+  "size": 24434304,
+  "sha256": "f6916833eedc5efba6250ff2bfd0d0547318572901776069ca043c0c8b4329b8"
+ },
+ "h2map:01a_tutorial": {
+  "size": 21893120,
+  "sha256": "f71460e42eb43ea1d74a67af2589e8bccea645f62d921a430f94e946ac4bf08e"
+ },
+ "h2map:01b_spacestation": {
+  "size": 64859904,
+  "sha256": "06fe3555d4301c18a5b0f7379f5ddd6714626a3134462a14ce80a609bc7bf2bb"
+ },
+ "h2map:03a_oldmombasa": {
+  "size": 69460608,
+  "sha256": "395ad7bccefdb3d50950dc911e8adeee770a75e6ad109c3979d6a641fd648475"
+ },
+ "h2map:03b_newmombasa": {
+  "size": 63345408,
+  "sha256": "9ddd648b3c80aeb0b8823f07d91d88f71c62b53fcbcd93376af0c200075068c2"
+ },
+ "h2map:04a_gasgiant": {
+  "size": 49160448,
+  "sha256": "62a047349a8da01b03b4144ccbc96e9076632d21fbedc276f748080c987e5e7e"
+ },
+ "h2map:04b_floodlab": {
+  "size": 62174208,
+  "sha256": "e4a052be795e35619a34c9e0db7a783f57b89ac3b22e46ca6127244cbd63e9af"
+ },
+ "h2map:05a_deltaapproach": {
+  "size": 55910400,
+  "sha256": "deaf1236c75e36ed69e81b0d7ffc6ed6d987f35ce1cab4c517e0785310a47b44"
+ },
+ "h2map:05b_deltatowers": {
+  "size": 50299008,
+  "sha256": "63f709fa8e1790e673dba14380ed2814aff35d88af60d66b53e1262b337780fb"
+ },
+ "h2map:06a_sentinelwalls": {
+  "size": 71202048,
+  "sha256": "8c992ac2aa7ef60748115c7abdd80062ee8a579cd99bef21f50496556e0bdb68"
+ },
+ "h2map:06b_floodzone": {
+  "size": 70980096,
+  "sha256": "a598d04b3197e884c392e3552f90ebfbb25d3ac7391ad2ebeaada2751355d509"
+ },
+ "h2map:07a_highcharity": {
+  "size": 104168192,
+  "sha256": "f883bc4592839329f5e12618413e202298f139d01a6758764d28ded95e4b0569"
+ },
+ "h2map:07b_forerunnership": {
+  "size": 58982528,
+  "sha256": "3a0e239e4aa9fbceec4af05098e737f206abc58b6cef5151fd4f49adec12b2ac"
+ },
+ "h2map:08a_deltacliffs": {
+  "size": 54238720,
+  "sha256": "7d72d4858d40c953744621c6ce0fffe3449fba2a920b50a80b5bdcbeb9e80594"
+ },
+ "h2map:08b_deltacontrol": {
+  "size": 73227904,
+  "sha256": "4844a2ea86949fe33b051d86f7410e83f4f3c63d58b5e4aac140b8f7b55c680f"
  }
 }
