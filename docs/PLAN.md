@@ -88,7 +88,13 @@ decision); 8.H2.5 is the user's call on who builds H2 base support (upstream has
 - [x] 8.H2.0 Scoping (`docs/research/h2-scoping.md`). Downloads proposed there need the user's OK.
 - [x] 8.H2.1 `tools/h2/maplib.py` cache reader + tests (`docs/stage-reports/phase8-h2-1-maplib.md`). [ ] 8.H2.2 tag definitions (needs a download).
 - [x] 8.H2.3 AI enumeration (+ character tag_index for runtime mapping) (`data/halo2/actors.json`, `docs/stage-reports/phase8-h2-3-enum.md`). [x] 8.H2.4 Ghidra halo2.dll static RE (`docs/research/h2-kill-path.md`; hook actor_died 0x624b20, runtime telemetry still needed).
-- Waiting on the user (2026-11-22): QUESTIONS #10 (who builds base support = 8.H2.5), #11 (erase policy), #12 (telemetry DLL first?), and the Halo 2 Mod Tools install (8.H2.2).
+- [x] 8.H2.5 Decision: we build base support (user 2026-11-22; ADR-004, which also folds in QUESTIONS #12).
+- [ ] 8.H2.6a `tools/h2/` generated mission + chapter table (`data/halo2/missions.json`: MCC order, titles, script use).
+- [ ] 8.H2.6b apworld multi-game refactor + H2 missions/chapters. Tier T2.
+- [ ] 8.H2.7a Static RE: mission load, engine vtable, game_won, chapter title (`docs/research/h2-base-hooks.md`). Tier T2.
+- [ ] 8.H2.7b DLL + launcher multi-game support, observe-only H2 build, then user session. Tier T2.
+- [ ] 8.H2.7c Turn on H2 locking + checks after that session. [ ] 8.H2.8 mission-select UI lock.
+- Waiting on the user: QUESTIONS #11 (erase policy), #13 (scope defaults), Halo 2 Mod Tools install (8.H2.2).
 
 ## Decisions (user, 2026-11-21)
 - Phase 1 installs/downloads approved. Kill credit = on kill. The user will do the Phase 4 telemetry playthroughs.
