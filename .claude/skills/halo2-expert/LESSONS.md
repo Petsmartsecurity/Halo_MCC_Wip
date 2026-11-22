@@ -62,3 +62,21 @@
 - Root cause: 0x637b20 rewrites it on ai_migrate; only the starting-location name (+0x3f0) survives, and it is generic.
 - Fix: origin must be captured by hooking spawn (0x639c70); noted in the doc.
 - Rule: "stored at spawn" is not "never updated"; check the writers of the field.
+
+## 2026-11-22 - I read a conditional call as unconditional (ai_kill skip_detach) and called it V
+- Symptom: QA M2: "ai_kill never reaches actor_died" was stated V, but 0x624990 only calls actor_delete when its third arg is 0.
+- Root cause: I read `if (param_3 == 0 && (actor_delete(...), x))` as a plain call and never listed the callers' third argument.
+- Fix: doc 5.3 lists all six callers with (silent, skip); SKILL.md reworded.
+- Rule: when a decompile shows an `&&`/`if` around a call, quote the condition in the claim and tabulate every caller's arguments before writing V.
+
+## 2026-11-22 - a flag with many setters is not a marker (unit+0x10a 0x20/0x40)
+- Symptom: QA M1: board-kills, delayed death, per-tick out-of-world kills and biped_ragdoll also set the bits.
+- Root cause: I listed the script setters only; I had seen 0x8fedd0 in my own scan and did not reconcile it.
+- Fix: setter table in doc 5.3; the flag is telemetry only; script kills must be detected positively at the evaluators.
+- Rule: before using a field as a discriminator, enumerate all writers (instruction scan for the displacement) and decide on the full set.
+
+## 2026-11-22 - erase-caller lists must come from XrefsTo plus the tick loops
+- Symptom: QA M3: 0x625120 (deferred ai_erase via actor+0xd, swarm cleanup) was in my XrefsTo output but in none of my lists.
+- Root cause: I summarised from memory of the decompiles instead of the XrefsTo list.
+- Fix: seven-row table in doc 5.2.
+- Rule: derive "all callers" lists mechanically from the XrefsTo output and tick each one off.
