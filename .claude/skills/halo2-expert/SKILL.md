@@ -31,6 +31,13 @@ Status: **scoped (8.H2.0, 2026-11-21)**; full report `docs/research/h2-scoping.m
 - Tests assert: image size == header+8, tag count == header+0x20, one scnr whose name == header+0xD0, squad groups/squads/zones counts per map, 1,807 squads. Campaign maps are fingerprinted (`h2map:*`).
 - Discrepancy (U): Reclaimer `MccCompressedCacheStream.cs:56` adds 2 to a stored chunk's address; on 06b the next chunk starts at offset+|size| so we read stored data at offset with no skip.
 
+## Verified 2026-11-22 (8.H2.3, `tools/h2/enum_actors.py` -> `data/halo2/actors.json`, tests/test_h2_enum.py)
+- 1,807 squads, 5,849 starting locations; field offsets from upstream/Assembly Halo2MCC scnr.xml/char.xml/bipd|vehi|crea.xml (file:line in enum_actors.py), re-checked by test against the XML; element sizes 36/116/100/56/8/40 match computed extents exactly (`tools/h2/xmldef.py`).
+- Squad: flags +0x20, team +0x24, parent group +0x26, normal/insane counts +0x2C/+0x2E, vehicle idx +0x34, character idx +0x36, zone +0x38, locations +0x48. Location: char idx +0x20 (-1 = squad's), vehicle +0x28, seat +0x2A, swarm +0x2E, actor/vehicle variant stringids +0x30/+0x34. Palettes: characters scnr+0x178 (tagRef 8 B), vehicles +0x78 (0x28 B).
+- TagReference in MCC H2 = {u32 class, u32 id} (8 B). StringId = u8 length << 24 | u24 index into the header string table (header +0x30 count, +0x34 buffer, +0x3C offset table); all 17,547 location stringids resolve with matching length.
+- Squad team is "default" for almost all squads: team comes from char -> Unit(+0xC) (or Creature +0x14) -> bipd/vehi/crea Default Team (+0xC0). Team names seen: covenant (elite/grunt/hunter), prophet (brute/jackal/bugger/prophet), heretic, flood, human, player (dervish), sentinel.
+- (U) Hostility class is a static rule relative to the mission's hero (Arbiter maps 04a/04b/06a/06b/08a/08b: covenant friendly, human hostile except 08b The Great Journey where Johnson/Miranda/Marines are allies; Chief maps: covenant hostile). The hero is NOT in map data (matg Player Representation is global; scnr has no hero field), so it is a pinned table. 1,365 hostile squads.
+
 ## Hypotheses to test first (unverified)
 - (unverified) H2 replaced CE encounters with squads + starting locations + zones; the squad is likely the stable unit again.
 - (V, 2026-11-21) scnr squad groups +0x158/0x24, squads +0x160/0x74 (starting locations +0x48/0x64), zones +0x168/0x38: empirical survey + upstream/Assembly Plugins/Halo2MCC/scnr.xml:1608-1726.
@@ -40,7 +47,7 @@ Status: **scoped (8.H2.0, 2026-11-21)**; full report `docs/research/h2-scoping.m
 ## How to start (when the plan reaches this game)
 1. Read `../halo1-expert/SKILL.md` + LESSONS (the CE approach and its pitfalls).
 2. (done 8.H2.1) read-only cache reader `tools/h2/maplib.py`, golden-tested, registered.
-3. Enumerate hostile AI per mission into `data/halo2/actors.json`; decide the stable identity unit.
+3. (done 8.H2.3) `data/halo2/actors.json`; stable identity unit still to decide (ADR-005).
 4. Only then look for runtime kill hooks.
 
 ## Peers

@@ -27,3 +27,21 @@
 - Root cause: both tests did sys.path.insert + `import maplib`; sys.modules cached whichever loaded first.
 - Fix: tests/test_h2_maplib.py loads the file via importlib under the name `h2_maplib`.
 - Rule: run the full unittest discover (the gate), not just the new test module, before calling a test done; never import a per-game tool by a generic module name.
+
+## 2026-11-22 - nested reflexive offsets are relative to the index start, like top-level ones
+- Symptom: starting-location elements read as garbage (random int16s) in the first probe.
+- Root cause: I used the raw `{count, offset}` offset of the nested block without adding `index_off`.
+- Fix: `Mission.block()` in tools/h2/enum_actors.py adds `m.index_off` for every reflexive, nested or not.
+- Rule: every `{count, offset}` in an H2 tag needs index_off added; verify with a real name/stringid, not just a count.
+
+## 2026-11-22 - "no team" is data, not an error (squads with no character)
+- Symptom: 59 squads (13 with counts > 0) have character/vehicle index -1 on the squad and all locations, so no team resolves.
+- Root cause: separators ("=== EXT A ==="), placeholders, and squads whose actors are assigned by script.
+- Fix: class `unknown` with an explanatory note; the test requires a note for every unknown squad.
+- Rule: never default an unresolved team to hostile or friendly; carry it as unknown until a script/telemetry source decides.
+
+## 2026-11-22 - hostility is relative to the player's hero (orchestrator review)
+- Symptom: 04a had 26 covenant squads marked hostile; in Arbiter missions Spec Ops elites/grunts fight beside the player.
+- Root cause: the first rule used one absolute hostile-team list for all 15 maps.
+- Fix: per-map hero table (ARBITER_MAPS) + per-hero team sets in tools/h2/enum_actors.py; `player_hero`/`player_team` in the JSON; tests pin the table and 01b/04a spot checks.
+- Rule: "hostile" is always relative to a side; record which side next to the result and test one mission of each kind.

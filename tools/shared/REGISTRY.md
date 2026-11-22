@@ -16,6 +16,8 @@
 | `tools/run-gates.ps1` | project | runs every gate, one line each | — |
 | `tools/h1/maplib.py` | Halo CE only | read-only CE cache-file reader (tags, reflexives) | `tests/test_h1_enum.py` |
 | `tools/h2/maplib.py` | Halo 2 MCC only (campaign maps) | read-only `daeh` v13 reader: EOF chunk table + zlib/stored inflate, tag index/names, tag lookup, reflexive/element read, cstr. Nothing game-agnostic yet: `parse_chunk_table`/`inflate_chunks` are H2-MCC-specific; the reflexive helper (`{count,offset}`) differs from CE `{count,ptr,0}` | `tests/test_h2_maplib.py` |
+| `tools/h2/xmldef.py` | Halo 2 MCC (read of upstream/Assembly Halo2MCC XML; the XML reader/size-check is game-agnostic for any Assembly plugin set) | field offsets/widths from Assembly plugin XML; declared vs computed element size + overlap check | `tests/test_h2_enum.py` |
+| `tools/h2/enum_actors.py` | Halo 2 MCC only | squad groups/squads/starting locations/zones per campaign map, team resolved via char->unit, hostile/friendly/other/unknown class -> `data/halo2/actors.json`. Game-agnostic part: only the JSON shape idea (per-mission squads with normal/legendary counts) shared with `data/h1/actors.json`; keys differ (`insane` = legendary) | golden test `tests/test_h2_enum.py` |
 | `tools/h1/tagdef.py` | Halo CE only | field offsets from Invader JSON defs, self-checked against declared sizes | `tests/test_h1_enum.py` |
 | `tools/h1/enum_actors.py` | Halo CE only | encounters/squads/spawns/teams per mission -> `data/h1/actors.json` | golden test |
 | `tools/h1/build_catalog.py` | Halo CE (pattern reusable) | append-only kill-check catalog per ADR-001 -> `data/h1/kill_catalog.json` | `tests/test_build_catalog.py` |
