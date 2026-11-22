@@ -173,6 +173,10 @@ Detour `unit_die` 0x8f6a90 and keep a **stack of unit handles** (not a bool; QA 
 Reasons: `unit_die` nests (riders via 0x1808fa520, 0x18093b750, the `DAT_1818b9430` callback), and anything those erase would otherwise be a false KILL. Keep the per-actor-handle dedupe (ADR-003 amendment 2): `unit+0x130` is cleared only after `actor_died` returns.
 `actor+0x30` can be `-1` at death (QA m2): 0x625120 detaches an actor whose BSP no longer matches (`actor+0x34 = actor+0x30; 0x63a5a0(actor,0)`), and `actor_migrate` 0x625840 defers when 0x622d10 fails (`+0x34 = dst`, no attach). Read both `+0x30` and `+0x34` and log both; the fallback squad is `+0x34`, or `unit+0x26e` / `unit+0x3e8`.
 
+**Preferred guard (QA 8.H2.7a M5, replaces the unit-handle stack):** all eight `actor_died` callers are direct `E8` calls, so its return address
+is an exact source tag. Return RVA 0x8f6bb4 (`unit_die` match + 0x124; check `E8` to the match at +0x11f) = kill; 0x618d4a ai_erase; 0x619020
+ai_erase_all; 0x62549c deferred ai_erase; 0x625411 swarm cleanup; 0x6572d4 GC; 0x624938 via 0x6248f0; 0x6112f2 engine.
+
 ### 5.5 Erase policy: what should count (needs the user's decision)
 CE: ADR-003 amendment 1 counts `ERASE` events of hostile catalog squads as kills (QUESTIONS #9), and phase5.6-qa already flagged that a script `ai_erase` burst counts every erased actor.
 H2 differs: the erase family mixes script and engine garbage collection (5.2). Counting every erase would turn each distance/zone GC (#5, #6, #7) and swarm cleanup (#4) into free checks.

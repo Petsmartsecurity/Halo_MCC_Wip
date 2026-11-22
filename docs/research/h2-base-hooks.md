@@ -7,6 +7,20 @@ Confidence: **V** = read directly in decompile/disassembly/file bytes (query giv
 game, **U** = not looked at. Style and tags follow `docs/research/h2-kill-path.md`; the QA lessons of `docs/stage-reports/phase8-h2-4-qa.md`
 (no claim beyond the evidence, tabulate callers, quote conditions) were applied.
 
+## QA corrections (2026-11-22, AUTHORITATIVE: where this list and the text below disagree, this list wins)
+Source and evidence: `docs/stage-reports/phase8-h2-7a-qa.md`. Targets, signatures and RIP anchors below were all re-verified.
+- M1 `game_options+0xA8` has several shapes: log only, never parse or filter on it. Mission code = cache header name `hdr+0xB0`;
+  cross-check with `+0xA4` (legacy id). Filter = mode 1 and a name in the 15-map table.
+- M2 Primary load hook = `game_start` 0x6a6170 (post). Return address 0x3708e = load, 0x34cbe = map reset (restart mission, revert with no
+  checkpoint); 0x37080 sees loads only. A normal checkpoint revert reaches neither.
+- M3 Shell messages: 3 = revert to checkpoint, 4 = restart mission. 2 and 0xD are NOT identical (id kept in 0xe210ec, 16 readers).
+- M4 Reload: key on module identity plus "target still starts with 0xE9", never on the engine object; handle MH_ERROR_ALREADY_CREATED.
+- M5 Kill vs erase = return address of `actor_died`: the call inside `unit_die` (+0x11f, return +0x124) is a kill, the other seven
+  direct calls are erases. No stack of unit handles is needed.
+- m1 the 4x per-player callback in game_won is compiled out; +0x1818 can be rewritten by a checkpoint restore. m3 G (0xe80a78) is stale
+  at entry of game_start / 0x37080, valid after; the header is already the new map at entry. m4 null-check G. m6 validate data arrays
+  (+0x2C == 0x64407440, +0x24 element size, +0x20 max, element salt). m8 detours must be re-entrant: no static buffers.
+
 ## 0. Query vocabulary (every V below names one of these)
 - **QD `<rvas>`** = `powershell -File tools/shared/ghidra_query.ps1 -Name halo2 -Program halo2.dll -ScriptArgs '<rva>[,<rva>]'` (decompile + callees + callers).
   Pass the args as one quoted string. **Decompile.java aborts at the first function that calls an import** (EXTERNAL address, e.g. 0x3ae20, 0x39ce0 callers):
