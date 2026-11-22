@@ -87,7 +87,8 @@ Step table 8.H2.0-12 in `docs/research/h2-scoping.md` section 8. 8.H2.1-8.H2.4 a
 decision); 8.H2.5 is the user's call on who builds H2 base support (upstream has none).
 - [x] 8.H2.0 Scoping (`docs/research/h2-scoping.md`). Downloads proposed there need the user's OK.
 - [x] 8.H2.1 `tools/h2/maplib.py` cache reader + tests (`docs/stage-reports/phase8-h2-1-maplib.md`). [ ] 8.H2.2 tag definitions (needs a download).
-- [x] 8.H2.3 AI enumeration (`data/halo2/actors.json`, `docs/stage-reports/phase8-h2-3-enum.md`). [x] 8.H2.4 Ghidra halo2.dll static RE (`docs/research/h2-kill-path.md`; hook actor_died 0x624b20, runtime telemetry still needed).
+- [x] 8.H2.3 AI enumeration (+ character tag_index for runtime mapping) (`data/halo2/actors.json`, `docs/stage-reports/phase8-h2-3-enum.md`). [x] 8.H2.4 Ghidra halo2.dll static RE (`docs/research/h2-kill-path.md`; hook actor_died 0x624b20, runtime telemetry still needed).
+- Waiting on the user (2026-11-22): QUESTIONS #10 (who builds base support = 8.H2.5), #11 (erase policy), #12 (telemetry DLL first?), and the Halo 2 Mod Tools install (8.H2.2).
 
 ## Decisions (user, 2026-11-21)
 - Phase 1 installs/downloads approved. Kill credit = on kill. The user will do the Phase 4 telemetry playthroughs.
