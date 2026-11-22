@@ -16,6 +16,10 @@ Legendary afterwards is optional (QUESTIONS.md #6).
 - Local seed for slot `Telemetry`, every mission unlocked, in `playtest/seed/` (new seed: `tools/playtest-seed.ps1`).
 
 ## Each session
+**Shortcut:** double-click `Start-Playtest.cmd` in the project folder. It starts the server in its own window (only if
+one isn't already running), waits until it's up, then starts the launcher; continue at step 2's prompts. Progress is
+kept in the seed's `.apsave`, so a restarted server picks up where you left off.
+
 1. Start the local server (leave the window open):
    ```powershell
    powershell -NoProfile -File "C:\Users\jwmew\Claude Root\halo-ap\tools\playtest-server.ps1"
