@@ -70,3 +70,12 @@ Confidence tags: V = read in decompile, H = inferred, R = needs runtime telemetr
 - (V) halo2 `CreateGameEngine` object is a forwarding wrapper (global 0x1e8cfa0); real shell funcs: 0x3a2d0 `(msg, ctx)`, 0x3ae20 (string; `HS: `/`MPBOT: `, not level load, H).
 - (V) chapter: 0x6f5280 `(ushort idx)`, idx = Cutscene Titles block index; delayed variant unused. Difficulty: `*(short*)(*0xe80a78+0x2c6)`.
 - Everything about thread, revert/restart/co-op behaviour and MCC completion notification is R; see the doc checklist.
+
+## 2026-11-22 (8.H2.5-8.H2.7b: base support, observe-only build; ADR-004)
+- Missions/chapters: `data/halo2/missions.json` (tools/h2/build_missions.py): MCC order from `data/BuiltInData/Halo2.json`, 40 chapter
+  titles (scnr+0x1F0, English text via scnr+0x200 unic -> matg+0x190 string table), chapter k frozen in `K_ORDER` (append only).
+- Runtime (static + QA, NOT yet seen in game): load/reset = post-hook `game_start` 0x6a6170 classified by return address; complete =
+  0x356e0; title = 0x6f5280 (CX = cutscene title index); shell 0x3a2d0 (3 revert, 4 restart); kill vs erase = `actor_died` return
+  address (unit_die+0x124 = kill); tick = game_time_get via unit_die+0x12F. Mission code = cache header name (+0xB0).
+- Observe-only DLL `mcc-ap/HaloAP_DLL/hooks/h2_observe.cpp` sends `H2: ev=...` lines; the launcher writes them to the telemetry JSONL as
+  ev "h2" and does nothing else. Gate `h2-symbols` re-resolves every signature/anchor offline.

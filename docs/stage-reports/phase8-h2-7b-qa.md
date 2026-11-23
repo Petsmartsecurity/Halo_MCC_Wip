@@ -91,3 +91,31 @@ GetModuleHandle race: patching before DllMain finishes is harmless (code pages a
 | 11.2-11.5, 11.9 (unit_die nesting, evaluators, spawn/migrate, direct delete) | no, deliberately build 2 |
 ## Conditions for GO
 1. Telemetry seed (skullsanity off) or M1 fixed. 2. Repackage DLL and launcher together (dist/ still holds the old pair; this review changed nothing there). 3. m8 notes for the user. 4. Strongly recommended, small: m1, m5. The rest can follow the session.
+
+## Re-check of the fixes (mcc-ap ffd2ef9, root e50807a), 2026-11-22
+**Verdict: GO for the first Halo 2 session** (Telemetry seed, DLL and launcher repackaged together into `dist/HaloAP-playtest/` first). Every finding of the first review is fixed or answered. New: Minor 2, Nit 2, none blocking.
+Method: scratch harness rebuilt with the new `h2_observe.cpp`/`pattern_scan.cpp`/MinHook against the mapped halo2.dll copy. The fake time-globals pointer was set to 4242, and the shell_message IAT (SList pop/push) was pointed at counters, so its original ran to the end.
+Also 11 gate mutations re-run, launcher delta read, `test_h2_symbols` timed. Gates: the coordinator's run (14/14), not repeated here.
+
+| Item | Harness / review result |
+|---|---|
+| attach + m1 tick | 6/6 E9, anchors hdr g act tick kill load reset = 1; events carry `tick=4242` (read through the resolved 0x15FE008 + 8) |
+| unload, same-base reload, between-poll reload, other base | all 6/6 again, same events as before (`unload`/`reattach`/`attach`+`install`) |
+| m2 foreign patch of level_complete | `hookdrop dropped=level_complete`; title and shell detours keep working, with tick and anchors; uninstall restores the other five (`48 40 c3 40 48 40`, the foreign byte left alone) |
+| m3 forced first-scan failure (page made NOACCESS during attach) | pass 0: all `ambig`, nothing installed, anchors 0, no crash; restored, then at ~2 s `install pass=1`: 6/6 and every anchor |
+| m4 pin only around MinHook | module unloaded by another thread 30 ms into the scan: `changed while scanning; will retry`, no fault, no hooks; then `unload` path. Scan + prints are unpinned (code read: the pin holds create/enable only, no printf inside) |
+| n5 shell coalescing, 8 threads x 20 000 calls | 160 000 originals ran (push = pop = 160 000), no crash, 13 724 lines (ids flapping between threads defeat the coalescing, as expected) |
+| m5 `m_sendStateMutex` | taken first and only in `SendCompletionState`; callers hold no lock (SendLocation path with m_killMutex uses notifyDll=false; ReplayBufferedItems now drops the item lock first, which also removes the old item -> checked lock nesting). No inversion found |
+| m6 item buffer | cleared on seed change under m_checkedMutex -> m_itemBufferMutex (no reverse order anywhere); the DLL keeps what it already got (documented) |
+| M1 skull forcing | `if (currentHalo1 || !GetModuleHandleA("halo2.dll"))`: correct if MCC unloads halo1.dll when Halo 2 starts (R) |
+| m7 gate | now FAIL as claimed: detour order, kPatText order, Orig index, kActorSize, kGDifficulty, tick call offset, missing baseline. Still PASS (no byte anchor): kHdrName, actor field offsets, G run/won, opts offsets. `test_h2_symbols` 25 s -> 11 s |
+| m8 PLAYTEST | Halo 2 section present and matches the build |
+
+### New Minor
+- **r1. Coalescing hides repeated meaningful shell ids.** Sequence 1,3,3,3,4 gives `msg=3` then `msg=3 rep=2 flush=1`: the 2nd and 3rd revert/restart have no own line and no tick (`DetourShell`). The session plan asks for revert and restart, possibly twice in a row. Also the open count of the last run is never flushed.
+  Fix: never coalesce 2, 3, 4, 0xD (or send the first 8 of each run).
+- **r2. M1 depends on halo1.dll being unloaded while Halo 2 runs.** If MCC keeps it loaded, skull forcing still runs in Halo 2 for skullsanity seeds. Harmless for the Telemetry seed. In the session, note whether the DLL console prints `[monitor] halo1.dll unloaded` after picking Halo 2.
+
+### New Nit
+- **r3.** `UninstallH2Observe` leaves the anchors and `g_addr` set, and a later pass 0 starts from them (`Derived d` copies the g_ values). After uninstall that would keep stale anchors. Only reachable after shutdown. Fix: call `ForgetModule()` in uninstall.
+- **r4.** The `install` and `attach` lines carry `tick=-` (the time globals are not set yet at attach). This is expected; read it as "no tick yet", not as an error.
