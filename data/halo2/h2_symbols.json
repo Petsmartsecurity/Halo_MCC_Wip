@@ -8,9 +8,11 @@
  "kUnitDiePattern": "0x8f6a90",
  "kCachePattern": "0x6c9970",
  "kDifficultyPattern": "0x6a5e70",
+ "tickFn": "0x706860",
  "kHdrFromCache": "0x15e4b50",
  "kGlobalsFromDifficulty": "0xe80a78",
  "kActorsFromDied": "0x1a79298",
+ "kTimeFromGameTime": "0x15fe008",
  "killRet": "0x8f6bb4",
  "loadRet": "0x3708e",
  "resetRet": "0x34cbe"

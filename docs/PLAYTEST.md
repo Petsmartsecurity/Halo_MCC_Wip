@@ -48,6 +48,30 @@ death per kill, vehicle drivers, Flood, co-op.
   `Kill hook not installed` (with an MH_ error), restart MCC through the launcher; nothing is being recorded.
 - Reverting to a checkpoint is fine; the analysis de-duplicates by actor and mission load.
 
+## Halo 2 observe-only session (PLAN 8.H2.7b)
+**Goal:** confirm the Halo 2 hooks see the right events. Nothing is locked, no check is sent, no goal is sent for Halo 2;
+the events only go into the telemetry file. CE keeps working as before with the same build and the same seed.
+
+1. Start as usual (`Start-Playtest.cmd`, same `Telemetry` seed; its skulls are off, which this build needs).
+2. Choose Halo 2 (classic or Anniversary graphics, either is fine). **All 15 missions should be listed**; if one is
+   missing, note which.
+3. In the `HaloAP Dll Console` you should see six `[h2] hook ... installed` lines within a few seconds of Halo 2 loading.
+   Any `[h2]` line with "not found", "ambiguous" or "failed" is useful: copy it. Don't select text in that window while
+   playing (Windows pauses the program while text is selected).
+4. Play, in any order, what you have time for. One mission is already useful. **Cairo Station on Normal** is the best
+   first one: plenty of enemies, allies and all four chapter titles. While playing, do each of these once and
+   remember roughly when:
+   - die and respawn at a checkpoint,
+   - Pause -> Revert to last checkpoint,
+   - Pause -> Restart mission (early on),
+   - finish the mission, let it go on to the next one, then quit to the menu.
+   If you have time: start a mission from a rally point, and start one on Legendary just long enough to load.
+5. Quit MCC from the game menu before closing the launcher. Tell Claude "Halo 2 playtest files are ready"; the file is the
+   newest `haloap_telemetry_*.jsonl` in `dist\HaloAP-playtest`.
+
+If Halo 2 crashes or hangs: say where you were and what was the last `[h2]` line. CE playtests are safe to continue; the
+Halo 2 hooks only exist while Halo 2 is loaded.
+
 ## If something goes wrong
 - The game won't start, or stays modded after a crash: verify the files in Steam (Halo MCC -> Properties ->
   Installed Files -> Verify integrity), as the upstream setup guide says.

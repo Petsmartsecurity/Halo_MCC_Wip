@@ -68,3 +68,26 @@ Any message may end with `drop=<n>`. Mode/G fields print `-` when the read faile
   re-runs for any non-CE screen with more than 20 allocs; Halo 2 has 15 missions (30 allocs per the CE ratio, not checked in game).
 - `kill` correctness (does a kill always go through `unit_die`?) is the R of kill-path 5.4; this build only logs the return address.
 - 25 s extra in the unit-test gate (`test_h2_symbols` re-scans the 15 MB dll six times).
+
+## After QA (phase8-h2-7b-qa.md; gates all PASS)
+- **m1 tick.** Every event carries `tick=<int>` (or `tick=-`) right after tid. Anchor: `E8` at unit_die+0x12F -> game_time_get, whose bytes must be
+  `48 8B 05 <rip> 8B 40 08 C3`; variable inside the image; null-checked SEH read of +8. Gate resolves tickFn 0x706860, var 0x15fe008 (baseline).
+- **m2.** `DecideReattach` (pure, native-tested): identity changed or no prologue intact = full re-attach; some intact = drop only the changed hooks
+  (`ev=hookdrop dropped=...`), anchors and return addresses kept.
+- **m3.** One pass function; retries of what is still missing at ~2 s and ~10 s after attach (`ev=install pass=1|2`). Resolved signatures (installed ones included) are never rescanned; derived anchors are only filled where still 0.
+- **m4.** Scan and all printing run unpinned (SEH incl. the PE header walk in `FindUniquePatternInModule` and the call-site scan); identity re-read after the scan and again inside the pin; the pin covers only MinHook create/enable (no printf inside); anchors are committed only after the pinned identity check.
+- **m7/n8.** Gate also pins kActorSize (imul in kDiedPattern), kGMode/kGDifficulty (kDifficultyPattern bytes), kTimeTickOffset (tail), the enum/kPatName/kPatText/kDetours order and each detour's `Orig<>(P_x)` index; a missing baseline fails unless `--write`. 17 mutation tests share one scan cache.
+- **n4/n5.** `shell` logs `ret`; same id repeated: first sent, then one line per 64 repeats (`rep=<repeats so far>`), the count is flushed (`flush=1`) when the id changes.
+
+| ev | Fields (after `ev n tid tick`) |
+|---|---|
+| attach | base, stamp, size |
+| install | pass=0\|1\|2, on, off, hdr g act tick kill load reset |
+| game_start | kind, ret, mode, map, diff, code, wpath |
+| load_result | ok, code |
+| complete | code, mode, mapid, diff, run, won, ret |
+| title | idx, code |
+| shell | msg, ret (first of a run); `msg rep` every 64th repeat; `msg rep flush=1` on id change |
+| died | kind, src, code, ah, unit team squad fsq loc ch b7 bd (or `unit=- bad=1`), diff |
+| hookdrop / reattach / unload / replaced | dropped=<names> (hookdrop only) |
+Not done / unverified: m5, m6, m8, M1 (outside these files). The retry/hookdrop/pin changes are compiled and decision-tested, not run against a mapped halo2.dll.
