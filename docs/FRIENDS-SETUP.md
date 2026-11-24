@@ -121,6 +121,7 @@ The options are checked at generation: an out-of-range value or an experimental 
   difficulty, but a Legendary player may end a run below the Normal count, which is one more reason milestones above
   `kill_milestone_progression_percent` never hold progression (it also cannot be set above 50).
 
+- **Effect items (experimental, off by default):** `effect_items: true` in your YAML replaces filler with helpful effects and non-lethal traps (Medkit, gravity, slow motion ...); not yet tested in a long session. See ADR-005.
 ## 8. If something goes wrong
 - "Kill hook not installed" in the HaloAP DLL console window: the mod could not match this MCC build. Kills and
   kill checks are off for the session; missions, chapters and skulls still work. Restart MCC through the launcher once;

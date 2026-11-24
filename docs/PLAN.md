@@ -75,6 +75,8 @@ diff read; T2 = T1 + Opus QA of the diff. Executors write `docs/stage-reports/<i
 - 6.1 apworld: WorldTestBase across every option combo + seeded generation smoke tests (scripted, many seeds).
 - 6.2 Local end-to-end: local MultiServer, throwaway slot, scripted pipe client that replays telemetry logs into
   the launcher and asserts the exact location IDs arrive (no game needed). Disconnect/reconnect case included.
+- [~] 6.E Effect items, CE phase A (ADR-005, report `docs/stage-reports/item-effects-a.md`): apworld options `effect_items` / `trap_percentage`, 8 effects (HS string channel, no new hook),
+  launcher cursor + `EFFECT:` message, DLL EffectQueue, gate `effect-commands`. Statically verified; the effects themselves need the game (PLAYTEST "Effects test"). Phase B (natives, weapon drops) not started.
 - 6.3 In-game soak (user): one mission per mode; checks appear in the AP client; existing mission/chapter/skull
   checks unaffected (regression list in `docs/qa/regression.md`).
 - 6.4 Opus review of the full fork diff vs upstream. Tier T2.

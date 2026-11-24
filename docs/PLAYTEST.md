@@ -76,6 +76,17 @@ the events only go into the telemetry file. CE keeps working as before with the 
 If Halo 2 crashes or hangs: say where you were and what was the last `[h2]` line. CE playtests are safe to continue; the
 Halo 2 hooks only exist while Halo 2 is loaded.
 
+## Effects test (ADR-005, EXPERIMENTAL)
+**Goal:** see whether the effect items act on the game. Not part of the telemetry playthrough; use the separate slot.
+1. `powershell -NoProfile -File tools\playtest-seed.ps1 -Effects` (once), then `tools\playtest-server.ps1 -Effects` (leave open). The seed is slot `Effects`
+   (`playtest/players-effects/effects.yaml`: `effect_items: true`, `trap_percentage: 40`, all missions unlocked, a kill check every 10 kills so many filler items become effects).
+2. Launcher: server `localhost:38281`, slot `Effects`. Effect items sit in the kill-check locations (every 10 kills); they arrive as you kill things. To get one at once, send it from the server window console of this throwaway seed.
+3. Watch: the DLL console prints `[effects] queued ...` then `[effects] applied <id>: HS: (...)` and, at expiry, `undo`. The launcher prints `[ap] effect applied`.
+   Nothing may apply in the menu or in the first 8 s of a mission (15 s for traps); never two within 10 s.
+4. Check by eye: Medkit heals, Recharged Shields refills, Shields Down empties the shield, Invulnerable 20 s (no damage), Infinite Ammo 30 s, Moon/Heavy Gravity change jumps then end,
+   Slow Motion 15 s then normal speed (audio ok?). Quit MCC and restart the launcher mid-run: past effects must NOT repeat (`haloap_effects_*.txt` next to the launcher).
+5. Report: any `(POST FAILED)`, a compile error in the game console, an effect that never ends, effects firing in a loading screen.
+
 ## If something goes wrong
 - The game won't start, or stays modded after a crash: verify the files in Steam (Halo MCC -> Properties ->
   Installed Files -> Verify integrity), as the upstream setup guide says.

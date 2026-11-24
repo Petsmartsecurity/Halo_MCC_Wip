@@ -1,0 +1,25 @@
+# Throwaway slot for the effect-items test (ADR-005, PLAYTEST "Effects test"). Every mission is unlocked, skulls off, many
+# filler locations (kill checks every 10 kills) so the pool holds plenty of effect items; 40 percent traps so every kind shows up.
+# Never reuse this slot name on a real multiworld.
+name: Effects
+game: Halo The Master Chief Collection
+Halo The Master Chief Collection:
+  ce_enabled: true
+  ce_final_mission: the_maw
+  skullsanity: "off"
+  kill_milestone_interval: 10
+  kill_milestone_max_percent: 50
+  kill_difficulty: normal
+  effect_items: true
+  trap_percentage: 40
+  start_inventory:
+    The Pillar of Autumn Access: 1
+    Halo (CE) Access: 1
+    The Truth and Reconciliation Access: 1
+    The Silent Cartographer Access: 1
+    Assault on the Control Room Access: 1
+    343 Guilty Spark Access: 1
+    The Library Access: 1
+    Two Betrayals Access: 1
+    Keyes Access: 1
+    The Maw Access: 1

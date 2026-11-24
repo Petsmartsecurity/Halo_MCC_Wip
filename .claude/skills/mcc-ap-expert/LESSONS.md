@@ -71,3 +71,8 @@
 ## 2026-11-24 - Infection forms are counted by the launcher from SWARM messages
 - `KillTracker::OnSwarm` (unique unit handle per run, ekf & 0x20 skipped, mission table swarmMax > 0), ID block `(200 + mission_no)`.
   Tables carry two trailing ints (killBasis, swarmMax) generated from data/h1/kill_basis.json.
+
+## 2026-11-24 - Effect items: AP replays everything, and the "in mission" flag is not trustworthy
+- Symptom (design, code read): non-idempotent items would repeat on every reconnect; the skull hook's in-mission flag is cleared by shell message 0x1, which may also be a plain unpause.
+- Fix: per seed+slot cursor + in-flight file (effect_cursor), effects keep their own in-mission flag (load true; teardown 0xD / complete / quit false). ADR-005.
+- Rule: any item with a side effect needs a persisted cursor keyed by seed+slot; never reuse a state flag whose clearing events are not all understood.

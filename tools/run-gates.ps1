@@ -19,6 +19,7 @@ Gate 'build-fingerprint' { python -I "$root\tools\shared\build_fingerprint.py" $
 Gate 'hook-patterns'     { python -I "$root\tools\shared\check_mod_patterns.py" "$root\mcc-ap" $Mcc }
 Gate 'hardcoded-offsets' { python -I "$root\tools\shared\check_hardcoded_offsets.py" "$root\mcc-ap" "$root\data\hardcoded_offsets.json" $Mcc }
 Gate 'ce-symbols'        { python -I "$root\tools\h1\ce_symbols.py" "$root\mcc-ap\HaloAP_DLL\hooks\kill_hook.cpp" "$Mcc\halo1\halo1.dll" "$root\data\h1\ce_symbols.json" }
+Gate 'effect-commands'   { python -I "$root\tools\h1\check_effect_commands.py" "$root\mcc-ap\HaloAP_DLL\hooks\effect_table.h" "$Mcc\halo1\halo1.dll" "$root\data\h1\effect_commands.json" }
 Gate 'h2-symbols'        { python -I "$root\tools\h2\h2_symbols.py" "$root\mcc-ap\HaloAP_DLL\hooks\h2_observe.cpp" "$Mcc\halo2\halo2.dll" "$root\data\halo2\h2_symbols.json" }
 Gate 'h1-catalog'       { python -I "$root\tools\shared\check_catalog.py" "$root\tools\h1" "$root\data\h1\actors.json" "$root\data\h1\kill_catalog.json" }
 Gate 'apworld-killdata'  { python -I "$root\tools\h1\gen_apworld_kills.py" "$root\data\h1\kill_catalog.json" "$root\data\h1\kill_basis.json" "$root\mcc-ap\apworld\halo_mcc\data\halo_ce_kill_data.py" --check }

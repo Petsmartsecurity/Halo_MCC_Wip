@@ -56,3 +56,6 @@
 - Symptom: a scripted `Generate.py` call hung for 10 minutes with 0 CPU after a YAML error ("Press enter to close.").
 - Fix: run it with `< /dev/null` and `-u`, output to a log file. A YAML for a game also needs its own (even empty) option section.
 - Rule: never run AP entry points interactively from a script; redirect stdin.
+
+## 2026-11-24 - New option on a released world: prove "off" with the old golden, add new cases only
+- Rule: with a new option off, draw no random numbers (get_filler_item_name returns "filler" before touching world.random); add golden cases for the option on instead of re-capturing, and check the old cases are byte-identical.
