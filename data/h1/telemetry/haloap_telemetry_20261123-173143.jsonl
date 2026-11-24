@@ -1238,3 +1238,5 @@
 {"ev":"mission_end","t":4768575,"gen":3,"mission":"c10","reason":"won","rejected":0}
 {"ev":"h2","t":4769437,"gen":3,"msg":"ev=attach n=10 tid=27288 tick=- base=7fffed0f0000 stamp=68a0f0f2 size=2a38000"}
 {"ev":"h2","t":4770027,"gen":3,"msg":"ev=install n=11 tid=27288 tick=- pass=0 on=game_start,game_start_for_map,level_complete,cinematic_title,shell_message,actor_died off=- hdr=1 g=1 act=1 tick=1 kill=1 load=1 reset=1"}
+{"ev":"h2","t":11159061,"gen":3,"msg":"ev=unload n=12 tid=27288 tick=-"}
+{"ev":"pipe","t":11162986,"gen":3,"state":"disconnected"}
