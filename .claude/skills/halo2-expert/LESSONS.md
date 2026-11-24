@@ -91,3 +91,7 @@
 - Symptom: only the first of several `;`-joined commands ran; `%s%s%s.map` searched nothing.
 - Root cause: cmd.exe argument splitting and percent expansion.
 - Rule: separate args with `+`/`:`, never search format strings through the .bat; use Python on the file bytes instead.
+## 2026-11-24 - skulls are not named "skull"; raw string offsets are not RVAs
+- Symptom: searching tags, objects and scripts for "skull" found nothing; XrefsTo on a string's file offset returned 0 xrefs.
+- Root cause: Bungie's internal name is "ice cream flavor" (hs `ice_cream_flavor_stock`), the object is the Oddball weapon `ball\head_sp`; `.rdata` file offset + 0x1200 = RVA.
+- Rule: find a collectible by its script function and weapon palette, not its player-facing name; convert file offsets through the section table before any Ghidra xref.

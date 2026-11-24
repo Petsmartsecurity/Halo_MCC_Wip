@@ -79,3 +79,6 @@ Confidence tags: V = read in decompile, H = inferred, R = needs runtime telemetr
   address (unit_die+0x124 = kill); tick = game_time_get via unit_die+0x12F. Mission code = cache header name (+0xB0).
 - Observe-only DLL `mcc-ap/HaloAP_DLL/hooks/h2_observe.cpp` sends `H2: ev=...` lines; the launcher writes them to the telemetry JSONL as
   ev "h2" and does nothing else. Gate `h2-symbols` re-resolves every signature/anchor offline.
+
+## 2026-11-24 (8.H2.9 skulls; docs/research/h2-skulls.md)
+- (V) 15 hidden skulls = weapon `ball\head_sp` placements + hs `ice_cream_flavor_stock(n)` -> `skull_claim` 0x6ef410 (n = engine id 0..14); MCC mask applied by 0x38a00 -> `skull_set_active` 0x6ef3c0, array 0x15f25f0. 7 Legendary-only.

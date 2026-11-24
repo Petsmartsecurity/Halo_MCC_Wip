@@ -118,6 +118,7 @@ decision); 8.H2.5 is the user's call on who builds H2 base support (upstream has
   packaged 2026-11-22). [ ] User session: `docs/PLAYTEST.md` "Halo 2 observe-only session".
   Must fix QA 8.H2.6 M1 (an H2 seed on today's launcher treats final_mission "" as Pillar of Autumn and sends GOAL on the
   CE final alone): no Halo 2 seed is generated for play before this step. 03b title_index 0/1/2 all map to k=1.
+- [x] 8.H2.9 Halo 2 skull research DONE 2026-11-24 (`docs/research/h2-skulls.md`, `docs/stage-reports/phase8-h2-9-skulls-research.md`): 15 hidden skulls (7 Legendary-only), claim hook `skull_claim` 0x6ef410, forcing via `skull_apply_opts` 0x38a00; design IDs 202021..215021 + items 92000+bit. [ ] 8.H2.9b generator + apworld + observe-only claim log; [ ] 8.H2.9c checks + forcing after the runtime items R1-R3.
 - [ ] 8.H2.7c Turn on H2 locking + checks after that session. [ ] 8.H2.8 mission-select UI lock.
 - Next after the session: fold the `h2` telemetry lines (tools/h2 summariser), confirm 7a section 9 items, then 8.H2.7c.
 - #11 / #13 answered 2026-11-24: all hostile erases count (engine cleanup too); H2 skulls in the first H2 release (new step 8.H2.9
