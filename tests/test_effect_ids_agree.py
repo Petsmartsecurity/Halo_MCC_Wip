@@ -22,11 +22,11 @@ class TestEffectTable(unittest.TestCase):
 
     def test_rows_parsed(self):
         self.assertEqual(len(self.rows), len(re.findall(r'^\s*\{\s*\d{5},', TABLE.read_text(encoding='utf-8'), re.M)))
-        self.assertGreaterEqual(len(self.rows), 8)
+        self.assertGreaterEqual(len(self.rows), 7)
 
     def test_dll_table_matches_apworld(self):
         ap = apworld_effects()
-        self.assertEqual({r['id'] for r in self.rows}, set(ap))
+        self.assertEqual({r['id'] for r in self.rows}, set(ap))  # items.py lists only generated items; 81002 is retired (CE_EFFECT_RETIRED)
         for r in self.rows:
             name, cls, _ = ap[r['id']]
             self.assertTrue(name.endswith(r['name']) or r['name'] in name, (name, r['name']))
@@ -96,6 +96,32 @@ class TestChecker(unittest.TestCase):
         struct.pack_into('<IIII', b, h + 8, 0x400, 0x1000, 0x400, 0)
         struct.pack_into('<I', b, h + 36, 0x40000040)
         return bytes(b)
+
+
+DLL = pathlib.Path('D:/Games/steamapps/common/Halo The Master Chief Collection/halo1/halo1.dll')
+
+
+class TestTypeCheck(unittest.TestCase):
+    def test_parse_sexpr(self):
+        self.assertEqual(cec.parse_sexpr('(a (b 1) 2)'), ['a', ['b', '1'], '2'])
+        for bad in ('(a', 'a)', '(a))', '(a) b', ''):
+            with self.assertRaises(ValueError, msg=bad):
+                cec.parse_sexpr(bad)
+
+    @unittest.skipUnless(DLL.exists(), 'MCC halo1.dll not installed')
+    def test_mutations_rejected_against_the_script_table(self):
+        dll = DLL.read_bytes()
+
+        def problems(cmd):
+            row = dict(id=1, name='x', apply=cmd, undo='', ms=0, group='', trap=False)
+            return cec.check([row], dll)[1]
+        P = '(unit (list_get (players) 0))'
+        self.assertEqual(problems('(object_set_shield (list_get (players) 0) 0)'), [])
+        self.assertEqual(problems(f'(unit_set_current_vitality {P} 9999 9999)'), [])
+        self.assertEqual(problems('(physics_set_gravity 2.0)'), [])
+        for bad in (f'(object_set_shield {P} 1 2 3)', '(set cheat_infinite_ammo 0.5)', '(game_speed 0.5', f'(unit_kill {P})',
+                    '(game_speed true)', '(object_set_shield 1 0)', '(physics_set_gravity)', '(damage_object x y)', '(set game_speed 1)'):
+            self.assertTrue(problems(bad), bad)
 
 
 if __name__ == '__main__':

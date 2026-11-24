@@ -71,6 +71,23 @@ class Image:
             pos = self.dll.find(needle, pos + 1)
         return out
 
+    def entry(self, name):
+        """(return type, [arg types]) of the function entry for name, from the script table: entry = [ret u16 ..][name*], count at
+        +0x30 and the type list at +0x32 of the entry (QA item-effects-a: every evaluator reads them there)."""
+        for rva in self.string_rvas(name):
+            for off in self.refs(rva):
+                b = off - 8
+                if b < 0 or b + 0x40 > len(self.dll):
+                    continue
+                p1, p2 = struct.unpack_from('<QQ', self.dll, off + 8)
+                if self.is_code(p1) and self.is_code(p2):
+                    ret = struct.unpack_from('<H', self.dll, b)[0]
+                    n = struct.unpack_from('<H', self.dll, b + 0x30)[0]
+                    if n > 8:
+                        continue
+                    return ret, list(struct.unpack_from('<%dH' % n, self.dll, b + 0x32))
+        return None
+
     def kind(self, name):
         """'function' | 'global' | None"""
         found = None
@@ -82,6 +99,86 @@ class Image:
                         return 'function'
                 found = 'global'
         return found
+
+
+# Never allowed in an effect: lethal / disruptive / persistent (QA m5). Substring match on the function names.
+DENY = ('unit_kill', 'damage_', 'game_revert', 'game_save', 'cheat_teleport', 'player_enable_input', 'player_camera', 'object_destroy',
+        'ai_', 'cheat_all', 'cheat_spawn', 'cheat_active', 'cheat_jetpack', 'cheat_medusa', 'cheat_omnipotent', 'cheat_bottomless')
+T_VOID, T_BOOL, T_REAL, T_SHORT, T_OBJLIST, T_OBJECT, T_UNIT = 4, 5, 6, 7, 0x17, 0x25, 0x26
+# special forms whose script-table entry does not describe their syntax: unit = cast of one object, set = (set global value)
+SPECIAL = {'unit': (T_UNIT, [T_OBJECT])}
+
+
+def parse_sexpr(text):
+    """-> nested lists of atoms; raises ValueError on unbalanced parentheses or trailing text"""
+    toks = re.findall(r'\(|\)|[^\s()]+', text)
+    pos = 0
+
+    def one():
+        nonlocal pos
+        if pos >= len(toks):
+            raise ValueError('unbalanced: missing )')
+        t = toks[pos]
+        pos += 1
+        if t == ')':
+            raise ValueError('unbalanced: extra )')
+        if t != '(':
+            return t
+        out = []
+        while True:
+            if pos >= len(toks):
+                raise ValueError('unbalanced: missing )')
+            if toks[pos] == ')':
+                pos += 1
+                return out
+            out.append(one())
+
+    tree = one()
+    if pos != len(toks):
+        raise ValueError('trailing text after the expression')
+    return tree
+
+
+def type_check(node, img, errors, label, want=None):
+    """returns the node's type id; appends errors for unknown functions, arity, argument types, denied names"""
+    if isinstance(node, str):
+        if re.fullmatch(r'-?\d+(\.\d+)?', node):
+            got = T_REAL if '.' in node or want == T_REAL else T_SHORT
+            if want in (T_REAL, T_SHORT) or want is None:
+                return want if want in (T_REAL, T_SHORT) else got
+            errors.append(f"{label}: number {node} where type {want:#x} is expected")
+            return got
+        if node in ('true', 'false'):
+            if want not in (None, T_BOOL):
+                errors.append(f"{label}: boolean {node} where type {want:#x} is expected")
+            return T_BOOL
+        errors.append(f"{label}: bare name '{node}'")
+        return None
+    if not node or not isinstance(node[0], str):
+        errors.append(f"{label}: malformed form")
+        return None
+    head, args = node[0], node[1:]
+    for bad in DENY:
+        if head.startswith(bad) or (bad.endswith('_') is False and head == bad):
+            errors.append(f"{label}: '{head}' is on the deny list")
+    if head == 'set':
+        if len(args) != 2 or not isinstance(args[0], str) or not args[0].startswith('cheat_') or args[1] not in ('true', 'false'):
+            errors.append(f"{label}: only (set cheat_<flag> true|false) is allowed")
+        return T_VOID
+    sig = SPECIAL.get(head) or img.entry(head)
+    if sig is None:
+        errors.append(f"{label}: '{head}' has no function entry in halo1.dll")
+        for a in args:
+            type_check(a, img, errors, label)
+        return None
+    ret, params = sig
+    if len(args) != len(params):
+        errors.append(f"{label}: ({head} ...) takes {len(params)} argument(s), got {len(args)}")
+    for a, p in zip(args, params):
+        got = type_check(a, img, errors, label, p)
+        if got is not None and got != p and not (p == T_OBJECT and got == T_UNIT) and not (p == T_REAL and got == T_SHORT):
+            errors.append(f"{label}: argument of ({head} ...) is type {got:#x}, expected {p:#x}")
+    return ret
 
 
 def check(rows, dll):
@@ -107,6 +204,12 @@ def check(rows, dll):
             for name in sorted(others):
                 if resolved[name] is None and not re.fullmatch(r'\d+', name):
                     errors.append(f"{r['id']} {label}: '{name}' not found in halo1.dll")
+        for label in ('apply', 'undo'):
+            if r[label]:
+                try:
+                    type_check(parse_sexpr(r[label]), img, errors, f"{r['id']} {label}")
+                except ValueError as e:
+                    errors.append(f"{r['id']} {label}: {e}")
         if (r['ms'] > 0) != bool(r['undo']):
             errors.append(f"{r['id']}: a timed effect needs an undo command and a one-shot must not have one")
         if r['ms'] > 0 and not r['group']:
