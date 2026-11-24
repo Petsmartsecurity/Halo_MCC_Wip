@@ -16,6 +16,13 @@ def apworld_effects():
     return {int(i): (n, c, int(w)) for n, i, c, w in re.findall(r'\("([^"]+)", (\d+), ItemClassification\.(\w+), (\d+)\)', block)}
 
 
+def apworld_retired():
+    """{id: (name, classification word)} from items.py CE_EFFECT_RETIRED."""
+    src = (ROOT / 'mcc-ap/apworld/halo_mcc/items.py').read_text(encoding='utf-8')
+    block = src[src.index('CE_EFFECT_RETIRED'):src.index('CE_EFFECT_ITEMS')]
+    return {int(i): (n, c) for n, i, c in re.findall(r'"([^"]+)": \((\d+), ItemClassification\.(\w+)\)', block)}
+
+
 class TestEffectTable(unittest.TestCase):
     def setUp(self):
         self.rows = cec.parse_table(TABLE.read_text(encoding='utf-8'))
@@ -26,7 +33,13 @@ class TestEffectTable(unittest.TestCase):
 
     def test_dll_table_matches_apworld(self):
         ap = apworld_effects()
-        self.assertEqual({r['id'] for r in self.rows}, set(ap))  # items.py lists only generated items; 81002 is retired (CE_EFFECT_RETIRED)
+        retired = apworld_retired()
+        # every generated item has a DLL row; a DLL row is a generated item or a retired one kept so older seeds still apply it
+        # (81104 / 81105, QUESTIONS #15); 81002 is retired with no row
+        dll = {r['id'] for r in self.rows}
+        self.assertLessEqual(set(ap), dll)
+        self.assertLessEqual(dll - set(ap), set(retired))
+        ap = {**{i: (n, c, 0) for i, (n, c) in retired.items()}, **ap}
         for r in self.rows:
             name, cls, _ = ap[r['id']]
             self.assertTrue(name.endswith(r['name']) or r['name'] in name, (name, r['name']))
