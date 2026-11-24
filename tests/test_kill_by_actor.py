@@ -31,6 +31,9 @@ class ReplayCounts(unittest.TestCase):
         # c10 counts no infection forms: swarm deaths never reach actor_died (they are logged as SWARM since PLAN 5.7).
         self.assertEqual(counted['b40'], 663)
         self.assertEqual(counted['c10'], 169)
+        # Run 4 (haloap_telemetry_20261123-215643): c20 The Library, one run with a skip and a death revert. 484 counted
+        # against a map Normal count of 322: respawning encounters spawn more than the starting locations hold.
+        self.assertEqual(counted['c20'], 484)
         # before the fix (squad-gated) a30 counted only 87 and a50 209: migration destinations were dropped
         self.assertEqual(kills['a30']['unique'], 87)
         self.assertEqual(kills['a50']['unique'], 209)
