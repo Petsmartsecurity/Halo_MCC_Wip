@@ -106,3 +106,9 @@ basis; infection locations are ALWAYS EXCLUDED (filler only), because swarm numb
 `kill_infection_interval`. Launcher: the SWARM pipe message feeds `KillTracker::OnSwarm`: unique unit handle per run, scripted
 unit_kill (`ekf & 0x20`) excluded, mission needs `swarmMax > 0`, id emitted when `count % interval == 0`, filtered to the slot's
 locations like every kill ID. `tests/test_kill_ids_agree.py` checks formula, blocks, basis and the launcher table agree.
+
+**After QA (2026-11-24, `docs/stage-reports/phase6-release-qa.md`).** `kill_milestone_progression_percent` is 10..50 (was 0..80; one measured run per mission cannot
+justify more), and a milestone is never progression above `PROGRESSION_SAFE_CAP` (80% of min(lowest static per-squad count over all difficulties, observed),
+`docs/research/h1-per-enemy-checks.md` section 5). `required_client_version` is (1, 2, 10) and our launcher sends it in Connect, so an upstream launcher (1.2.0) is
+refused by the server; slot_data `killsanity_version` = 1 lets the launcher warn about a seed it does not know. The launcher no longer forces `wss://` on addresses
+without a scheme (apclientpp then tries wss and falls back to ws).

@@ -33,3 +33,17 @@ The old data-package golden is unchanged and still enforced.
 - Heroic/Legendary basis (no telemetry; needs the 5.5 difficulty field). c10 has no swarm data (no infection checks there).
 - In-game soak with kill + infection checks (user, 6.3); archipelago.gg hosting of a custom apworld is unverified (no network), stated as such in FRIENDS-SETUP.
 - The anti-cheat/online-play remark and "locked missions are not selectable" in FRIENDS-SETUP come from the launcher source and upstream docs, not from a run here.
+
+## After QA (2026-11-24, fixes for `phase6-release-qa.md`)
+- **B1** `compat.{h,cpp}` `NormalizeServerAddress` (pure, `mcc-ap/tests/test_compat.cpp`): a typed scheme is kept; loopback without scheme gets `ws://`; anything else is passed
+  without a scheme so apclientpp tries wss then ws (vendored `thirdparty/apclientpp/apclient.hpp:163-182` sets `_tryWSS` only for a scheme-less URI; `onerror` flips wss<->ws at 1672-1690).
+  FRIENDS-SETUP: `ws://host:38281` for a self-hosted server, plain `archipelago.gg:<port>` for the site.
+- **M1** `kill_milestone_progression_percent` is 10..50 (default 50), and progression is also cut at `PROGRESSION_SAFE_CAP` (study section 5: 80% of min(per-squad min, observed)); tests: range,
+  50% of every basis is within the cap, the cap binds when lowered. The golden did not change (default behaviour identical).
+- **M2** `required_client_version` (1, 2, 10); the launcher sends it in Connect (upstream's 1.2.0 is refused with IncompatibleVersion: `MultiServer.py` `minver > args['version']`, around line 1975).
+  slot_data `killsanity_version` = 1; the launcher warns when missing or newer. `tests/test_compat_versions.py` ties launcher constants, apworld and slot_data together.
+  Not run against a live server (no AP connections): the refusal rule is read from MultiServer.py, not exercised.
+- **Minors** kill_difficulty text reworded (no "reachable on any difficulty" claim); AP 0.6.9 in the doc; remove other halo_mcc apworlds + `requires:` in the snippet; log line text
+  (`[ap] kill check queued (a slot location, not yet sent)`); hint_cost / release_mode advice; Text Client; no DeathLink, no co-op; connect-before-play; telemetry files; licences section; nits
+  (kill_basis docstring, `.empty()` test). Not changed: the swarm ekf 0xFF difference (zero effect in the data), template BOM, `ap_bridge.h` thread comment.
+- Package rebuilt, `tools/run-gates.ps1`: 16/16 PASS.

@@ -3,7 +3,7 @@ Usage: python -I kill_basis.py <telemetry_dir> <variant_teams.json> <out kill_ba
 --check exits 1 if the committed output differs from what the telemetry would give (gate).
 
 A RUN is one mission_load (key: telemetry file + gen). The union of kills across runs is WRONG (b40 spans two sessions;
-its union was 663 against a real run of ~450), so every figure here is per run:
+its union was 663 against a real complete run of 384), so every figure here is per run:
   counted - distinct actor handles whose death/erase the launcher would count (hostile countable variant, not a scripted
             unit_kill: ADR-003 amendment 2; same rule as reachability.py / KillTracker)
   swarm   - distinct Flood infection-form unit handles that died (PLAN 5.7 `swarm` lines, scripted unit_kill excluded)
