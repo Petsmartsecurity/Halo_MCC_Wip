@@ -27,7 +27,10 @@ class ReplayCounts(unittest.TestCase):
         # human-team variant (crewman / marine / captain_ingame), which the rule excludes by design.
         self.assertEqual(counted['a50'], 305)
         self.assertEqual(counted['a10'], 133)
-        self.assertEqual(counted['b40'], 279)
+        # Run 3 (haloap_telemetry_20261123-173143): b40 finished (279 from run 2's partial play + this run) and c10.
+        # c10 counts no infection forms: swarm deaths never reach actor_died (they are logged as SWARM since PLAN 5.7).
+        self.assertEqual(counted['b40'], 663)
+        self.assertEqual(counted['c10'], 169)
         # before the fix (squad-gated) a30 counted only 87 and a50 209: migration destinations were dropped
         self.assertEqual(kills['a30']['unique'], 87)
         self.assertEqual(kills['a50']['unique'], 209)

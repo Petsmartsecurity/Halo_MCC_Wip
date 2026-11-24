@@ -7,7 +7,8 @@ import json, pathlib, re, struct, sys
 sys.path.insert(0, str(pathlib.Path(__file__).parents[1] / 'shared'))
 import sigscan
 
-FUNCS = {'Died': 'kActorDiedPattern', 'Cnt': 'kAiCountPattern', 'Erase': 'kActorErasePattern'}
+FUNCS = {'Died': 'kActorDiedPattern', 'Cnt': 'kAiCountPattern', 'Erase': 'kActorErasePattern',
+         'Unit': 'kUnitDeathPattern'}  # Unit: swarm hook (PLAN 5.7)
 ERASE_ACTORS = (0x14, bytes.fromhex('488b05'))  # independent cross-check: actor_erase's own load of the actor table
 
 def parse_source(text):
@@ -61,6 +62,11 @@ def resolve(dll, pats, loads):
         cross = rip(fn['Erase'], *ERASE_ACTORS, 'erase-actors cross-check')
         if cross is not None and hex(cross) != out['kActorsFromDied']:
             errors.append(f'actor table mismatch: died->{out["kActorsFromDied"]} erase->{hex(cross)}')
+    # the swarm hook's globals must be the very ones actor_died uses (kill_hook.cpp checks the same at runtime)
+    for lname in [n for n in out if 'From' in n and not n.endswith(('FromDied', 'FromCnt'))]:
+        base = lname.split('From')[0] + 'FromDied'
+        if base in out and out[base] != out[lname]:
+            errors.append(f'{lname} {out[lname]} differs from {base} {out[base]}')
     return out, errors
 
 def main(argv):
@@ -68,7 +74,8 @@ def main(argv):
     base = pathlib.Path(argv[2]) if len(argv) > 2 and not argv[2].startswith('--') else None
     text = src.read_text(encoding='utf-8')
     pats, loads = parse_source(text)
-    out, errors = resolve(dll_path.read_bytes(), pats, loads)
+    dll_bytes = dll_path.read_bytes()
+    out, errors = resolve(dll_bytes, pats, loads)
     declared = len(re.findall(r'constexpr RipLoad k\w+', text))
     if declared != len(loads):  # QA m8: a RipLoad the regex misses must not be skipped silently
         errors.append(f'{declared} RipLoad declarations but {len(loads)} parsed')

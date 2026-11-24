@@ -65,6 +65,12 @@ diff read; T2 = T1 + Opus QA of the diff. Executors write `docs/stage-reports/<i
   (`tests/test_kill_by_actor.py`); `reachability.json` gains `_counted_kills`. Report: `docs/stage-reports/phase5.6-kill-by-actor.md`.
   Open: squad/encounter checks need spawn-squad origin tracking (death-time squad is the destination).
 
+- [x] 5.7 Log-only Flood infection-form (swarm) deaths: detour on unit_death (0xb04564, `feign == 0` and a swarm actor at obj+0x1FC)
+  -> `SWARM:` pipe message -> launcher telemetry line `ev:"swarm"` only (no KillTracker, location or goal effect; uncounted
+  species stay uncounted); `reachability.json` gains `_swarm_kills`. Gives the data to decide a later Flood-infection check.
+  Unverified at runtime until the next Flood-mission playtest (R items in `docs/research/h1-kill-path.md` "Swarm deaths (5.7)").
+  Report: `docs/stage-reports/phase5.7-swarm.md`.
+
 ## Phase 6 — QA
 - 6.1 apworld: WorldTestBase across every option combo + seeded generation smoke tests (scripted, many seeds).
 - 6.2 Local end-to-end: local MultiServer, throwaway slot, scripted pipe client that replays telemetry logs into

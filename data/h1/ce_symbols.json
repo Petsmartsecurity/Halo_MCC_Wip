@@ -2,9 +2,13 @@
  "kActorDiedPattern": "0xc040cc",
  "kAiCountPattern": "0xbfd308",
  "kActorErasePattern": "0xc03ea8",
+ "kUnitDeathPattern": "0xb04564",
  "kActorsFromDied": "0x2a06e68",
  "kObjHeadersFromDied": "0x1c42248",
  "kObjPoolFromDied": "0x2d9cdf8",
+ "kObjHeadersFromUnit": "0x1c42248",
+ "kObjPoolFromUnit": "0x2d9cdf8",
+ "kActorsFromUnit": "0x2a06e68",
  "kScenarioFromCnt": "0x1c55c78",
  "kEncountersFromCnt": "0x29e0810",
  "kSquadsFromCnt": "0x29e0820"

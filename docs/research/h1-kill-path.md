@@ -64,10 +64,67 @@ runtime from the matched address instead of hard-coding 0x2a06e68.
 - R: every kill type (headshot, grenade, vehicle splatter, fall, Flood infection-form pop, plasma stick) reaches
   0xb04564 -> 0xc040cc exactly once.
 - R: script `unit_kill` on AI units still reaches actor_died; telemetry logs obj+0xF6 & 0x60 to measure it.
-- R: Flood infection-form (swarm) deaths go through 0xc044c8, not actor_died.
+- R: Flood infection-form (swarm) deaths go through 0xc044c8, not actor_died. (5.7 logs them from unit_death; see section 7.)
 - V (QA #8): squad +0x16 "total" counts alive + dead + erased; it drops only on object delete or migration.
   `total > 0 && living == 0` is a fair "squad cleared" test. A squad whose last member is erased or migrated gets no
   death event.
 - R: co-op client behaviour (0xb04990), vehicle-driver deaths, Flood reanimation (feign path).
 - Damage owner for "player-only credit" (QUESTIONS #4): not located yet. The unit death handler's callers
   (0xb03cd4, 0xb02f58, 0xafbe54) are the place to look.
+
+## 7. Swarm deaths (5.7)
+Goal: LOG-ONLY counting of Flood infection-form (swarm) deaths; no check, tracker or goal changes. Reproduce with
+`tools/shared/ghidra_query.ps1 -Name halo1 -Program halo1.dll -ScriptArgs 0xb04564,0xc044c8,0xc0316c,0xbce76c,0xb04990` and
+`-Script XrefsTo.java -ScriptArgs 0xc044c8`; instruction listings with `ghidra_sig.ps1 -Rvas 0xb04564 -Count 80`.
+
+**unit_death 0xb04564 (V).** `void unit_death(u32 unit_handle /*rcx*/, char feign /*dl*/, u32* out /*r8*/, u64 p4 /*r9*/)`; Microsoft x64
+ABI, all four in registers (prologue: `MOV R14,R9; MOV EDI,ECX; MOV R15,R8; TEST DL,DL`), no stack arguments, returns void.
+- `param_1` = unit object handle (index `& 0xFFFF` into the object header table, 0xC bytes/entry, data offset at +8; pool = `DAT_182d9cdf8`).
+- `param_2` = feign flag. `0` = real death: it clears the actor links and calls actor_died / swarm_member_removed. `!= 0` = feign
+  death (flood combat forms "playing dead"): none of that runs (QA #1). So `feign == 0` is the real-death gate.
+- `param_3` / `param_4` are out pointers the function only hands on (`*param_3 = ...`, `param_4 -> 0xb0b9b0`). The three callers pass
+  addresses of locals (0xb03d53: `LEA R9,[RBP+0x1B]; LEA R8,[RBP+0x17]`). A detour must forward all four registers unchanged.
+- obj+0x1F4 (`puVar8[0x70]`) = the unit's actor, obj+0x1FC (`puVar8[0x72]`) = its **swarm actor**; each is read, its actor's +0x28/+0x2E
+  copied to obj+0x34C/+0x34E, then actor_died / `0xc044c8(swarm_actor, unit)` is called and the slot set to -1. Both slots are
+  -1 for a unit with no actor. The swarm actor's `actor+0x14` is its member count, +0x28 encounter handle, +0x2E squad, +0x4C variant.
+- Where obj+0x1FC comes from (V): **0xc02e48** `bool swarm_add_unit(u32 swarm_actor, u32 unit)` does `obj(unit)+0x1FC = swarm_actor` and
+  `actor+0x14 += 1` (members), after unlinking the unit from any previous swarm via 0xc0316c. The unit's own actor slot (obj+0x1F4) is set
+  by 0xc027ec (`actor_attach_unit`), which first removes the unit from a swarm (`0xc0316c(obj+0x1FC, unit)`). So +0x1FC != -1 means
+  "member of a live swarm actor", and +0x14 is its member count.
+
+**swarm_member_removed 0xc044c8 (V)** is `void(u32 swarm_actor /*rcx*/, u32 unit /*rdx, forwarded to 0xc0316c*/)`: it calls 0xc0316c
+(which only acts if `obj(unit)+0x1FC == swarm_actor`, then unlinks the unit and does `actor+0x14 -= 1`) and, when the count hits 0,
+detaches the actor and recounts the encounter.
+
+**Is a 0xc044c8 call always a death? No (V).** Three callers (XrefsTo): 0xb04564 (death), 0xb04990 (network-replicated death) and
+**0xbce76c**, the object-deleted notifier (reached from 0xc72ca8): when a unit with no actor (`obj+0x1F4 == -1`) but a swarm actor
+(`obj+0x1FC != -1`) is **deleted** while the AI is active, it calls `0xc044c8(obj+0x1FC, unit)`. A swarm member that is garbage
+collected, despawned or lost with its object (no death) reaches 0xc044c8 this way. By then a real death has already set obj+0x1FC to -1,
+so the two paths do not overlap, but only the call stack tells them apart.
+
+**Decision: hook unit_death 0xb04564, not 0xc044c8.**
+| | hook 0xb04564 (chosen) | hook 0xc044c8 |
+|---|---|---|
+| death vs non-death | `feign == 0` and swarm actor present: exactly the real-death branch; deletions never reach it | needs the return address (3 callers, one of them 0xb04990) and a hard-coded caller RVA or a second signature |
+| swarm actor / unit | read before the call, from the registers and the object | rcx/rdx directly, but the actor's fields are already gone for the last member after the original runs |
+| signature | one 0x6D-byte unique function-prologue signature, plus checks of its two globals against actor_died's | its own signature (0x57-byte function) plus caller handling |
+| blast radius | hot path (every unit death in the game, incl. players and vehicles): detour does one SEH-guarded read of obj+0x1FC, nothing else | fewer calls, but still on the death path |
+Chosen: 0xb04564. Its extra cost (a call per unit death) is two array lookups. The detour never writes game memory, never calls the
+original inside `__try`, and forwards rcx/rdx/r8/r9 untouched. 0xb04990 (co-op client) is not hooked (R: one player, one machine).
+A swarm death inside actor_erase (`t_eraseDepth > 0`) is not reported, like the kill hook's erase guard.
+
+**Reading order (V/H).** Before the original: swarm actor handle (obj+0x1FC, V), its enc (+0x28 handle & 0xFFFF, V), squad (+0x2E, V),
+variant (+0x4C, V), member count (+0x14, V from 0xc044c8's `cmp word [rbx+0x14],0`), unit kill flags (obj+0xF6 & 0x60). The original
+(a) removes the member, (b) detaches the actor with the last one, so nothing is readable afterwards. Members/before: the last
+member of a swarm logs 1 (R).
+
+**Signatures (V, tools/shared/sigscan.py; gate hook-patterns + ce-symbols).** `kUnitDeathPattern` (fn 0xb04564, 314 bytes through the swarm branch, unique; its near copy 0xb04990 differs in the prologue) fixes the object
+header size (`LEA RBP,[R10+R10*2]; SHL RBP,2` = x12), header data offset +8, pool +0x34 and the 2 RIP loads (headers 0x1C, pool 0x26 from
+fn start), which must resolve to the same globals as actor_died's (checked at runtime and in `ce_symbols.py`).
+The same pattern pins obj+0x1FC (swarm actor), actor size 0x66C and the actor +0x28/+0x2E reads before 0xc044c8. Its 3 RIP loads (headers, pool, actors at fn+0x1C/+0x26/+0xFC) are in `ce_symbols.json` and
+must equal actor_died's; a mismatch or a missing pattern leaves the swarm hook uninstalled and the kill hook untouched. Not pinned: member count +0x14 (V in 0xc044c8, plausibility via `members`).
+
+**R items (the next Flood playtest).** (1) every infection-form death gives exactly one `swarm` line; no `swarm` lines in non-Flood
+missions; (2) `members` runs N..1 within a swarm and `ah` repeats across its members; (3) the same unit never appears twice; (4) no
+KILL/ERASE line for the same unit (infection forms must stay out of actor_died); (5) forms that die while "feigning" produce no line
+until their real death; (6) per-mission counts in `_swarm_kills` are plausible (The Library has hundreds).

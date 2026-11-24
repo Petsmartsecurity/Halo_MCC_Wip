@@ -8,6 +8,10 @@ multiworld.
 counts, plus the "First <enemy> Kill" species checks), so kill checks WILL be sent to the local throwaway server
 while you play. That is expected; the telemetry recording is unchanged.
 
+**Note (PLAN 5.7):** in Flood missions (for example The Library)
+expect `swarm` lines (infection forms dying) in the telemetry file and `SWARM:` lines in the DLL console; they are log-only and
+change no checks.
+
 **Note (PLAN 5.6):** the packaged launcher now counts kills by the actor's variant (hostile enemy types), not by the
 squad it dies in, so kills of migrated actors (a30 and a50 were missing about half) now count. Seed IDs are unchanged,
 so the existing seed still works; just restart with the rebuilt `dist/HaloAP-playtest/`.

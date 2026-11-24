@@ -12,6 +12,8 @@ squad (or to -1/-1), not the squad it spawned in. Squad/encounter checks therefo
 actor handle's spawn squad) before they can be trusted; milestones and species do not: they use `counted_kills`, the
 kills by actor VARIANT (hostile countable variant of the mission, deaths + erases, minus scripted unit_kill, unique by
 actor handle per mission run), which is exactly what the launcher's KillTracker counts.
+`swarm` lines (Flood infection-form deaths, PLAN 5.7, log-only) are ignored by fold(): they never make a mission "seen", never
+end a pipe drop, and count toward nothing. swarm_kills() folds them separately into `_swarm_kills`.
 The output also has `_counted_kills`: {mission: unique counted kills across the logs} (not a check).
 Missions with no telemetry, or whose pipe dropped between mission_load and mission_end with the same log carrying on
 afterwards, are `untested`. A drop as the log's last event is the player quitting: the mission keeps its partial data."""
@@ -63,6 +65,8 @@ def fold(events, catalog, variant_species=None, hostile_variants=None):
     anon = 0
     for e in events:
         ev, m = e.get('ev'), e.get('mission')
+        if ev == 'swarm':  # log-only (PLAN 5.7): not evidence for any check, mission presence or pipe state
+            continue
         if m:
             missions_seen.add(m)
         gk = (e.get('_file'), e.get('gen'))
@@ -138,6 +142,30 @@ def fold(events, catalog, variant_species=None, hostile_variants=None):
             out[k] = 'seen' if v['species'] in species_killed[m] else 'not_seen'
     return out, {m: {'raw': raw[m], 'unique': len(uniq[m]), 'counted': len(cuniq[m])} for m in sorted(missions_seen)}
 
+def swarm_kills(events):
+    """Unique Flood infection-form deaths per mission run (log-only data, PLAN 5.7). A run is one (file, gen), i.e. one
+    mission_load; a checkpoint revert stays in the same run, so a swarm form that dies twice in one run counts once per
+    unit handle. Returns {mission: {'runs': runs with a swarm death, 'max': largest per-run count, 'total': sum over runs,
+    'by_variant': {variant tag index: largest per-run count}}}. Lines without a mission or a unit handle are skipped."""
+    per_run = defaultdict(set)  # (mission, file, gen) -> {unit handle}
+    per_variant = defaultdict(set)  # (mission, file, gen, variant) -> {unit handle}
+    for e in events:
+        if e.get('ev') != 'swarm' or not e.get('mission') or not e.get('unit'):
+            continue
+        run = (e['mission'], e.get('_file'), e.get('gen'))
+        per_run[run].add(e['unit'])
+        per_variant[run + (e.get('variant'),)].add(e['unit'])
+    out = {}
+    for (m, _f, _g), units in per_run.items():
+        o = out.setdefault(m, {'runs': 0, 'max': 0, 'total': 0, 'by_variant': {}})
+        o['runs'] += 1
+        o['total'] += len(units)
+        o['max'] = max(o['max'], len(units))
+    for (m, _f, _g, var), units in per_variant.items():
+        bv = out[m]['by_variant']
+        bv[str(var)] = max(bv.get(str(var), 0), len(units))
+    return {m: out[m] for m in sorted(out)}
+
 if __name__ == '__main__':
     tele, cat_path, var_path, teams_path, out_path = sys.argv[1:6]
     sys.path.insert(0, str(pathlib.Path(__file__).parent))
@@ -145,7 +173,9 @@ if __name__ == '__main__':
     teams = json.loads(pathlib.Path(teams_path).read_text(encoding='utf-8'))
     catalog = json.loads(pathlib.Path(cat_path).read_text(encoding='utf-8'))
     variants = json.loads(pathlib.Path(var_path).read_text(encoding='utf-8'))
-    result, kills = fold(load_events(tele), catalog, variants, {m: hostile_variants(t) for m, t in teams.items()})
+    events = list(load_events(tele))
+    result, kills = fold(events, catalog, variants, {m: hostile_variants(t) for m, t in teams.items()})
+    result['_swarm_kills'] = swarm_kills(events)  # log-only, per mission run (PLAN 5.7); not a check
     result['_counted_kills'] = {m: k['counted'] for m, k in kills.items()}  # per mission, by actor variant (ADR-003 am. 2)
     pathlib.Path(out_path).write_bytes((json.dumps(result, indent=1, sort_keys=True) + '\n').encode('utf-8'))
     from collections import Counter

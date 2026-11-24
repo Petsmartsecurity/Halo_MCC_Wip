@@ -16,6 +16,7 @@ ignored by the tools, so the format can grow.
 | `erase` | actor_died inside actor_erase | same fields as `death` |
 | `squad` | right after each death/erase: that squad's counters | `mission`, `enc`, `sq`, `living`, `spawned` |
 | `mission_end` | MISSION_COMPLETE | `mission`, `reason` (`won` only; quits are not reported), `rejected` |
+| `swarm` | a DLL message starting `SWARM: ` (a Flood infection form died; PLAN 5.7, log-only) | see below. Does not change `gen`; no `squad` line. |
 | `h2` | a DLL message starting `H2: ` (Halo 2 observe-only build, ADR-004 decision 5) | `msg`: the text after the prefix. Does not change `gen`; has no `mission` field. |
 
 ## `gen`
@@ -31,7 +32,7 @@ it. Actor handles (`ah`) are only comparable within one `gen` of one file.
 | `enc`, `sq`, `pl` | encounter, squad, platoon index of the actor; -1 = none/unreadable |
 | `variant` | tag index of the actor variant (`var & 0xFFFF`) |
 | `var_handle` | full variant tag handle, hex string |
-| `swarm` | actor flag bit 0. Always false in practice: swarm deaths take another path (0xc044c8) that is not hooked, so swarm deaths are NOT captured. |
+| `swarm` | actor flag bit 0. Always false in practice: swarm deaths take another path (0xc044c8); they are logged as `swarm` lines instead (below). |
 | `ah` | actor handle, hex string (`0xffffffff` if unreadable) |
 | `unit` | the actor's unit object handle (+0x10), hex string |
 | `ekf` | unit kill flags, `obj+0xF6 & 0x60`, hex string: `0x20` = scripted `unit_kill`, `0x40` = silent kill, `0x00` = normal death (or unreadable) |
@@ -49,7 +50,7 @@ Non-zero means events were lost (the DLL and launcher formats may have drifted; 
 
 ## Known gaps
 
-- Swarm (flood-swarm) deaths are not logged.
+- Swarm deaths are logged only as `swarm` lines (PLAN 5.7); they are not `death` lines and are not counted by anything. Co-op client deaths (0xb04990) are not hooked.
 - Events sent while the pipe is down never reach the launcher; `tools/h1/reachability.py` marks a mission `untested`
   if a `pipe` `disconnected` falls between its `mission_load` and `mission_end`.
 
@@ -68,3 +69,24 @@ The launcher writes the text of every `H2: <text>` pipe message as `{"ev":"h2","
 nothing else with it: no mission state, kill tracker, location or goal. `msg` is JSON-escaped (control characters become
 `\u00XX`), cut to 2048 bytes at a character boundary, and invalid UTF-8 bytes become U+FFFD. `tools/h1/reachability.py`
 ignores `h2` lines (tests/test_reachability.py). The format of `<text>` belongs to the DLL.
+
+## `swarm` lines (log-only, PLAN 5.7)
+
+One line per Flood infection form (swarm member) death, from a DLL message `SWARM: ah=.. unit=.. enc=.. sq=.. var=.. ekf=..
+members=.. tid=..` (format: `ai_event_format.h`). The launcher writes
+`{"ev":"swarm","t":..,"gen":..,"mission":"..","enc":..,"sq":..,"variant":..,"var_handle":"0x..","ah":"0x..","unit":"0x..","ekf":"0x..","members":..,"tid":..}`
+and does nothing else with it: no `squad` line, no KillTracker, location or goal. A malformed line counts in `rejected`.
+
+| Field | Meaning |
+|---|---|
+| `enc`, `sq` | encounter / squad of the SWARM actor (death-time, like `death`); -1 = none/unreadable |
+| `variant`, `var_handle` | the swarm actor's variant tag (`var & 0xFFFF`) / full handle |
+| `ah` | the swarm actor handle, shared by every member of that swarm (not unique per death) |
+| `unit` | the dying unit's object handle: unique per infection form, the dedupe key |
+| `ekf` | unit kill flags (`obj+0xF6 & 0x60`), as for `death` |
+| `members` | the swarm actor's member count BEFORE this death (`actor+0x14`); the last member sees 1 (R: plausibility only) |
+| `tid` | game thread id |
+
+`tools/h1/reachability.py` ignores `swarm` lines in `fold()` (a swarm line never makes a mission "seen" or cancels a pipe drop) and
+folds them separately into `_swarm_kills`: `{mission: {runs, max, total, by_variant}}` with unique unit handles per run
+(one `mission_load` of one file); `by_variant` is the largest per-run count per variant tag index.

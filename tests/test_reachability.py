@@ -125,6 +125,34 @@ class Reachability(unittest.TestCase):
         want = r.fold(base, CAT, VARIANTS, HV)
         self.assertEqual(r.fold(h2[:1] + base[:2] + h2[1:] + base[2:] + h2, CAT, VARIANTS, HV), want)
 
+    def test_swarm_lines_are_ignored_by_fold(self):
+        base = [ev('mission_load', gen=1), death(0, 0, '0x1', el=0, et=1), ev('squad', enc=0, sq=0, living=0, spawned=1)]
+        sw = [dict(ev='swarm', mission='a30', gen=1, enc=3, sq=1, variant=7, unit='0x00010001', ah='0x2', members=4),
+              dict(ev='swarm', mission='a10', gen=1, enc=0, sq=0, variant=7, unit='0x00010002', ah='0x3', members=1)]
+        want = r.fold(base, CAT, VARIANTS, HV)
+        self.assertEqual(r.fold(sw[:1] + base[:2] + sw[1:] + base[2:] + sw, CAT, VARIANTS, HV), want)
+        # a swarm line after a pipe drop is not "the log carrying on", and a swarm-only mission is not "seen"
+        drop = [ev('mission_load', gen=1), dict(ev='pipe', state='disconnected', gen=1), sw[1]]
+        out, _ = r.fold(drop, CAT, VARIANTS, HV)
+        self.assertEqual(out, r.fold(drop[:2], CAT, VARIANTS, HV)[0])
+        out, kills = r.fold(sw, CAT, VARIANTS, HV)
+        self.assertEqual(out['a30/ms/10'], 'untested')
+        self.assertEqual(kills, {})
+
+    def test_swarm_kills(self):
+        def sw(unit, gen=1, mission='a10', variant=7, f='x.jsonl'):
+            return dict(ev='swarm', mission=mission, gen=gen, variant=variant, unit=unit, _file=f)
+        events = [sw('0x1'), sw('0x2'), sw('0x1'), sw('0x3', variant=9),   # run 1: units 1,2 (variant 7), 3 (variant 9); 0x1 repeated
+                  sw('0x1', gen=2), sw('0x4', gen=2),                      # run 2: 2 units
+                  sw('0x1', f='y.jsonl'),                                   # another file, same gen: its own run
+                  sw('0x5', mission='a30'),
+                  dict(ev='swarm', mission='', gen=1, unit='0x9'), dict(ev='swarm', gen=1, unit='0x9'),  # no mission: skipped
+                  dict(ev='death', mission='a10', gen=1, unit='0x77', _file='x.jsonl')]                # not a swarm line
+        self.assertEqual(r.swarm_kills(events), {
+            'a10': {'runs': 3, 'max': 3, 'total': 6, 'by_variant': {'7': 2, '9': 1}},
+            'a30': {'runs': 1, 'max': 1, 'total': 1, 'by_variant': {'7': 1}}})
+        self.assertEqual(r.swarm_kills([]), {})
+
     def test_bad_lines_are_skipped(self):
         import tempfile, io, contextlib
         with tempfile.TemporaryDirectory() as d:
