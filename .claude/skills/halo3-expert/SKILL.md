@@ -5,23 +5,29 @@ description: Halo 3 (MCC) engine and data expert for the halo-ap killsanity fork
 
 # Halo 3 expert
 
-Status: **not started**. The mod supports only Halo CE today. Nothing below is verified unless marked.
+Status: **scoped (8.H3.0, 2026-11-24)**; full report `docs/research/h3-scoping.md`, kill path `docs/research/h3-kill-path.md`. The mod supports only Halo CE today (H2 base support in progress). Nothing is verified unless marked.
 
 ## Verified (2026-11-21, read-only survey of the install)
 - Module: `<MCC>/halo3/halo3.dll`; maps in `<MCC>/halo3/maps` (header magic `daeh`, u32 at +4 = 13; meaning per game unverified).
 - Campaign maps present: 005_intro, 010_jungle, 020_base, 030_outskirts, 040_voi, 050_floodvoi, 070_waste, 100_citadel, 110_hc, 120_halo, 130_epilogue
 - Baseline hash in `data/build_fingerprint.json`.
 
+## Verified 2026-11-24 (8.H3.0, offline; `tools/h3/*`, `tests/test_h3_*.py`, data in `data/halo3/`)
+- Maps: `daeh` v13, 16 KiB header, **uncompressed** (file size == header +8), tag data in place (mmap, up to 593 MB). 11 campaign maps; MCC order from `data/BuiltInData/Halo3.json` (005_intro Arrival ... 130_epilogue). `campaign.map`/`shared.map` have another header layout (reader refuses). ODST maps open with `H3Map(path, index_bits=17)`.
+- Reader `tools/h3/maplib.py`: virtual address -> file offset = ptr - virtualBase + (section2 addr + sectionOffset[2]); tag entry `{i16 class,i16 salt,u32 ptr>>2}`; block 12 B `{count, ptr>>2, 4}`; tag ref 16 B `{4CC,0,0,id}` (index = id & 0xFFFF); stringid = ns<<16|index with namespace starts from header +0x40/+0x44. Source upstream/Reclaimer MccHalo3/CacheFileU6.cs.
+- scnr (Assembly Halo3MCC): squad groups +0x378 (0x28 B), squads +0x384 (0x40 B), zones +0x390, character palette +0x3A8, vehicle palette +0xF0, cutscene titles +0x440 (0x28 B), scripts +0x3EC (0x34 B), script expressions +0x49C (0x18 B), script strings dataref +0x3D8 (ptr>>2 at +0xC).
+  A squad has FIRE TEAMS (+0x30, 0x60 B) with place-on flags, ONE normal difficulty count (+4), char idx (+8), and the starting locations block (+0x54, 0x88 B, place-on flags per difficulty). 1,769 squads / 2,111 fire teams / 5,987 locations. Other difficulties' counts are not in the scenario (U).
+- Hostility: from the `mission_*` startup script's `ai_allegiance` calls (covenant = Arbiter's elites is allied in most missions; outskirts only human). Default unit teams: grunts/jackals/brutes prophet(7), elites/Arbiter covenant(3), flood 4. Details/doubts in h3-scoping section 3.
+- Chapters: scenario cutscene titles named `title_N` + English text from the map's matg locale (matg+24, section-3 addresses); 24 chapters over 9 maps (e.g. "Walk It Off"); `obj_N` titles are objectives.
+- halo3.dll: script table `[ret][name*][0][parser 0x1e1bac][evaluate]`; `actor_died` 0x560bfc (called by `unit_die` 0x354f70 and the ai_kill actor path 0x560b2c), `actor_delete(actor, died)` 0x55f2f0, erase = died 0; arrays via thread-local storage (actor stride 0xaa0, squad 0xb0); `game_won` impl 0xf053c; `cinematic_set_title` impl 0x189114. Unique signatures in h3-kill-path section 5. No level strings and no `OnSkullClaimed` in the dll.
+
 ## Hypotheses to test first (unverified)
-- (unverified) Squads with per-difficulty spawn counts and squad groups; shared.map/campaign.map hold common tags.
 - (unverified) Scripts place many squads dynamically (ai_place); reachability needs telemetry.
 - No hook pattern from halo1.dll transfers; each must be re-found in this module and pass check_mod_patterns.
 
 ## How to start (when the plan reaches this game)
-1. Read `../halo1-expert/SKILL.md` + LESSONS (the CE approach and its pitfalls).
-2. Write a read-only cache reader for this game in `tools/halo3/`, golden-test it, register it.
-3. Enumerate hostile AI per mission into `data/halo3/actors.json`; decide the stable identity unit.
-4. Only then look for runtime kill hooks.
+1. (done 8.H3.0) cache reader `tools/h3/maplib.py`, actors `data/halo3/actors.json`, missions `data/halo3/missions.json`.
+2. Next (8.H3.1-2): `h3_symbols.py` gate, find mission load / mission name / difficulty / actor squad-and-location identity; then ADR for H3 base support.
 
 ## Peers
 `../halo-ap-orchestrator/ROSTER.md`. Lessons in `LESSONS.md`.

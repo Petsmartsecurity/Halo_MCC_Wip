@@ -1,0 +1,925 @@
+{
+ "missions": [
+  {
+   "chapters": [
+    {
+     "exclude": "unused: no cinematic_set_title shows it",
+     "font": 4,
+     "k": null,
+     "shown_by": [],
+     "stringid_name": "title_1",
+     "text": "Walk It Off",
+     "text_source": "locale",
+     "title_index": 0,
+     "used": false
+    },
+    {
+     "exclude": "unused: no cinematic_set_title shows it",
+     "font": 4,
+     "k": null,
+     "shown_by": [],
+     "stringid_name": "title_2",
+     "text": "Charlie Foxtrot",
+     "text_source": "locale",
+     "title_index": 1,
+     "used": false
+    },
+    {
+     "exclude": "unused: no cinematic_set_title shows it",
+     "font": 4,
+     "k": null,
+     "shown_by": [],
+     "stringid_name": "title_3",
+     "text": "Quid Pro Quo",
+     "text_source": "locale",
+     "title_index": 2,
+     "used": false
+    },
+    {
+     "exclude": "objective: stringid name does not start with \"title\" (objective text, not a chapter title)",
+     "font": 4,
+     "k": null,
+     "shown_by": [],
+     "stringid_name": "obj_0",
+     "text": "Get to the river for evac",
+     "text_source": "locale",
+     "title_index": 3,
+     "used": false
+    },
+    {
+     "exclude": "objective: stringid name does not start with \"title\" (objective text, not a chapter title)",
+     "font": 4,
+     "k": null,
+     "shown_by": [],
+     "stringid_name": "obj_1",
+     "text": "Find Johnson's crashed Pelican",
+     "text_source": "locale",
+     "title_index": 4,
+     "used": false
+    },
+    {
+     "exclude": "objective: stringid name does not start with \"title\" (objective text, not a chapter title)",
+     "font": 4,
+     "k": null,
+     "shown_by": [],
+     "stringid_name": "obj_2",
+     "text": "Find Johnson before he's captured",
+     "text_source": "locale",
+     "title_index": 5,
+     "used": false
+    },
+    {
+     "exclude": "objective: stringid name does not start with \"title\" (objective text, not a chapter title)",
+     "font": 4,
+     "k": null,
+     "shown_by": [],
+     "stringid_name": "obj_3",
+     "text": "Rescue Johnson and his squad",
+     "text_source": "locale",
+     "title_index": 6,
+     "used": false
+    },
+    {
+     "exclude": "objective: stringid name does not start with \"title\" (objective text, not a chapter title)",
+     "font": 4,
+     "k": null,
+     "shown_by": [],
+     "stringid_name": "obj_4",
+     "text": "Stay alive - Pelican inbound",
+     "text_source": "locale",
+     "title_index": 7,
+     "used": false
+    }
+   ],
+   "code": "005_intro",
+   "cutscene": true,
+   "legacy_map_id": 3005,
+   "map_id": "_map_id_halo3_arrival",
+   "n": 1,
+   "name": "Arrival"
+  },
+  {
+   "chapters": [
+    {
+     "exclude": null,
+     "font": 4,
+     "k": 1,
+     "shown_by": [
+      "chapter_walk"
+     ],
+     "stringid_name": "title_1",
+     "text": "Walk It Off",
+     "text_source": "locale",
+     "title_index": 0,
+     "used": true
+    },
+    {
+     "exclude": null,
+     "font": 4,
+     "k": 2,
+     "shown_by": [
+      "chapter_charlie",
+      "chapter_charlie_insert"
+     ],
+     "stringid_name": "title_2",
+     "text": "Charlie Foxtrot",
+     "text_source": "locale",
+     "title_index": 1,
+     "used": true
+    },
+    {
+     "exclude": null,
+     "font": 4,
+     "k": 3,
+     "shown_by": [
+      "chapter_favor"
+     ],
+     "stringid_name": "title_3",
+     "text": "Quid Pro Quo",
+     "text_source": "locale",
+     "title_index": 2,
+     "used": true
+    },
+    {
+     "exclude": "objective: stringid name does not start with \"title\" (objective text, not a chapter title)",
+     "font": 4,
+     "k": null,
+     "shown_by": [],
+     "stringid_name": "obj_0",
+     "text": "Get to the river for evac",
+     "text_source": "locale",
+     "title_index": 3,
+     "used": false
+    },
+    {
+     "exclude": "objective: stringid name does not start with \"title\" (objective text, not a chapter title)",
+     "font": 4,
+     "k": null,
+     "shown_by": [],
+     "stringid_name": "obj_1",
+     "text": "Find Johnson's crashed Pelican",
+     "text_source": "locale",
+     "title_index": 4,
+     "used": false
+    },
+    {
+     "exclude": "objective: stringid name does not start with \"title\" (objective text, not a chapter title)",
+     "font": 4,
+     "k": null,
+     "shown_by": [],
+     "stringid_name": "obj_2",
+     "text": "Find Johnson before he's captured",
+     "text_source": "locale",
+     "title_index": 5,
+     "used": false
+    },
+    {
+     "exclude": "objective: stringid name does not start with \"title\" (objective text, not a chapter title)",
+     "font": 4,
+     "k": null,
+     "shown_by": [],
+     "stringid_name": "obj_3",
+     "text": "Rescue Johnson and his squad",
+     "text_source": "locale",
+     "title_index": 6,
+     "used": false
+    },
+    {
+     "exclude": "objective: stringid name does not start with \"title\" (objective text, not a chapter title)",
+     "font": 4,
+     "k": null,
+     "shown_by": [],
+     "stringid_name": "obj_4",
+     "text": "Stay alive - Pelican inbound",
+     "text_source": "locale",
+     "title_index": 7,
+     "used": false
+    }
+   ],
+   "code": "010_jungle",
+   "cutscene": false,
+   "legacy_map_id": 3010,
+   "map_id": "_map_id_halo3_sierra_117",
+   "n": 2,
+   "name": "Sierra 117"
+  },
+  {
+   "chapters": [
+    {
+     "exclude": null,
+     "font": 4,
+     "k": 1,
+     "shown_by": [
+      "020_title1"
+     ],
+     "stringid_name": "title_1",
+     "text": "Know Your Role...",
+     "text_source": "locale",
+     "title_index": 0,
+     "used": true
+    },
+    {
+     "exclude": null,
+     "font": 4,
+     "k": 2,
+     "shown_by": [
+      "020_title2"
+     ],
+     "stringid_name": "title_2",
+     "text": "Gift with Purchase",
+     "text_source": "locale",
+     "title_index": 1,
+     "used": true
+    },
+    {
+     "exclude": null,
+     "font": 4,
+     "k": 3,
+     "shown_by": [
+      "020_title3"
+     ],
+     "stringid_name": "title_3",
+     "text": "Last One Out, Get the Lights",
+     "text_source": "locale",
+     "title_index": 2,
+     "used": true
+    },
+    {
+     "exclude": "objective: stringid name does not start with \"title\" (objective text, not a chapter title)",
+     "font": 4,
+     "k": null,
+     "shown_by": [],
+     "stringid_name": "obj_0",
+     "text": "Secure perimeter defenses",
+     "text_source": "locale",
+     "title_index": 3,
+     "used": false
+    },
+    {
+     "exclude": "objective: stringid name does not start with \"title\" (objective text, not a chapter title)",
+     "font": 4,
+     "k": null,
+     "shown_by": [],
+     "stringid_name": "obj_1",
+     "text": "Neutralize hostiles in the hangar",
+     "text_source": "locale",
+     "title_index": 4,
+     "used": false
+    },
+    {
+     "exclude": "objective: stringid name does not start with \"title\" (objective text, not a chapter title)",
+     "font": 4,
+     "k": null,
+     "shown_by": [],
+     "stringid_name": "obj_2",
+     "text": "Get back to the ops-center",
+     "text_source": "locale",
+     "title_index": 5,
+     "used": false
+    },
+    {
+     "exclude": "objective: stringid name does not start with \"title\" (objective text, not a chapter title)",
+     "font": 4,
+     "k": null,
+     "shown_by": [],
+     "stringid_name": "obj_3",
+     "text": "Rescue marines in the barracks",
+     "text_source": "locale",
+     "title_index": 6,
+     "used": false
+    },
+    {
+     "exclude": "objective: stringid name does not start with \"title\" (objective text, not a chapter title)",
+     "font": 4,
+     "k": null,
+     "shown_by": [],
+     "stringid_name": "obj_4",
+     "text": "Evac via the landing-pad",
+     "text_source": "locale",
+     "title_index": 7,
+     "used": false
+    },
+    {
+     "exclude": "objective: stringid name does not start with \"title\" (objective text, not a chapter title)",
+     "font": 4,
+     "k": null,
+     "shown_by": [],
+     "stringid_name": "obj_5",
+     "text": "Return to the ops-center, arm the bomb",
+     "text_source": "locale",
+     "title_index": 8,
+     "used": false
+    },
+    {
+     "exclude": "objective: stringid name does not start with \"title\" (objective text, not a chapter title)",
+     "font": 4,
+     "k": null,
+     "shown_by": [],
+     "stringid_name": "obj_6",
+     "text": "Escape - Find the elevator in the hangar",
+     "text_source": "locale",
+     "title_index": 9,
+     "used": false
+    }
+   ],
+   "code": "020_base",
+   "cutscene": false,
+   "legacy_map_id": 3020,
+   "map_id": "_map_id_halo3_crows_nest",
+   "n": 3,
+   "name": "Crows Nest"
+  },
+  {
+   "chapters": [
+    {
+     "exclude": null,
+     "font": 4,
+     "k": 1,
+     "shown_by": [
+      "sc_elev_title1"
+     ],
+     "stringid_name": "title_1",
+     "text": "Full Contact Safari",
+     "text_source": "locale",
+     "title_index": 0,
+     "used": true
+    },
+    {
+     "exclude": null,
+     "font": 4,
+     "k": 2,
+     "shown_by": [
+      "sc_bridge_title2",
+      "sc_bridge_title2_insertion"
+     ],
+     "stringid_name": "title_2",
+     "text": "The Broken Path",
+     "text_source": "locale",
+     "title_index": 1,
+     "used": true
+    },
+    {
+     "exclude": "objective: stringid name does not start with \"title\" (objective text, not a chapter title)",
+     "font": 4,
+     "k": null,
+     "shown_by": [],
+     "stringid_name": "obj_0",
+     "text": "Lead marines away from the base",
+     "text_source": "locale",
+     "title_index": 2,
+     "used": false
+    },
+    {
+     "exclude": "objective: stringid name does not start with \"title\" (objective text, not a chapter title)",
+     "font": 4,
+     "k": null,
+     "shown_by": [],
+     "stringid_name": "obj_1",
+     "text": "Get to the town of Voi",
+     "text_source": "locale",
+     "title_index": 3,
+     "used": false
+    }
+   ],
+   "code": "030_outskirts",
+   "cutscene": false,
+   "legacy_map_id": 3030,
+   "map_id": "_map_id_halo3_tsavo_highway",
+   "n": 4,
+   "name": "Tsavo Highway"
+  },
+  {
+   "chapters": [
+    {
+     "exclude": null,
+     "font": 4,
+     "k": 1,
+     "shown_by": [
+      "040_title1"
+     ],
+     "stringid_name": "title_1",
+     "text": "Ghost Town",
+     "text_source": "locale",
+     "title_index": 0,
+     "used": true
+    },
+    {
+     "exclude": "unused: no cinematic_set_title shows it",
+     "font": 4,
+     "k": null,
+     "shown_by": [],
+     "stringid_name": "title_2",
+     "text": "Think Big",
+     "text_source": "locale",
+     "title_index": 1,
+     "used": false
+    },
+    {
+     "exclude": null,
+     "font": 4,
+     "k": 2,
+     "shown_by": [
+      "040_title2",
+      "040_title2_insert"
+     ],
+     "stringid_name": "title_3",
+     "text": "Judgment",
+     "text_source": "locale",
+     "title_index": 2,
+     "used": true
+    },
+    {
+     "exclude": "objective: stringid name does not start with \"title\" (objective text, not a chapter title)",
+     "font": 4,
+     "k": null,
+     "shown_by": [],
+     "stringid_name": "obj_0",
+     "text": "Destroy first anti-air Wraith",
+     "text_source": "locale",
+     "title_index": 3,
+     "used": false
+    },
+    {
+     "exclude": "objective: stringid name does not start with \"title\" (objective text, not a chapter title)",
+     "font": 4,
+     "k": null,
+     "shown_by": [],
+     "stringid_name": "obj_1",
+     "text": "Destroy all other Wraiths",
+     "text_source": "locale",
+     "title_index": 4,
+     "used": false
+    },
+    {
+     "exclude": "objective: stringid name does not start with \"title\" (objective text, not a chapter title)",
+     "font": 4,
+     "k": null,
+     "shown_by": [],
+     "stringid_name": "obj_2",
+     "text": "Kill the Scarab tank",
+     "text_source": "locale",
+     "title_index": 5,
+     "used": false
+    },
+    {
+     "exclude": "objective: stringid name does not start with \"title\" (objective text, not a chapter title)",
+     "font": 4,
+     "k": null,
+     "shown_by": [],
+     "stringid_name": "obj_3",
+     "text": "Neutralize the anti-air cannon",
+     "text_source": "locale",
+     "title_index": 6,
+     "used": false
+    }
+   ],
+   "code": "040_voi",
+   "cutscene": false,
+   "legacy_map_id": 3040,
+   "map_id": "_map_id_halo3_the_storm",
+   "n": 5,
+   "name": "The Storm"
+  },
+  {
+   "chapters": [
+    {
+     "exclude": null,
+     "font": 4,
+     "k": 1,
+     "shown_by": [
+      "chapter_home"
+     ],
+     "stringid_name": "title_1",
+     "text": "It Followed Me Home",
+     "text_source": "locale",
+     "title_index": 0,
+     "used": true
+    },
+    {
+     "exclude": null,
+     "font": 4,
+     "k": 2,
+     "shown_by": [
+      "chapter_shadow"
+     ],
+     "stringid_name": "title_2",
+     "text": "Shadow of Intent",
+     "text_source": "locale",
+     "title_index": 1,
+     "used": true
+    },
+    {
+     "exclude": null,
+     "font": 4,
+     "k": 3,
+     "shown_by": [
+      "chapter_booger"
+     ],
+     "stringid_name": "title_3",
+     "text": "Infinite Devil Machine",
+     "text_source": "locale",
+     "title_index": 2,
+     "used": true
+    },
+    {
+     "exclude": "objective: stringid name does not start with \"title\" (objective text, not a chapter title)",
+     "font": 4,
+     "k": null,
+     "shown_by": [],
+     "stringid_name": "obj_0",
+     "text": "Find the crashed Flood ship",
+     "text_source": "locale",
+     "title_index": 3,
+     "used": false
+    },
+    {
+     "exclude": "objective: stringid name does not start with \"title\" (objective text, not a chapter title)",
+     "font": 4,
+     "k": null,
+     "shown_by": [],
+     "stringid_name": "obj_1",
+     "text": "Search the ship for Cortana",
+     "text_source": "locale",
+     "title_index": 4,
+     "used": false
+    }
+   ],
+   "code": "050_floodvoi",
+   "cutscene": false,
+   "legacy_map_id": 3050,
+   "map_id": "_map_id_halo3_floodgate",
+   "n": 6,
+   "name": "Floodgate"
+  },
+  {
+   "chapters": [
+    {
+     "exclude": null,
+     "font": 4,
+     "k": 1,
+     "shown_by": [
+      "070_chapter_installation"
+     ],
+     "stringid_name": "title_1",
+     "text": "Installation 00",
+     "text_source": "locale",
+     "title_index": 0,
+     "used": true
+    },
+    {
+     "exclude": null,
+     "font": 4,
+     "k": 2,
+     "shown_by": [
+      "070_chapter_forward"
+     ],
+     "stringid_name": "title_2",
+     "text": "Forward Unto Dawn",
+     "text_source": "locale",
+     "title_index": 1,
+     "used": true
+    },
+    {
+     "exclude": null,
+     "font": 4,
+     "k": 3,
+     "shown_by": [
+      "070_chapter_real_men"
+     ],
+     "stringid_name": "title_3",
+     "text": "Real Men Don't Read Maps",
+     "text_source": "locale",
+     "title_index": 2,
+     "used": true
+    },
+    {
+     "exclude": "objective: stringid name does not start with \"title\" (objective text, not a chapter title)",
+     "font": 4,
+     "k": null,
+     "shown_by": [],
+     "stringid_name": "obj_0",
+     "text": "Eliminate hostile anti-air units",
+     "text_source": "locale",
+     "title_index": 3,
+     "used": false
+    },
+    {
+     "exclude": "objective: stringid name does not start with \"title\" (objective text, not a chapter title)",
+     "font": 4,
+     "k": null,
+     "shown_by": [],
+     "stringid_name": "obj_1",
+     "text": "Lead friendly armor through the wall",
+     "text_source": "locale",
+     "title_index": 4,
+     "used": false
+    },
+    {
+     "exclude": "objective: stringid name does not start with \"title\" (objective text, not a chapter title)",
+     "font": 4,
+     "k": null,
+     "shown_by": [],
+     "stringid_name": "obj_2",
+     "text": "Locate the Cartographer",
+     "text_source": "locale",
+     "title_index": 5,
+     "used": false
+    },
+    {
+     "exclude": "objective: stringid name does not start with \"title\" (objective text, not a chapter title)",
+     "font": 4,
+     "k": null,
+     "shown_by": [],
+     "stringid_name": "obj_3",
+     "text": "Head downstairs for evac",
+     "text_source": "locale",
+     "title_index": 6,
+     "used": false
+    }
+   ],
+   "code": "070_waste",
+   "cutscene": false,
+   "legacy_map_id": 3070,
+   "map_id": "_map_id_halo3_the_ark",
+   "n": 7,
+   "name": "The Ark"
+  },
+  {
+   "chapters": [
+    {
+     "exclude": null,
+     "font": 4,
+     "k": 1,
+     "shown_by": [
+      "100_title1"
+     ],
+     "stringid_name": "title_1",
+     "text": "Trident",
+     "text_source": "locale",
+     "title_index": 0,
+     "used": true
+    },
+    {
+     "exclude": null,
+     "font": 4,
+     "k": 2,
+     "shown_by": [
+      "100_title2"
+     ],
+     "stringid_name": "title_2",
+     "text": "If You Want it Done Right...",
+     "text_source": "locale",
+     "title_index": 1,
+     "used": true
+    },
+    {
+     "exclude": null,
+     "font": 4,
+     "k": 3,
+     "shown_by": [
+      "100_title3"
+     ],
+     "stringid_name": "title_3",
+     "text": "Journey's End",
+     "text_source": "locale",
+     "title_index": 2,
+     "used": true
+    },
+    {
+     "exclude": null,
+     "font": 4,
+     "k": 4,
+     "shown_by": [
+      "100_title4"
+     ],
+     "stringid_name": "title_4",
+     "text": "Revelation",
+     "text_source": "locale",
+     "title_index": 3,
+     "used": true
+    },
+    {
+     "exclude": "objective: stringid name does not start with \"title\" (objective text, not a chapter title)",
+     "font": 4,
+     "k": null,
+     "shown_by": [],
+     "stringid_name": "obj_0",
+     "text": "Deactivate first barrier tower",
+     "text_source": "locale",
+     "title_index": 4,
+     "used": false
+    },
+    {
+     "exclude": "objective: stringid name does not start with \"title\" (objective text, not a chapter title)",
+     "font": 4,
+     "k": null,
+     "shown_by": [],
+     "stringid_name": "obj_1",
+     "text": "Deactivate final barrier tower",
+     "text_source": "locale",
+     "title_index": 5,
+     "used": false
+    },
+    {
+     "exclude": "objective: stringid name does not start with \"title\" (objective text, not a chapter title)",
+     "font": 4,
+     "k": null,
+     "shown_by": [],
+     "stringid_name": "obj_2",
+     "text": "Breach the Citadel",
+     "text_source": "locale",
+     "title_index": 6,
+     "used": false
+    },
+    {
+     "exclude": "objective: stringid name does not start with \"title\" (objective text, not a chapter title)",
+     "font": 4,
+     "k": null,
+     "shown_by": [],
+     "stringid_name": "obj_3",
+     "text": "Stop Truth from firing the rings",
+     "text_source": "locale",
+     "title_index": 7,
+     "used": false
+    },
+    {
+     "exclude": "objective: stringid name does not start with \"title\" (objective text, not a chapter title)",
+     "font": 4,
+     "k": null,
+     "shown_by": [],
+     "stringid_name": "obj_4",
+     "text": "Escape the Flood",
+     "text_source": "locale",
+     "title_index": 8,
+     "used": false
+    }
+   ],
+   "code": "100_citadel",
+   "cutscene": false,
+   "legacy_map_id": 3100,
+   "map_id": "_map_id_halo3_the_covenant",
+   "n": 8,
+   "name": "The Covenant"
+  },
+  {
+   "chapters": [
+    {
+     "exclude": null,
+     "font": 4,
+     "k": 1,
+     "shown_by": [
+      "110_title1"
+     ],
+     "stringid_name": "title_1",
+     "text": "Rampant",
+     "text_source": "locale",
+     "title_index": 0,
+     "used": true
+    },
+    {
+     "exclude": null,
+     "font": 4,
+     "k": 2,
+     "shown_by": [
+      "110_title2"
+     ],
+     "stringid_name": "title_2",
+     "text": "Nor Hell a Fury...",
+     "text_source": "locale",
+     "title_index": 1,
+     "used": true
+    },
+    {
+     "exclude": "objective: stringid name does not start with \"title\" (objective text, not a chapter title)",
+     "font": 4,
+     "k": null,
+     "shown_by": [],
+     "stringid_name": "obj_0",
+     "text": "Find Cortana",
+     "text_source": "locale",
+     "title_index": 2,
+     "used": false
+    },
+    {
+     "exclude": "objective: stringid name does not start with \"title\" (objective text, not a chapter title)",
+     "font": 4,
+     "k": null,
+     "shown_by": [],
+     "stringid_name": "obj_1",
+     "text": "Destroy the reactor",
+     "text_source": "locale",
+     "title_index": 3,
+     "used": false
+    },
+    {
+     "exclude": "objective: stringid name does not start with \"title\" (objective text, not a chapter title)",
+     "font": 4,
+     "k": null,
+     "shown_by": [],
+     "stringid_name": "obj_2",
+     "text": "Escape High Charity",
+     "text_source": "locale",
+     "title_index": 4,
+     "used": false
+    }
+   ],
+   "code": "110_hc",
+   "cutscene": false,
+   "legacy_map_id": 3110,
+   "map_id": "_map_id_halo3_cortana",
+   "n": 9,
+   "name": "Cortana"
+  },
+  {
+   "chapters": [
+    {
+     "exclude": null,
+     "font": 4,
+     "k": 1,
+     "shown_by": [
+      "120_title1"
+     ],
+     "stringid_name": "title_1",
+     "text": "Full Circle",
+     "text_source": "locale",
+     "title_index": 0,
+     "used": true
+    },
+    {
+     "exclude": null,
+     "font": 4,
+     "k": 2,
+     "shown_by": [
+      "120_title2"
+     ],
+     "stringid_name": "title_2",
+     "text": "The Way the World Ends",
+     "text_source": "locale",
+     "title_index": 1,
+     "used": true
+    },
+    {
+     "exclude": "objective: stringid name does not start with \"title\" (objective text, not a chapter title)",
+     "font": 4,
+     "k": null,
+     "shown_by": [],
+     "stringid_name": "obj_0",
+     "text": "Find the Control Room",
+     "text_source": "locale",
+     "title_index": 2,
+     "used": false
+    },
+    {
+     "exclude": "objective: stringid name does not start with \"title\" (objective text, not a chapter title)",
+     "font": 4,
+     "k": null,
+     "shown_by": [],
+     "stringid_name": "obj_1",
+     "text": "Kill the Monitor, activate Halo",
+     "text_source": "locale",
+     "title_index": 3,
+     "used": false
+    },
+    {
+     "exclude": "objective: stringid name does not start with \"title\" (objective text, not a chapter title)",
+     "font": 4,
+     "k": null,
+     "shown_by": [],
+     "stringid_name": "obj_2",
+     "text": "Get to the Frigate",
+     "text_source": "locale",
+     "title_index": 4,
+     "used": false
+    }
+   ],
+   "code": "120_halo",
+   "cutscene": false,
+   "legacy_map_id": 3120,
+   "map_id": "_map_id_halo3_halo",
+   "n": 10,
+   "name": "Halo"
+  },
+  {
+   "chapters": [
+    {
+     "exclude": "blank: no English text",
+     "font": 0,
+     "k": null,
+     "shown_by": [],
+     "stringid_name": "title_1",
+     "text": "Title 1",
+     "text_source": "stringid",
+     "title_index": 0,
+     "used": false
+    }
+   ],
+   "code": "130_epilogue",
+   "cutscene": true,
+   "legacy_map_id": 3130,
+   "map_id": "_map_id_halo3_epilogue",
+   "n": 11,
+   "name": "Epilogue"
+  }
+ ],
+ "rule": "Chapter = scenario cutscene title whose stringid name starts with \"title\", non-blank English locale text, shown by cinematic_set_title (or _delayed) from a script that is reachable (startup/continuous/command, or woken/called from a reachable script). k (1..9) follows K_ORDER (frozen once an ADR accepts the ID scheme; append-only). Everything else carries an exclude reason."
+}
