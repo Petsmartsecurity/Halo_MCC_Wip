@@ -1,0 +1,1332 @@
+{
+ "engine": "Halo3ODST",
+ "hub": "h100",
+ "missions": [
+  {
+   "n": 1,
+   "code": "c100",
+   "map_id": "_map_id_halo3odst_prepare_to_drop",
+   "legacy_id": 4100,
+   "name": "Prepare to Drop",
+   "scenario": "levels\\atlas\\c100\\c100",
+   "map_type": "solo",
+   "sub_type": "cinematic",
+   "game_won_calls": 1,
+   "game_lost_calls": 0,
+   "next_level_args": [
+    "h100",
+    "h100"
+   ],
+   "beacons_found": [],
+   "audio_log_scripts": [],
+   "mission_segments": [],
+   "titles": [],
+   "titles_set_by_script": [],
+   "counts": {
+    "squad_groups": 0,
+    "squads": 0,
+    "zones": 0,
+    "scripts": 132,
+    "tags": 5965
+   },
+   "build": "May 16 2023 11:44:41"
+  },
+  {
+   "n": 2,
+   "code": "h100",
+   "map_id": "_map_id_halo3odst_mombasa_streets",
+   "legacy_id": 5000,
+   "name": "Mombasa Streets",
+   "scenario": "levels\\atlas\\h100\\h100",
+   "map_type": "solo",
+   "sub_type": "hub",
+   "game_won_calls": 2,
+   "game_lost_calls": 0,
+   "next_level_args": [
+    "l200",
+    "l200",
+    "sc100",
+    "sc110",
+    "sc120",
+    "sc130",
+    "sc140",
+    "sc150"
+   ],
+   "beacons_found": [
+    "sc100",
+    "sc110",
+    "sc120",
+    "sc130",
+    "sc140",
+    "sc150"
+   ],
+   "audio_log_scripts": [
+    "arg_sc110_01",
+    "arg_sc110_02",
+    "arg_sc110_03",
+    "arg_sc110_04",
+    "arg_sc110_05",
+    "arg_sc110_06",
+    "arg_sc120_01",
+    "arg_sc120_02",
+    "arg_sc120_03",
+    "arg_sc120_04",
+    "arg_sc120_05",
+    "arg_sc120_06",
+    "arg_sc130_01",
+    "arg_sc130_02",
+    "arg_sc130_03",
+    "arg_sc130_04",
+    "arg_sc130_05",
+    "arg_sc130_06",
+    "arg_sc140_01",
+    "arg_sc140_02",
+    "arg_sc140_03",
+    "arg_sc140_04",
+    "arg_sc140_05",
+    "arg_sc140_06",
+    "arg_sc150_01",
+    "arg_sc150_02",
+    "arg_sc150_03",
+    "arg_sc150_04",
+    "arg_sc150_05"
+   ],
+   "mission_segments": [
+    "l100_000_intro",
+    "l100_002_pod_eject",
+    "l100_010_enc_roundabout",
+    "l100_011_training_phone",
+    "l100_012_training_phone_answered",
+    "l100_013_training_pda_prompt",
+    "l100_015_roundabout_proceed",
+    "l100_020_enc_courtyard",
+    "l100_021_enc_courtyard",
+    "l100_030_enc_building",
+    "l100_040_beacon_room",
+    "l100_001_look_training",
+    "h100_post_sc100",
+    "h100_post_sc110",
+    "h100_post_sc120",
+    "h100_post_sc130",
+    "h100_post_sc140",
+    "h100_post_sc150"
+   ],
+   "titles": [
+    {
+     "i": 0,
+     "text": "THE ROOKIE"
+    },
+    {
+     "i": 1,
+     "text": "Occupied city center"
+    },
+    {
+     "i": 2,
+     "text": "6 hours after drop"
+    },
+    {
+     "i": 3,
+     "text": "Objective Completed!\r\n î  Continue"
+    },
+    {
+     "i": 4,
+     "text": "Contact city SUPERINTENDENT"
+    },
+    {
+     "i": 5,
+     "text": "Contact city SUPERINTENDENT\r\n î  Continue"
+    },
+    {
+     "i": 6,
+     "text": "Search TAYARI PLAZA for ODST squadmate"
+    },
+    {
+     "i": 7,
+     "text": "Search TAYARI PLAZA for ODST squadmate\r\n î  Continue"
+    },
+    {
+     "i": 8,
+     "text": "Search UPLIFT RESERVE for ODST squadmate"
+    },
+    {
+     "i": 9,
+     "text": "Search KIZINGO BOULEVARD for ODST squadmate"
+    },
+    {
+     "i": 10,
+     "text": "Search ONI ALPHA SITE for ODST squadmate"
+    },
+    {
+     "i": 11,
+     "text": "Search NMPD HEADQUARTERS for ODST squadmate"
+    },
+    {
+     "i": 12,
+     "text": "Search KIKOWANI STATION for ODST squadmate"
+    },
+    {
+     "i": 13,
+     "text": "Locate entrance to CITY UNDERGROUND"
+    },
+    {
+     "i": 14,
+     "text": "New COMM data!"
+    },
+    {
+     "i": 15,
+     "text": "New INTEL data!"
+    },
+    {
+     "i": 16,
+     "text": "New INTEL data!\r\n î  Continue"
+    },
+    {
+     "i": 17,
+     "text": "Good Samaritan Achievement no longer available\r\n î  Continue"
+    },
+    {
+     "i": 18,
+     "text": " "
+    },
+    {
+     "i": 19,
+     "text": " "
+    },
+    {
+     "i": 20,
+     "text": " "
+    },
+    {
+     "i": 21,
+     "text": "Use  î  to look around the pod"
+    },
+    {
+     "i": 22,
+     "text": "Look settings assigned"
+    },
+    {
+     "i": 23,
+     "text": "Do you like these settings?\r\n   î  Accept Settings    î  Invert Camera"
+    },
+    {
+     "i": 24,
+     "text": "Inverting camera controls"
+    },
+    {
+     "i": 25,
+     "text": "Your aiming has been set to Normal\r\nSettings can be changed from the PAUSE Menu"
+    },
+    {
+     "i": 26,
+     "text": "Your aiming has been set to Inverted\r\nSettings can be changed from the PAUSE Menu"
+    },
+    {
+     "i": 27,
+     "text": "Your aiming has been set to Normal\r\n î  Continue"
+    },
+    {
+     "i": 28,
+     "text": "Your aiming has been set to Inverted\r\n î  Continue"
+    },
+    {
+     "i": 29,
+     "text": "Settings can be changed from the PAUSE Menu\r\n î  Continue"
+    },
+    {
+     "i": 30,
+     "text": "Initiate emergency hatch release"
+    },
+    {
+     "i": 31,
+     "text": "Arm explosive bolts to exit pod"
+    },
+    {
+     "i": 32,
+     "text": "3 bolts remaining"
+    },
+    {
+     "i": 33,
+     "text": "2 bolts remaining"
+    },
+    {
+     "i": 34,
+     "text": "1 bolt remaining"
+    },
+    {
+     "i": 35,
+     "text": "Eject sequence initiated"
+    },
+    {
+     "i": 36,
+     "text": "> <"
+    },
+    {
+     "i": 37,
+     "text": "> . <"
+    },
+    {
+     "i": 38,
+     "text": "> . . <"
+    },
+    {
+     "i": 39,
+     "text": "> . . . <"
+    },
+    {
+     "i": 40,
+     "text": "SUPERINTENDENT ONLINE"
+    },
+    {
+     "i": 41,
+     "text": "< SUPERINTENDENT ONLINE >"
+    },
+    {
+     "i": 42,
+     "text": "< < SUPERINTENDENT ONLINE > >"
+    },
+    {
+     "i": 43,
+     "text": "< < < SUPERINTENDENT ONLINE > > >"
+    },
+    {
+     "i": 44,
+     "text": "AUTH:[DARE.V.500341(S1)]"
+    },
+    {
+     "i": 45,
+     "text": "SEC:[ONI.PRTCL-1A]"
+    },
+    {
+     "i": 46,
+     "text": "PASSWORD:[VERGIL]"
+    },
+    {
+     "i": 47,
+     "text": "CONNECTION ESTABLISHED!"
+    },
+    {
+     "i": 48,
+     "text": "DOWNLOADING CITY MAP"
+    },
+    {
+     "i": 49,
+     "text": "> DOWNLOADING CITY MAP <"
+    },
+    {
+     "i": 50,
+     "text": "> > DOWNLOADING CITY MAP < <"
+    },
+    {
+     "i": 51,
+     "text": "> > > DOWNLOADING CITY MAP < < <"
+    },
+    {
+     "i": 52,
+     "text": "SIGNAL LOST"
+    },
+    {
+     "i": 53,
+     "text": ". SIGNAL LOST ."
+    },
+    {
+     "i": 54,
+     "text": ". . SIGNAL LOST . ."
+    },
+    {
+     "i": 55,
+     "text": ". . . SIGNAL LOST . . ."
+    },
+    {
+     "i": 56,
+     "text": "Your STAMINA is low!"
+    },
+    {
+     "i": 57,
+     "text": "Avoid combat to regain STAMINA"
+    },
+    {
+     "i": 58,
+     "text": "STAMINA restored!"
+    },
+    {
+     "i": 59,
+     "text": "Your HEALTH is low!"
+    },
+    {
+     "i": 60,
+     "text": "Find a medical kiosk to restore HEALTH"
+    },
+    {
+     "i": 61,
+     "text": "HEALTH restored!"
+    },
+    {
+     "i": 62,
+     "text": "Would you like to repeat HEALTH training?\r\n   î  Repeat    î  Decline"
+    },
+    {
+     "i": 63,
+     "text": "Your VISR is currently active\r\n î  Continue"
+    },
+    {
+     "i": 64,
+     "text": "Press î  to activate your VISR"
+    },
+    {
+     "i": 65,
+     "text": "Your VISR will help with target identification\r\n î  Continue"
+    },
+    {
+     "i": 66,
+     "text": "Friendly units appear GREEN\r\n î  Continue"
+    },
+    {
+     "i": 67,
+     "text": "Enemy units appear RED\r\n î  Continue"
+    },
+    {
+     "i": 68,
+     "text": "Equipment and unlocked doors appear BLUE\r\n î  Continue"
+    },
+    {
+     "i": 69,
+     "text": "Important objects appear YELLOW\r\n î  Continue"
+    },
+    {
+     "i": 70,
+     "text": "Would you like to repeat VISR training?\r\n   î Repeat    î  Decline"
+    },
+    {
+     "i": 71,
+     "text": "Use your VISR to conduct a detailed search\r\n î  Continue"
+    },
+    {
+     "i": 72,
+     "text": "You are separated from your ODST squad\r\n î  Continue"
+    },
+    {
+     "i": 73,
+     "text": "Contact city SUPERINTENDENT for assistance\r\n î  Continue"
+    },
+    {
+     "i": 74,
+     "text": "Press  î  or  î  for assistance"
+    },
+    {
+     "i": 75,
+     "text": "Press  î  to activate VISR database"
+    },
+    {
+     "i": 76,
+     "text": "NAV data will help you find your ODST squad\r\n î  Continue"
+    },
+    {
+     "i": 77,
+     "text": "The green arrow indicates your current location\r\n î  Continue"
+    },
+    {
+     "i": 78,
+     "text": "Use î  to move map"
+    },
+    {
+     "i": 79,
+     "text": "Use î  to zoom map"
+    },
+    {
+     "i": 80,
+     "text": "Press  î  to place a waypoint\r\n î  Continue"
+    },
+    {
+     "i": 81,
+     "text": "Press  î  to remove waypoint"
+    },
+    {
+     "i": 82,
+     "text": "Note the waypoint marker in your compass\r\n î  Continue"
+    },
+    {
+     "i": 83,
+     "text": "Press  î  to cycle waypoint selection"
+    },
+    {
+     "i": 84,
+     "text": "New NAV data!\r\n î  Continue"
+    },
+    {
+     "i": 85,
+     "text": "New NAV data!"
+    },
+    {
+     "i": 86,
+     "text": "Use  î  or  î  to select the TAYARI PLAZA beacon"
+    },
+    {
+     "i": 87,
+     "text": "Note the beacon marker in your compass\r\n î  Continue"
+    },
+    {
+     "i": 88,
+     "text": "TAYARI PLAZA is the last known location of an ODST squadmate\r\n î  Continue"
+    },
+    {
+     "i": 89,
+     "text": "Proceed to the beacon and begin your search\r\n î  Continue"
+    },
+    {
+     "i": 90,
+     "text": "Press  î  or  î  to check INTEL data"
+    },
+    {
+     "i": 91,
+     "text": "All mission objectives will be stored here\r\n î  Continue"
+    },
+    {
+     "i": 92,
+     "text": "Press  î  or  î  to check COMM data"
+    },
+    {
+     "i": 93,
+     "text": "You may find COMM data hidden in the city\r\n î  Continue"
+    },
+    {
+     "i": 94,
+     "text": "All audio and visual data will be stored here\r\n î  Continue"
+    },
+    {
+     "i": 95,
+     "text": "Would you like to repeat VISR database training?\r\n   î  Repeat    î  Decline"
+    },
+    {
+     "i": 96,
+     "text": "Press  î  or  î  to deactivate VISR database"
+    },
+    {
+     "i": 97,
+     "text": "You have reached the NAV beacon\r\n î  Continue"
+    },
+    {
+     "i": 98,
+     "text": "Search building for a clue to your squadmate's location\r\n î  Continue"
+    },
+    {
+     "i": 99,
+     "text": "Your STAMINA will regenerate over time\r\n î  Continue"
+    },
+    {
+     "i": 100,
+     "text": "Avoid combat to regain STAMINA\r\n î  Continue"
+    },
+    {
+     "i": 101,
+     "text": "Find a medical kiosk to restore HEALTH\r\n î  Continue"
+    },
+    {
+     "i": 102,
+     "text": "Superintendent SUPPLY-CACHE unlocked!\r\n î  Continue"
+    },
+    {
+     "i": 103,
+     "text": "Check NAV data for supply-cache locations\r\n î  Continue"
+    },
+    {
+     "i": 104,
+     "text": "Search this sector for the BEACON"
+    },
+    {
+     "i": 105,
+     "text": "The BEACON is nearby"
+    },
+    {
+     "i": 106,
+     "text": "Cooperative Checkpoint Unlocked"
+    },
+    {
+     "i": 107,
+     "text": "UPLIFT RESERVE is the last known location of an ODST squadmate\r\n î  Continue"
+    },
+    {
+     "i": 108,
+     "text": "Note the beacon marker in your compass\r\n î  Continue"
+    },
+    {
+     "i": 109,
+     "text": "Would you like to perform TRAINING?\r\n   î  Accept    î  Decline"
+    },
+    {
+     "i": 110,
+     "text": "COMM data downloaded"
+    },
+    {
+     "i": 111,
+     "text": "Playing COMM data"
+    },
+    {
+     "i": 112,
+     "text": "Use  î  or  î  to select data block"
+    },
+    {
+     "i": 113,
+     "text": "Press  î  to play COMM data and  î  to stop"
+    },
+    {
+     "i": 114,
+     "text": "COMM data will play even if you close your VISR database\r\n î  Continue"
+    },
+    {
+     "i": 115,
+     "text": "Press  î  or  î  to deactivate VISR database"
+    }
+   ],
+   "titles_set_by_script": [
+    0,
+    1,
+    2
+   ],
+   "counts": {
+    "squad_groups": 124,
+    "squads": 369,
+    "zones": 24,
+    "scripts": 999,
+    "tags": 22005
+   },
+   "build": "May 16 2023 11:44:41"
+  },
+  {
+   "n": 3,
+   "code": "sc100",
+   "map_id": "_map_id_halo3odst_tayari_plaza",
+   "legacy_id": 6100,
+   "name": "Tayari Plaza",
+   "scenario": "levels\\atlas\\sc100\\sc100",
+   "map_type": "solo",
+   "sub_type": "scene",
+   "game_won_calls": 2,
+   "game_lost_calls": 0,
+   "next_level_args": [],
+   "beacons_found": [],
+   "audio_log_scripts": [],
+   "mission_segments": [
+    "sc100_01_enc_training01",
+    "sc100_02_enc_training02",
+    "sc100_03_enc_training03",
+    "sc100_04_enc_training04",
+    "sc100_05_enc_training05"
+   ],
+   "titles": [
+    {
+     "i": 0,
+     "text": "BUCK"
+    },
+    {
+     "i": 1,
+     "text": "Tayari Plaza"
+    },
+    {
+     "i": 2,
+     "text": "Immediately after drop"
+    },
+    {
+     "i": 3,
+     "text": null
+    },
+    {
+     "i": 4,
+     "text": "Find Dare's crash-site"
+    },
+    {
+     "i": 5,
+     "text": "Open crashed drop-pod"
+    },
+    {
+     "i": 6,
+     "text": " "
+    },
+    {
+     "i": 7,
+     "text": "New INTEL data!"
+    },
+    {
+     "i": 8,
+     "text": "Cooperative Checkpoint Unlocked"
+    }
+   ],
+   "titles_set_by_script": [
+    0,
+    1,
+    2
+   ],
+   "counts": {
+    "squad_groups": 22,
+    "squads": 231,
+    "zones": 4,
+    "scripts": 356,
+    "tags": 20778
+   },
+   "build": "May 16 2023 11:44:41"
+  },
+  {
+   "n": 4,
+   "code": "sc110",
+   "map_id": "_map_id_halo3odst_uplift_reserve",
+   "legacy_id": 6110,
+   "name": "Uplift Reserve",
+   "scenario": "levels\\atlas\\sc110\\sc110",
+   "map_type": "solo",
+   "sub_type": "scene",
+   "game_won_calls": 2,
+   "game_lost_calls": 0,
+   "next_level_args": [],
+   "beacons_found": [],
+   "audio_log_scripts": [],
+   "mission_segments": [
+    "sc110_10_pod_01",
+    "sc110_20_pod_02",
+    "sc110_30_pod_03",
+    "sc110_40_pod_04"
+   ],
+   "titles": [
+    {
+     "i": 0,
+     "text": "DUTCH"
+    },
+    {
+     "i": 1,
+     "text": "Uplift Nature Reserve"
+    },
+    {
+     "i": 2,
+     "text": "30 minutes after drop"
+    },
+    {
+     "i": 3,
+     "text": "Link up with friendly forces"
+    },
+    {
+     "i": 4,
+     "text": "Find marine second platoon"
+    },
+    {
+     "i": 5,
+     "text": "Find Colonel across bridge"
+    },
+    {
+     "i": 6,
+     "text": "Drive up and out of park"
+    },
+    {
+     "i": 7,
+     "text": " "
+    },
+    {
+     "i": 8,
+     "text": "New INTEL data!"
+    },
+    {
+     "i": 9,
+     "text": "Cooperative Checkpoint Unlocked"
+    }
+   ],
+   "titles_set_by_script": [
+    0,
+    1,
+    2
+   ],
+   "counts": {
+    "squad_groups": 62,
+    "squads": 283,
+    "zones": 7,
+    "scripts": 537,
+    "tags": 20132
+   },
+   "build": "May 16 2023 11:44:41"
+  },
+  {
+   "n": 5,
+   "code": "sc120",
+   "map_id": "_map_id_halo3odst_kizingo_boulevard",
+   "legacy_id": 6120,
+   "name": "Kizingo Boulevard",
+   "scenario": "levels\\atlas\\sc120\\sc120",
+   "map_type": "solo",
+   "sub_type": "scene",
+   "game_won_calls": 2,
+   "game_lost_calls": 0,
+   "next_level_args": [],
+   "beacons_found": [],
+   "audio_log_scripts": [],
+   "mission_segments": [
+    "sc120_10_030_lower",
+    "sc120_20_030_mid",
+    "sc120_30_030_upper",
+    "sc120_40_040",
+    "sc120_50_100"
+   ],
+   "titles": [
+    {
+     "i": 0,
+     "text": "MICKEY"
+    },
+    {
+     "i": 1,
+     "text": "Kizingo Boulevard"
+    },
+    {
+     "i": 2,
+     "text": "90 minutes after drop"
+    },
+    {
+     "i": 3,
+     "text": "Save marines and Scorpion tank"
+    },
+    {
+     "i": 4,
+     "text": "Drive tank to rally point"
+    },
+    {
+     "i": 5,
+     "text": "Rescue Dutch"
+    },
+    {
+     "i": 6,
+     "text": "Help Dutch defend rally point"
+    },
+    {
+     "i": 7,
+     "text": " "
+    },
+    {
+     "i": 8,
+     "text": "New INTEL data!"
+    },
+    {
+     "i": 9,
+     "text": "Cooperative Checkpoint Unlocked"
+    }
+   ],
+   "titles_set_by_script": [
+    0,
+    1,
+    2
+   ],
+   "counts": {
+    "squad_groups": 64,
+    "squads": 274,
+    "zones": 5,
+    "scripts": 440,
+    "tags": 20194
+   },
+   "build": "May 16 2023 11:44:41"
+  },
+  {
+   "n": 6,
+   "code": "sc130",
+   "map_id": "_map_id_halo3odst_oni_alpha_site",
+   "legacy_id": 6130,
+   "name": "ONI Alpha Site",
+   "scenario": "levels\\atlas\\sc130\\sc130",
+   "map_type": "solo",
+   "sub_type": "scene",
+   "game_won_calls": 2,
+   "game_lost_calls": 0,
+   "next_level_args": [],
+   "beacons_found": [],
+   "audio_log_scripts": [],
+   "mission_segments": [
+    "sc130_10_bridge",
+    "sc130_20_main_arena",
+    "sc130_30_lobby",
+    "sc130_40_roof"
+   ],
+   "titles": [
+    {
+     "i": 0,
+     "text": "DUTCH"
+    },
+    {
+     "i": 1,
+     "text": "ONI Alpha Site"
+    },
+    {
+     "i": 2,
+     "text": "2 hours after drop"
+    },
+    {
+     "i": 3,
+     "text": "Arm all charges on bridge"
+    },
+    {
+     "i": 4,
+     "text": "Use detonator in watchtower"
+    },
+    {
+     "i": 5,
+     "text": "Fall back, defend inner courtyard"
+    },
+    {
+     "i": 6,
+     "text": "Retreat, defend ONI building interior"
+    },
+    {
+     "i": 7,
+     "text": "Take elevator to roof for evac"
+    },
+    {
+     "i": 8,
+     "text": " "
+    },
+    {
+     "i": 9,
+     "text": "New INTEL data!"
+    },
+    {
+     "i": 10,
+     "text": "Cooperative Checkpoint Unlocked"
+    }
+   ],
+   "titles_set_by_script": [
+    0,
+    1,
+    2
+   ],
+   "counts": {
+    "squad_groups": 56,
+    "squads": 471,
+    "zones": 6,
+    "scripts": 479,
+    "tags": 19817
+   },
+   "build": "May 16 2023 11:44:41"
+  },
+  {
+   "n": 7,
+   "code": "sc140",
+   "map_id": "_map_id_halo3odst_nmpd_hq",
+   "legacy_id": 6140,
+   "name": "NMPD HQ",
+   "scenario": "levels\\atlas\\sc140\\sc140",
+   "map_type": "solo",
+   "sub_type": "scene",
+   "game_won_calls": 2,
+   "game_lost_calls": 0,
+   "next_level_args": [],
+   "beacons_found": [],
+   "audio_log_scripts": [],
+   "mission_segments": [
+    "sc140_01_enc_intro",
+    "sc140_02_enc_cell_1a",
+    "sc140_03_enc_cell_1b",
+    "sc140_04_enc_cell_bridge",
+    "sc140_05_enc_cell_2a",
+    "sc140_06_enc_cell_2b",
+    "sc140_06_enc_landing_pad",
+    "sc140_07_enc_banshee"
+   ],
+   "titles": [
+    {
+     "i": 0,
+     "text": "ROMEO"
+    },
+    {
+     "i": 1,
+     "text": "NMPD Headquarters"
+    },
+    {
+     "i": 2,
+     "text": null
+    },
+    {
+     "i": 3,
+     "text": null
+    },
+    {
+     "i": 4,
+     "text": null
+    },
+    {
+     "i": 5,
+     "text": "Enemies love to throw grenades"
+    },
+    {
+     "i": 6,
+     "text": null
+    },
+    {
+     "i": 7,
+     "text": "Enemies have 2x health"
+    },
+    {
+     "i": 8,
+     "text": "Enemies drop low-ammo weapons"
+    },
+    {
+     "i": 9,
+     "text": "Enemies are upgraded"
+    },
+    {
+     "i": 10,
+     "text": "Enemy shields deflect bullets"
+    },
+    {
+     "i": 11,
+     "text": null
+    },
+    {
+     "i": 12,
+     "text": null
+    },
+    {
+     "i": 13,
+     "text": "Respawning is disabled. Be Careful!"
+    },
+    {
+     "i": 14,
+     "text": "3 hours after drop"
+    },
+    {
+     "i": 15,
+     "text": "Find Mickey and Dutch's Pelican"
+    },
+    {
+     "i": 16,
+     "text": "Defend Pelican crash-site"
+    },
+    {
+     "i": 17,
+     "text": null
+    },
+    {
+     "i": 18,
+     "text": " "
+    },
+    {
+     "i": 19,
+     "text": "New INTEL data!"
+    },
+    {
+     "i": 20,
+     "text": "Cooperative Checkpoint Unlocked"
+    }
+   ],
+   "titles_set_by_script": [
+    0,
+    1,
+    14
+   ],
+   "counts": {
+    "squad_groups": 28,
+    "squads": 266,
+    "zones": 5,
+    "scripts": 403,
+    "tags": 19849
+   },
+   "build": "May 16 2023 11:44:41"
+  },
+  {
+   "n": 8,
+   "code": "sc150",
+   "map_id": "_map_id_halo3odst_kikowani_station",
+   "legacy_id": 6150,
+   "name": "Kikowani Station",
+   "scenario": "levels\\atlas\\sc150\\sc150",
+   "map_type": "solo",
+   "sub_type": "scene",
+   "game_won_calls": 1,
+   "game_lost_calls": 0,
+   "next_level_args": [],
+   "beacons_found": [],
+   "audio_log_scripts": [],
+   "mission_segments": [
+    "sc150_basin_1a",
+    "sc150_basin_1b",
+    "sc150_basin_2a",
+    "sc150_basin_2b"
+   ],
+   "titles": [
+    {
+     "i": 0,
+     "text": "BUCK"
+    },
+    {
+     "i": 1,
+     "text": "Kikowani Station"
+    },
+    {
+     "i": 2,
+     "text": "5 hours after drop"
+    },
+    {
+     "i": 3,
+     "text": "Capture Phantom drop-ship"
+    },
+    {
+     "i": 4,
+     "text": "Escort Phantom in a Banshee"
+    },
+    {
+     "i": 5,
+     "text": "Open all blocking doors"
+    },
+    {
+     "i": 6,
+     "text": "Evade or destroy Scarab"
+    },
+    {
+     "i": 7,
+     "text": "Escape through final tunnel"
+    },
+    {
+     "i": 8,
+     "text": "New INTEL data!"
+    },
+    {
+     "i": 9,
+     "text": " "
+    },
+    {
+     "i": 10,
+     "text": "Cooperative Checkpoint Unlocked"
+    }
+   ],
+   "titles_set_by_script": [
+    0,
+    1,
+    2
+   ],
+   "counts": {
+    "squad_groups": 42,
+    "squads": 123,
+    "zones": 9,
+    "scripts": 309,
+    "tags": 14067
+   },
+   "build": "May 16 2023 11:44:41"
+  },
+  {
+   "n": 9,
+   "code": "l200",
+   "map_id": "_map_id_halo3odst_data_hive",
+   "legacy_id": 5200,
+   "name": "Data Hive",
+   "scenario": "levels\\atlas\\l200\\l200",
+   "map_type": "solo",
+   "sub_type": "level",
+   "game_won_calls": 2,
+   "game_lost_calls": 1,
+   "next_level_args": [],
+   "beacons_found": [],
+   "audio_log_scripts": [
+    "arg_l200_01"
+   ],
+   "mission_segments": [
+    "l200_labyrinth_b",
+    "l200_labyrinth_c",
+    "l200_labyrinth_d",
+    "l200_rescue",
+    "l200_data_reveal",
+    "l200_pipe_room",
+    "l200_data_core",
+    "l200_final_area"
+   ],
+   "titles": [
+    {
+     "i": 0,
+     "text": "UNDERGROUND"
+    },
+    {
+     "i": 1,
+     "text": "Superintendent data center"
+    },
+    {
+     "i": 2,
+     "text": "Find Dare on sublevel 9"
+    },
+    {
+     "i": 3,
+     "text": "Fight through hive to data-center"
+    },
+    {
+     "i": 4,
+     "text": "Rescue Superintendent"
+    },
+    {
+     "i": 5,
+     "text": "Escort Engineer to safety"
+    },
+    {
+     "i": 6,
+     "text": "New INTEL data!"
+    },
+    {
+     "i": 7,
+     "text": " "
+    },
+    {
+     "i": 8,
+     "text": "MISSION FAILED! The Engineer is dead"
+    },
+    {
+     "i": 9,
+     "text": "WARNING! The Engineer is hurt!"
+    },
+    {
+     "i": 10,
+     "text": "WARNING! The Engineer is badly hurt!"
+    },
+    {
+     "i": 11,
+     "text": "WARNING! The Engineer is dying!"
+    },
+    {
+     "i": 12,
+     "text": "Cooperative Checkpoint Unlocked"
+    }
+   ],
+   "titles_set_by_script": [],
+   "counts": {
+    "squad_groups": 76,
+    "squads": 127,
+    "zones": 16,
+    "scripts": 565,
+    "tags": 20493
+   },
+   "build": "May 16 2023 11:44:41"
+  },
+  {
+   "n": 10,
+   "code": "l300",
+   "map_id": "_map_id_halo3odst_coastal_highway",
+   "legacy_id": 5300,
+   "name": "Coastal Highway",
+   "scenario": "levels\\atlas\\l300\\l300",
+   "map_type": "solo",
+   "sub_type": "level",
+   "game_won_calls": 2,
+   "game_lost_calls": 3,
+   "next_level_args": [
+    "c200"
+   ],
+   "beacons_found": [],
+   "audio_log_scripts": [],
+   "mission_segments": [
+    "l300_01_l200_out_hb",
+    "l300_01_enc_intro",
+    "l300_02_enc_cell01",
+    "l300_03_enc_cell02",
+    "l300_04_enc_cell03",
+    "l300_05_enc_cell04",
+    "l300_06_enc_cell05",
+    "l300_07_enc_cell06",
+    "l300_08_enc_cell07",
+    "l300_09_enc_cell08",
+    "l300_10_enc_cell09",
+    "l300_11_enc_cell10",
+    "l300_12_enc_cell11",
+    "l300_13_enc_cell12",
+    "l300_14_enc_cell13",
+    "l300_15_enc_cell14"
+   ],
+   "titles": [
+    {
+     "i": 0,
+     "text": null
+    },
+    {
+     "i": 1,
+     "text": null
+    },
+    {
+     "i": 2,
+     "text": "Find elevator to highway"
+    },
+    {
+     "i": 3,
+     "text": "Escort and protect Dare's vehicle"
+    },
+    {
+     "i": 4,
+     "text": "Defend Engineer until friendly Phantom arrives"
+    },
+    {
+     "i": 5,
+     "text": " "
+    },
+    {
+     "i": 6,
+     "text": "New INTEL data!"
+    },
+    {
+     "i": 7,
+     "text": "WARNING! The Engineer is hurt!"
+    },
+    {
+     "i": 8,
+     "text": "WARNING! The Engineer is badly hurt!"
+    },
+    {
+     "i": 9,
+     "text": "WARNING! The Engineer is dying!"
+    },
+    {
+     "i": 10,
+     "text": "MISSION FAILED! The Engineer is dead"
+    },
+    {
+     "i": 11,
+     "text": "Cooperative Checkpoint Unlocked"
+    }
+   ],
+   "titles_set_by_script": [],
+   "counts": {
+    "squad_groups": 48,
+    "squads": 324,
+    "zones": 20,
+    "scripts": 595,
+    "tags": 21351
+   },
+   "build": "May 16 2023 11:44:41"
+  },
+  {
+   "n": 11,
+   "code": "c200",
+   "map_id": "_map_id_halo3odst_epilogue",
+   "legacy_id": 4200,
+   "name": "Epilogue",
+   "scenario": "levels\\atlas\\c200\\c200",
+   "map_type": "solo",
+   "sub_type": "cinematic",
+   "game_won_calls": 1,
+   "game_lost_calls": 0,
+   "next_level_args": [],
+   "beacons_found": [],
+   "audio_log_scripts": [],
+   "mission_segments": [],
+   "titles": [
+    {
+     "i": 0,
+     "text": "EPILOGUE"
+    },
+    {
+     "i": 1,
+     "text": "ONI orbital facility"
+    },
+    {
+     "i": 2,
+     "text": "One month after drop"
+    }
+   ],
+   "titles_set_by_script": [
+    0,
+    1,
+    2
+   ],
+   "counts": {
+    "squad_groups": 0,
+    "squads": 14,
+    "zones": 1,
+    "scripts": 156,
+    "tags": 7058
+   },
+   "build": "May 16 2023 11:44:41"
+  }
+ ]
+}
