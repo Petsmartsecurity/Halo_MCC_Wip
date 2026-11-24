@@ -1,0 +1,257 @@
+{
+ "binary": "halo3/halo3.dll",
+ "size": 11127768,
+ "functions": [
+  {
+   "name": "main_game_start",
+   "rva": "0x12f778",
+   "tokens": 48,
+   "sig": "4C 8B DC 55 56 57 41 54 41 55 41 56 41 57 48 81 EC 80 00 00 00 49 C7 43 88 FE FF FF FF 49 89 5B 18 48 8B F9 48 8B 05 ? ? ? ? 44 0F B7 40 58"
+  },
+  {
+   "name": "main_game_change_immediate",
+   "rva": "0x12e6d8",
+   "tokens": 48,
+   "sig": "48 8B C4 57 41 54 41 55 41 56 41 57 48 83 EC 60 48 C7 40 A8 FE FF FF FF 48 89 58 08 48 89 68 18 48 89 70 20 48 8B F9 33 DB E8 ? ? ? ? 89 84"
+  },
+  {
+   "name": "main_game_change",
+   "rva": "0x12e4fc",
+   "tokens": 48,
+   "sig": "40 53 48 83 EC 20 48 8B D9 48 85 C9 74 ? 48 8B D1 41 B8 60 FB 00 00 48 8D 0D ? ? ? ? E8 ? ? ? ? 48 85 DB C6 05 ? ? ? ? 01 0F 94 05"
+  },
+  {
+   "name": "main_game_reset_map",
+   "rva": "0x12e1dc",
+   "tokens": 48,
+   "sig": "40 55 57 41 54 41 56 41 57 48 8D AC 24 80 04 FF FF B8 80 FC 00 00 E8 ? ? ? ? 48 2B E0 48 C7 44 24 58 FE FF FF FF 48 89 9C 24 C0 FC 00 00 48"
+  },
+  {
+   "name": "main_game_load_map",
+   "rva": "0x12eef0",
+   "tokens": 48,
+   "sig": "48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 41 56 41 57 48 83 EC 40 48 8D 79 44 48 8B D9 45 33 FF 48 8B D7 83 C9 FF 45 8A F7 41 8A EF E8 ?"
+  },
+  {
+   "name": "scenario_load_check",
+   "rva": "0x9b970",
+   "tokens": 48,
+   "sig": "48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 48 83 EC 20 8B F1 8B FA 49 8B C8 33 DB E8 ? ? ? ? 84 C0 0F 84 ? ? ? ? 8B 05 ? ? ? ?"
+  },
+  {
+   "name": "game_difficulty_get_real_impl",
+   "rva": "0xeff14",
+   "tokens": 48,
+   "sig": "8B 0D ? ? ? ? 65 48 8B 04 25 58 00 00 00 BA 48 00 00 00 48 8B 04 C8 48 8B 0C 02 B8 01 00 00 00 38 41 10 75 ? 0F B7 81 6C 01 00 00 C3 CC CC"
+  },
+  {
+   "name": "game_globals_valid",
+   "rva": "0xefea0",
+   "tokens": 48,
+   "sig": "8B 0D ? ? ? ? 33 D2 65 48 8B 04 25 58 00 00 00 41 B8 48 00 00 00 48 8B 04 C8 49 8B 0C 00 48 85 C9 74 ? 38 91 70 FB 00 00 74 ? 38 11 75 ?"
+  },
+  {
+   "name": "game_won_impl",
+   "rva": "0xf053c",
+   "tokens": 48,
+   "sig": "48 89 5C ? ? 48 89 74 ? ? 57 48 83 EC 20 E8 ? ? ? ? 33 FF 84 C0 0F 84 ? ? ? ? 8B 0D ? ? ? ? 65 48 8B 04 25 58 00 00 00 BE 48 00"
+  },
+  {
+   "name": "cinematic_set_title_impl",
+   "rva": "0x189114",
+   "tokens": 48,
+   "sig": "48 83 EC 28 8B 15 ? ? ? ? 45 33 C0 65 48 8B 04 25 58 00 00 00 41 B9 A8 00 00 00 48 8B 04 D0 4D 8B 0C 01 49 0F BF C0 48 8D 14 40 66 41 83 7C"
+  },
+  {
+   "name": "engine_slot3_shell_msg",
+   "rva": "0xb3e8",
+   "tokens": 48,
+   "sig": "48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 20 48 8B F1 49 8B F8 48 81 C1 40 04 00 00 8B DA FF 15 ? ? ? ? 48 8B D0 48 85 C0 74 ? 48 83 60 10"
+  },
+  {
+   "name": "engine_slot9_string",
+   "rva": "0xbf68",
+   "tokens": 48,
+   "sig": "48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 20 48 8B F9 48 8B F2 48 81 C1 40 04 00 00 FF 15 ? ? ? ? 48 8B D8 48 85 C0 74 ? 83 48 08 FF 48 8B"
+  },
+  {
+   "name": "CreateGameEngine",
+   "rva": "0xc2ec",
+   "tokens": 48,
+   "sig": "48 8B C4 48 89 58 08 48 89 68 10 48 89 70 18 48 89 78 20 41 56 48 83 EC 20 4C 8B F1 BA 20 00 00 00 B9 60 04 00 00 FF 15 ? ? ? ? 48 8B F8 33"
+  },
+  {
+   "name": "shell_pump",
+   "rva": "0xb468",
+   "tokens": 48,
+   "sig": "48 89 4C ? ? 55 53 56 57 41 54 41 55 41 56 41 57 48 8D ? 24 C8 FE FF FF 48 81 EC 38 02 00 00 48 C7 44 ? ? FE FF FF FF 4C 8B 2D ? ? ? ?"
+  },
+  {
+   "name": "game_options_equal",
+   "rva": "0xefbe0",
+   "tokens": 48,
+   "sig": "48 8B C4 48 89 ? ? 48 89 ? ? 57 48 81 EC 20 02 00 00 48 8B FA 48 8B F1 33 DB 48 8D ? F8 FE FF FF 48 83 C1 44 88 ? ? ? ? ? E8 ? ? ?"
+  },
+  {
+   "name": "checkpoint_options_apply",
+   "rva": "0x9e99c",
+   "tokens": 48,
+   "sig": "48 8B C4 48 89 ? ? 48 89 ? ? 48 89 ? ? 48 89 ? ? 41 56 48 83 EC 20 BF 01 00 00 00 48 8D 99 38 01 00 00 40 88 B9 39 01 00 00 4D 8B F1 C6"
+  },
+  {
+   "name": "restart_handler",
+   "rva": "0xb3740",
+   "tokens": 48,
+   "sig": "40 53 48 83 EC 20 E8 ? ? ? ? 84 C0 74 ? E8 ? ? ? ? 84 C0 75 ? 48 83 3D ? ? ? ? 00 74 ? 38 05 ? ? ? ? 75 ? 38 05 ? ? ? ?"
+  },
+  {
+   "name": "revert_handler",
+   "rva": "0xb35ac",
+   "tokens": 48,
+   "sig": "48 8B C4 48 89 ? ? 48 89 ? ? 48 89 ? ? 55 41 55 41 56 48 8B EC 48 83 EC 70 0F B6 0D ? ? ? ? 0F 29 ? ? E8 ? ? ? ? 65 48 8B 04 25"
+  },
+  {
+   "name": "main_game_change_update",
+   "rva": "0x12e584",
+   "tokens": 48,
+   "sig": "40 56 48 83 EC 20 80 3D ? ? ? ? 00 0F 84 ? ? ? ? E8 ? ? ? ? 84 C0 0F 85 ? ? ? ? E8 ? ? ? ? 84 C0 74 ? BA 04 00 00 00 48 8D"
+  },
+  {
+   "name": "pending_requests",
+   "rva": "0xb2250",
+   "tokens": 48,
+   "sig": "48 8B C4 57 48 81 EC 60 02 00 00 48 C7 44 ? ? FE FF FF FF 48 89 ? ? 33 FF 40 88 3D ? ? ? ? E8 ? ? ? ? E8 ? ? ? ? E8 ? ? ? ?"
+  },
+  {
+   "name": "actor_died",
+   "rva": "0x560bfc",
+   "tokens": 48,
+   "sig": "89 4C ? ? 53 55 56 57 41 54 41 55 41 56 41 57 48 83 EC 38 8B 15 ? ? ? ? 65 48 8B 04 25 58 00 00 00 41 B8 08 00 00 00 0F 29 7C ? ? 44 8B"
+  },
+  {
+   "name": "game_options_new",
+   "rva": "0xef66c",
+   "tokens": 48,
+   "sig": "40 53 48 83 EC 30 33 D2 41 B8 60 FB 00 00 48 8B D9 E8 ? ? ? ? 8A 05 ? ? ? ? 41 B8 01 00 00 00 66 C7 03 01 01 33 D2 88 83 4E 01 00 00 8A"
+  },
+  {
+   "name": "engine_slot2_start",
+   "rva": "0xb340",
+   "tokens": 48,
+   "sig": "48 89 5C 24 08 57 48 83 EC 30 49 8B F8 48 8D 0D ? ? ? ? 48 8B DA 41 B8 30 BF 02 00 48 8B D7 E8 ? ? ? ? 0F B6 05 ? ? ? ? BA 01 00 00"
+  },
+  {
+   "name": "cache_header_load",
+   "rva": "0xa6538",
+   "tokens": 48,
+   "sig": "48 89 5C ? ? 55 56 57 41 54 41 55 41 56 41 57 B8 50 40 00 00 E8 ? ? ? ? 48 2B E0 83 CE FF 33 FF 44 8B FE 89 B4 24 98 40 00 00 40 8A DF 48"
+  },
+  {
+   "name": "game_event_packet_handler",
+   "rva": "0x1c840",
+   "tokens": 48,
+   "sig": "48 89 5C ? ? 48 89 74 ? ? 55 48 8D ? 24 F0 48 81 EC 10 01 00 00 48 8B 51 18 BE 01 00 00 00 4C 63 41 10 48 8D ? 24 40 48 89 54 ? ? 89 74"
+  },
+  {
+   "name": "main_game_return_to_menu",
+   "rva": "0x12f640",
+   "tokens": 48,
+   "sig": "40 53 B8 90 FB 00 00 E8 ? ? ? ? 48 2B E0 48 C7 44 24 20 FE FF FF FF E8 ? ? ? ? 8B D8 89 84 24 A0 FB 00 00 E8 ? ? ? ? 33 C9 E8 ? ?"
+  }
+ ],
+ "anchors": [
+  {
+   "name": "tls_index",
+   "fn": "0xeff14",
+   "off": "0x0",
+   "dispoff": 2,
+   "len": 6,
+   "opcode": "8b0d",
+   "target": "0xa39f9c",
+   "note": "mov ecx,[rip]: _tls_index of halo3.dll"
+  },
+  {
+   "name": "scenario_tag_ptr",
+   "fn": "0x12f778",
+   "off": "0x24",
+   "dispoff": 3,
+   "len": 7,
+   "opcode": "488b05",
+   "target": "0xa46a08",
+   "note": "mov rax,[rip]: runtime scnr tag data pointer"
+  },
+  {
+   "name": "engine_global",
+   "fn": "0xc2ec",
+   "off": "0xc4",
+   "dispoff": 3,
+   "len": 7,
+   "opcode": "48893d",
+   "target": "0xa3ca90",
+   "note": "mov [rip],rdi: engine object (CE-style scan)"
+  },
+  {
+   "name": "host_interface",
+   "fn": "0xb340",
+   "off": "0x36",
+   "dispoff": 3,
+   "len": 7,
+   "opcode": "48891d",
+   "target": "0xa3cab8",
+   "note": "mov [rip],rbx: MCC host interface object (slot 2 arg)"
+  },
+  {
+   "name": "current_map_path",
+   "fn": "0x12eef0",
+   "off": "0x1da",
+   "dispoff": 3,
+   "len": 7,
+   "opcode": "488d0d",
+   "target": "0x21a1498",
+   "note": "lea rcx,[rip]: strncpy dest of the loaded map path (0x104 B)"
+  },
+  {
+   "name": "header_scratch",
+   "fn": "0xa6538",
+   "off": "0xc3",
+   "dispoff": 3,
+   "len": 7,
+   "opcode": "488d0d",
+   "target": "0x20a9058",
+   "note": "lea rcx,[rip]: 0x4000 B cache header copy"
+  }
+ ],
+ "callsites": [
+  {
+   "caller": "0x12e6d8",
+   "call_off": "0x386",
+   "callee": "0x12f778",
+   "ret": "0x12ea63"
+  },
+  {
+   "caller": "0x12e1dc",
+   "call_off": "0x2a6",
+   "callee": "0x12f778",
+   "ret": "0x12e487"
+  },
+  {
+   "caller": "0x12e584",
+   "call_off": "0x13a",
+   "callee": "0x12e6d8",
+   "ret": "0x12e6c3"
+  },
+  {
+   "caller": "0x9e99c",
+   "call_off": "0x8f",
+   "callee": "0x12e6d8",
+   "ret": "0x9ea30"
+  },
+  {
+   "caller": "0x12f640",
+   "call_off": "0x5c",
+   "callee": "0x12e6d8",
+   "ret": "0x12f6a1"
+  }
+ ],
+ "note": "Generated 2026-11-24 by step 8.H3.1 (docs/research/h3-base-hooks.md). Signatures: sigscan-unique on the installed build (size above); anchors: RIP-relative operand of fn+off (disp at dispoff, instruction length len); callsites: direct call fn+call_off, return address ret. Read by tests/test_h3_base_hooks.py."
+}

@@ -130,6 +130,10 @@ decision); 8.H2.5 is the user's call on who builds H2 base support (upstream has
 - [ ] When Halo 2 ships (leaves HALOAP_EXPERIMENTAL): bump required_client_version and killsanity_version, so a pre-6.G launcher is refused on multi-game seeds (QA 6.G minor).
 - ODST (QUESTIONS #14): beacons and audio logs become YAML options.
 
+### Halo 3 (research 2026-11-24; step table in `docs/research/h3-scoping.md` section 7)
+- [x] 8.H3.0 Scoping, maplib, actors/missions data, kill-path static RE (`docs/stage-reports/phase8-h3-0.md`).
+- [x] 8.H3.1 Base hooks static RE: mission load/difficulty/revert/restart/quit/engine channel, 26 unique signatures (`docs/research/h3-base-hooks.md`, `docs/stage-reports/phase8-h3-1-base-hooks.md`, `data/halo3/h3_base_hooks.json`). Needs runtime (R): path text, revert/restart sequences, lock behaviour. No QA pass yet.
+
 ## Decisions (user, 2026-11-21)
 - Phase 1 installs/downloads approved. Kill credit = on kill. The user will do the Phase 4 telemetry playthroughs.
 

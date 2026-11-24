@@ -21,6 +21,9 @@ Status: **scoped (8.H3.0, 2026-11-24)**; full report `docs/research/h3-scoping.m
 - Chapters: scenario cutscene titles named `title_N` + English text from the map's matg locale (matg+24, section-3 addresses); 24 chapters over 9 maps (e.g. "Walk It Off"); `obj_N` titles are objectives.
 - halo3.dll: script table `[ret][name*][0][parser 0x1e1bac][evaluate]`; `actor_died` 0x560bfc (called by `unit_die` 0x354f70 and the ai_kill actor path 0x560b2c), `actor_delete(actor, died)` 0x55f2f0, erase = died 0; arrays via thread-local storage (actor stride 0xaa0, squad 0xb0); `game_won` impl 0xf053c; `cinematic_set_title` impl 0x189114. Unique signatures in h3-kill-path section 5. No level strings and no `OnSkullClaimed` in the dll.
 
+## Verified 2026-11-24 (8.H3.1, `docs/research/h3-base-hooks.md`)
+- Load funnel: `main_game_start` 0x12f778 (callers: load ret 0x12ea63, map reset ret 0x12e487); `game_options` +0x3c campaign 1, +0x40 MCC map id 3005..3130, +0x44 path, +0x15c difficulty; engine object = halo1 layout (slots 3 0xb3e8, 9 0xbf68); 26 signatures in `data/halo3/h3_base_hooks.json`.
+
 ## Hypotheses to test first (unverified)
 - (unverified) Scripts place many squads dynamically (ai_place); reachability needs telemetry.
 - No hook pattern from halo1.dll transfers; each must be re-found in this module and pass check_mod_patterns.

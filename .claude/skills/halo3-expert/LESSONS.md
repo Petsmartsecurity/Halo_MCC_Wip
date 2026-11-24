@@ -11,3 +11,8 @@
 - Root cause: H3 allegiances are set per mission by `ai_allegiance` in the `mission_*` startup script (covenant is the ALLY team in 010/020/040/050/110).
 - Fix: `enum_actors.py` reads the init script (`build_missions.Scenario.allegiances`).
 - Rule: for Halo 3-engine games derive team relations from the scenario scripts per mission, never from a global table.
+
+## 2026-11-24 - Tiny script-eval stubs have no Ghidra function
+- Symptom: Decompile.java said "no function at" 0x1f2fc0 / 0x1f1ba4 (script evals that only set a flag).
+- Fix: disassemble the address directly and use XrefsTo on the flag global; those stubs are where `game_revert`/`map_reset` write their request flags.
+- Rule: for script table evaluate RVAs with no function, read the bytes (Dis) instead of concluding the eval is missing.
