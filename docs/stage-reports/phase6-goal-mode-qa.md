@@ -90,3 +90,61 @@ Move the print after `:73` or print the goal.
 ## Gate
 Re-run by the reviewer 2026-11-24: `powershell -File tools/run-gates.ps1` -> 17/17 PASS (unit-tests, mod-build, native-tests,
 apworld-tests "OK (skipped=1)", release-package and the data gates included). No files changed by the reviewer except this report.
+
+## Re-check: release permission (uncommitted diff on c6bab41, 2026-11-24)
+
+Reviewer: Opus T2, read-only. Scope: `git diff` in `mcc-ap/` (`ap_bridge.cpp`, `game_progress.{h,cpp}`,
+`tests/test_game_progress.cpp`). Change: per_game auto-send of a finished game's remaining checks now requires the room's
+`release` permission to have the ENABLED bit; GOAL is unchanged. Gates not re-run (caller reports 17/17 PASS).
+
+### Verdict: GO (0 Blocker, 0 Major, 4 minor)
+
+### Checks requested
+1. **Permission semantics** - OK. `NetUtils.py:55-71`: disabled 0, enabled 1, goal 2, auto 6, auto_enabled 7 (apclientpp
+   `apclient.hpp:254-262` identical). `MultiServer.py:1594-1609` `!release`: allowed when `"enabled"` is in release_mode
+   (enabled / auto-enabled); disabled refuses; goal / auto only after the slot reached CLIENT_GOAL. A finished game in per_game
+   is not the slot's goal, so a manual release would be allowed exactly when bit 0 is set: `ReleaseAllowed`
+   (`game_progress.h:82`) matches the server. Missing key / no `permissions` in RoomInfo -> nullopt -> not allowed (conservative).
+2. **Populated before use** - OK. RoomInfo assigns `_commandPermissions` wholesale (`apclient.hpp:1373`) before the
+   RoomInfo handler sends Connect (`ap_bridge.cpp:450-456`); `m_slotConnected` is only set in `OnSlotConnected`
+   (`ap_bridge.cpp:564`), and `FlushPending` returns early without it (`:360`). So the read at `:389-394` always sees the
+   current room's permissions; a reconnect gets a fresh RoomInfo, replacing stale values.
+3. **Thread safety** - OK. `get_permissions` returns a reference to a map mutated only inside `onmessage`, i.e. inside
+   `m_client->poll()`; `FlushPending` runs only from `Poll()` right after `poll()` on the same thread (`ap_bridge.cpp:142-147`).
+   The value is copied into `releasePermission` before any lock; no cross-thread access.
+4. **Permission changes later / reconnect** - see m7. RoomUpdate merges new permissions (`apclient.hpp:1610-1615`; server
+   broadcasts on `/option release_mode`, `MultiServer.py:2656-2657`), but nothing re-raises `m_goalRequested`, so enabling
+   release mid-session takes effect only on the next reconnect (`:515` re-raises on every slot connect) or the next final beaten
+   (`:204`). Disabling release after a send cannot unsend; correct and expected.
+5. **GOAL unaffected** - OK. `game_progress.cpp:149` computes `sendGoal` before the new `!releaseAllowed` early return; the
+   test block asserts `Decide({CE,H2}, missing, false).sendGoal` and no release with false. All one-game / one_final / unknown-mode
+   tests pass `true` and still assert empty releases, so the new flag cannot widen them.
+
+### Findings
+#### m7 (minor) Enabling release mid-session is not acted on until reconnect
+`ap_bridge.cpp:128-133` registers no room-update handler. Scenario: per_game, CE final beaten while the room is `auto`
+(nothing sent, log line printed); host then runs `/option release_mode enabled`; CE's remaining checks stay unsent until the
+launcher reconnects or H2's final is beaten. Fix if wanted: `set_room_update_handler([this]{ m_goalRequested.store(true); })`
+(poll thread, idempotent via `Decide` + `m_inFlight`). Otherwise document "takes effect on reconnect".
+
+#### m8 (minor) With Archipelago's default host settings the auto-send never fires; option docstring now overstates it
+`settings.py:626` default `release_mode: "auto"` (6) -> not allowed, so on a default host per_game never auto-sends.
+`mcc_options.py:223-225` still says a finished game's unfound checks "are sent out to the multiworld at once"; it should say
+"if the host allows manual release (release_mode enabled / auto-enabled); otherwise they stay open". This supersedes m3
+(the forced-release-ignores-host concern is fixed by this change; only the docs remain).
+
+#### m9 (minor) m1 is now partly by design
+`game_progress.cpp:150`: the last game is still never released at GOAL. With `auto` / `auto_enabled` the server releases the
+whole slot at GOAL; with `enabled` (manual) the last game's checks stay unsent while the first game's were sent. Consistent
+with "respect the host", but asymmetric; mention in the docstring or close m1 as accepted.
+
+#### m10 (minor, cosmetic) "release turned off" log line can repeat / mislead
+`ap_bridge.cpp:401-402` prints on every evaluation (every slot connect and every final beaten) whenever flags are non-empty
+and GOAL is not reached, including when the server already has all of that game's locations, and it says "turned off" for
+`goal` / `auto` (where release is on, just not before the goal). Suggest "the host only allows release at the goal or not at
+all" and print only when some flagged game still has missing locations.
+
+### Notes
+- `LocationChecks` is not gated by the server on release_mode; respecting it is purely client-side policy, implemented here
+  as the user decided (QUESTIONS #13). An old 6.G launcher would still force-send; not a concern since 6.G is unreleased.
+- No files changed by the reviewer except this report.
