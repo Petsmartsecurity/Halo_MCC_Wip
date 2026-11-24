@@ -34,7 +34,9 @@ class H2Symbols(unittest.TestCase):
     def test_real_source_resolves_cleanly(self):
         out, errors, expected = self.run_on(self.text)
         self.assertEqual(errors, [])
-        self.assertEqual(len(out), expected + 4)  # + tickFn, killRet, loadRet, resetRet
+        self.assertEqual(len(out), expected + 6)  # + tickFn, killRet, loadRet, resetRet, claimRet, skullArray
+        self.assertEqual(out['claimRet'], '0x6ef50b')
+        self.assertEqual(out['skullArray'], '0x15f25f0')
         self.assertEqual(out['killRet'], '0x8f6bb4')
         self.assertEqual(out['loadRet'], '0x3708e')
         self.assertEqual(out['resetRet'], '0x34cbe')
@@ -88,6 +90,27 @@ class H2Symbols(unittest.TestCase):
 
     def test_wrong_orig_index_fails(self):
         self.fails(self.sub(r'Orig<TitleFn>\(P_TITLE\)', 'Orig<TitleFn>(P_SHELL)'), 'DetourTitle')
+
+    def test_wrong_skull_notify_call_offset_fails(self):
+        self.fails(self.sub(r'(kSkullNotifyCallOffset\s*=\s*)0xF6', r'\g<1>0xF5'), 'skull_claim call')
+
+    def test_wrong_claim_notify_caller_count_fails(self):
+        self.fails(self.sub(r'(kClaimNotifyCallSites\s*=\s*)2', r'\g<1>3'), 'claim_notify has')
+
+    def test_wrong_skull_claim_caller_count_fails(self):
+        self.fails(self.sub(r'(kSkullClaimCallSites\s*=\s*)1', r'\g<1>2'), 'skull_claim has')
+
+    def test_wrong_skull_array_offset_fails(self):
+        self.fails(self.sub(r'(kSkullArrOpOffset\s*=\s*)0x53', r'\g<1>0x52'), 'skull array load')
+
+    def test_wrong_skull_count_fails(self):
+        self.fails(self.sub(r'kSkullCount = 35', 'kSkullCount = 36'), 'kSkullCount')
+
+    def test_wrong_apply_mask_offset_fails(self):
+        self.fails(self.sub(r'kApplyMaskOffset = 0x48', 'kApplyMaskOffset = 0x50'), 'kApplyMaskOffset')
+
+    def test_skull_detour_missing_from_table_fails(self):
+        self.fails(self.sub(r'reinterpret_cast<void\*>\(DetourClaimNotify\),', ''), 'kDetours order')
 
     def test_missing_baseline_fails_without_write(self):
         with tempfile.TemporaryDirectory() as d:

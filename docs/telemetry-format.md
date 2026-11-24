@@ -69,7 +69,10 @@ COUNTS do not depend on squads: they are by actor `variant` (ADR-003 amendment 2
 The launcher writes the text of every `H2: <text>` pipe message as `{"ev":"h2","t":..,"gen":..,"msg":"<text>"}` and does
 nothing else with it: no mission state, kill tracker, location or goal. `msg` is JSON-escaped (control characters become
 `\u00XX`), cut to 2048 bytes at a character boundary, and invalid UTF-8 bytes become U+FFFD. `tools/h1/reachability.py`
-ignores `h2` lines (tests/test_reachability.py). The format of `<text>` belongs to the DLL.
+ignores `h2` lines (tests/test_reachability.py). The format of `<text>` belongs to the DLL. Skull lines (PLAN 8.H2.9b): `ev=skull ... path=claim|notify_script|notify_event n=<engine skull id> [plr=..] src=<ret rva> code=<mission> diff=<difficulty>`
+(`claim` = `skull_claim`, `notify_*` = the host unlock call from the script path or from the IWHBYD event handler) and
+`ev=skull_apply ... mask=<MCC mask hex> pre=<active engine-id mask before> act=<after> mode=.. diff=.. code=..` (`-` = unreadable).
+`python -I tools/h2/summarize_telemetry.py <jsonl>` folds them.
 
 ## `swarm` lines (log-only, PLAN 5.7)
 

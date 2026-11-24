@@ -33,6 +33,12 @@ Keep changes shaped so they could be offered: per-game tables, few edits to CE c
 7. **Pipe messages carry the game** by mission code: H2 codes (`03a_oldmombasa`) never collide with CE codes (`a10`), so
    the launcher picks the table from the code in MISSION_LOAD / MISSION_COMPLETE; no protocol version change.
 
+## Amendment 2026-11-24 (PLAN 8.H2.9b, QA 8.H2.9 m5): ID blocks
+- Halo 2 hidden-skull locations are `B + 21` (and `B + 22` for the second skull of Outskirts), B = 200000 + 1000n; chapters keep `B+11..B+19`.
+- Halo 2 skull items are `92000 + MCC skull bit` (92000..92037), named `<Skull> Skull (Halo 2)`; Halo CE's legacy disablers stay `90001..90023`.
+  The block `9g000..9g999` (g = 2 for Halo 2, 3 for Halo 3, ...) is reserved for game g's skull items; later games take their block, nobody improvises.
+- The table is frozen in `tools/h2/build_skulls.py` and pinned by a literal id -> name table in `tests/test_h2_skulls.py` and the apworld test (released IDs only grow).
+
 ## Consequences
 - Launcher and DLL 10-entry arrays (`COMPLETION_LOCATIONS`, `COMPLETED:`, `ItemHandler`) become keyed by location ID.
 - `PendingChecks`' single goal flag becomes one flag per game; GOAL is sent when all enabled games have theirs.

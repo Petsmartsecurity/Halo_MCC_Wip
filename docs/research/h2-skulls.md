@@ -6,6 +6,15 @@ Binary: `halo2/halo2.dll` (build in `data/build_fingerprint.json`), image base 0
 Tags: **V** = verified in file bytes / decompile (the query is named), **H** = inferred (evidence named), **R** = needs the running game.
 Names like `skull_claim` are ours (the DLL is stripped).
 
+## QA corrections (8.H2.9 QA, folded in by 8.H2.9b; these win over the text below)
+- **M1.** `skull_claim` is NOT the only unlock path. `claim_notify` 0x6bd860 has two callers: `skull_claim` (call at +0xF6, return 0x6ef50b) and the event handler
+  0x73dd30 (call at 0x73de59, return 0x73de5e), which unlocks IWHBYD (n 5) when the `head`/`head_sp` object at the 03a `key` position appears. The observe-only DLL hooks
+  `skull_claim` AND `claim_notify` and tells them apart by return address (`path=claim`, `notify_script`, `notify_event`). Whether `skull_claim(5)` still fires, and
+  whether the event is pickup or spawn, is R: the 8.H2.9c source for check 204021 is decided from the user's session.
+- **M2.** Forcing a skull OFF needs `skull_set_active(id, 0)` after the original 0x38a00; the mask alone only ever sets bits. The observe build logs the active array
+  before and after 0x38a00 (`skull_apply pre=/act=`) so the stale-state question is answered by telemetry first.
+- m1: 0x38a00's caller 0x39ce0 has two entry points (0x3ad70, 0x53e90). m3: the allowed-mask refusal is multiplayer-only (`opts+8 == 2`); R3 downgraded to H.
+
 ## 0. Summary
 1. **15 hidden skulls, one per mission except The Heretic (The Armory 1, Cairo 1, Outskirts 2, Metropolis 1, ... Great Journey 1).** They are not
    objects named "skull": each is a `weapon` placement of `objects\weapons\multiplayer\ball\head_sp` (07a Gravemind: `ball\head`) created by a

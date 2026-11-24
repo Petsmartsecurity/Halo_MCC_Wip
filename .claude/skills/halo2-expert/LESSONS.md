@@ -95,3 +95,9 @@
 - Symptom: searching tags, objects and scripts for "skull" found nothing; XrefsTo on a string's file offset returned 0 xrefs.
 - Root cause: Bungie's internal name is "ice cream flavor" (hs `ice_cream_flavor_stock`), the object is the Oddball weapon `ball\head_sp`; `.rdata` file offset + 0x1200 = RVA.
 - Rule: find a collectible by its script function and weapon palette, not its player-facing name; convert file offsets through the section table before any Ghidra xref.
+
+## 2026-11-24 - heredoc edits mangle backslashes in tool-written files
+- Symptom: a `python - <<EOF` edit of a .ps1 / .py wrote a TAB and \x08 where `\t` and `\b` were meant (run-gates.ps1 lines, a regex), and a quoted C++ string lost its escapes.
+- Root cause: the edit text sat in a non-raw Python string inside a heredoc, so `\t`, `\b`, `\n` were interpreted.
+- Fix: removed the garbled lines and redid them with the Edit tool; `chr(92)` where code needs a literal backslash.
+- Rule: any line containing a backslash goes through the Edit/Write tools, never a heredoc (already a hard rule in the brief; I broke it once and caught it by reading the diff).

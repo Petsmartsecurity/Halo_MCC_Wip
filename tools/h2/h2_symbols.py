@@ -14,9 +14,11 @@ import sigscan
 
 FUNCS = {'GameStart': 'kGameStartPattern', 'StartForMap': 'kStartForMapPattern', 'Complete': 'kCompletePattern',
          'Title': 'kTitlePattern', 'Shell': 'kShellPattern', 'Died': 'kDiedPattern', 'UnitDie': 'kUnitDiePattern',
-         'Cache': 'kCachePattern', 'Difficulty': 'kDifficultyPattern'}
+         'Cache': 'kCachePattern', 'Difficulty': 'kDifficultyPattern', 'SkullClaim': 'kSkullClaimPattern',
+         'ClaimNotify': 'kClaimNotifyPattern', 'SkullApply': 'kSkullApplyPattern', 'SkullQuery': 'kSkullQueryPattern'}
 SIZES = ('kUnitDieCallOffset', 'kUnitDieKillRetOffset', 'kUnitDieTimeCallOffset', 'kStartCallOffset',
-         'kStartRetOffset', 'kGameStartCallSites')
+         'kStartRetOffset', 'kGameStartCallSites', 'kSkullNotifyCallOffset', 'kSkullNotifyRetOffset', 'kClaimNotifyCallSites',
+         'kSkullArrOpOffset', 'kSkullArrDispOffset', 'kSkullClaimCallSites', 'kSkullApplyCallSites')
 # enum, pattern, kPatName entry, detour: the source tables must list them in exactly this order
 TABLE = [('P_GAME_START', 'kGameStartPattern', 'game_start', 'DetourGameStart'),
          ('P_START_FOR_MAP', 'kStartForMapPattern', 'game_start_for_map', 'DetourStartForMap'),
@@ -24,9 +26,13 @@ TABLE = [('P_GAME_START', 'kGameStartPattern', 'game_start', 'DetourGameStart'),
          ('P_TITLE', 'kTitlePattern', 'cinematic_title', 'DetourTitle'),
          ('P_SHELL', 'kShellPattern', 'shell_message', 'DetourShell'),
          ('P_DIED', 'kDiedPattern', 'actor_died', 'DetourDied'),
+         ('P_SKULL_CLAIM', 'kSkullClaimPattern', 'skull_claim', 'DetourSkullClaim'),
+         ('P_CLAIM_NOTIFY', 'kClaimNotifyPattern', 'claim_notify', 'DetourClaimNotify'),
+         ('P_SKULL_APPLY', 'kSkullApplyPattern', 'skull_apply_opts', 'DetourSkullApply'),
          ('P_UNIT_DIE', 'kUnitDiePattern', 'unit_die', None),
          ('P_CACHE', 'kCachePattern', 'cache_finish', None),
-         ('P_DIFF', 'kDifficultyPattern', 'difficulty', None)]
+         ('P_DIFF', 'kDifficultyPattern', 'difficulty', None),
+         ('P_SKULL_QUERY', 'kSkullQueryPattern', 'skull_active_query', None)]
 IMAGE_SCN_MEM_EXECUTE = 0x20000000
 
 def parse_source(text):
@@ -39,6 +45,9 @@ def parse_source(text):
     sizes = {n: int(v, 0) for n, v in re.findall(r'constexpr size_t (k\w+)\s*=\s*(0x[0-9A-Fa-f]+|\d+)', text)}
     # every `kName = number` (constexpr int a = .., b = ..; lists too): struct offsets and sizes
     ints = {n: int(v, 0) for n, v in re.findall(r'\b(k[A-Z]\w*)\s*=\s*(0x[0-9A-Fa-f]+|\d+)\b', text)}
+    m = re.search(r'kSkullArrOp\[\d*\]\s*=\s*\{([^}]*)\}', text)
+    if m:   # the 4 opcode bytes of the skull-array load, kept as a big-endian int in the ints dict
+        ints['kSkullArrOp'] = int.from_bytes(bytes(int(x, 16) for x in re.findall(r'0x([0-9A-Fa-f]{1,2})', m.group(1))), 'big')
     m = re.search(r'kTimeTail\[\d*\]\s*=\s*\{([^}]*)\}', text)
     tail = bytes(int(x, 16) for x in re.findall(r'0x([0-9A-Fa-f]{1,2})', m.group(1))) if m else b''
     return pats, loads, sizes, ints, tail
@@ -96,6 +105,13 @@ def check_constants(pats, ints, tail):
     m = re.search(r'\b0F B7 80 ([0-9A-F]{2}) ([0-9A-F]{2}) ([0-9A-F]{2}) ([0-9A-F]{2})\b', diff)
     if not m or int(''.join(reversed(m.groups())), 16) != ints.get('kGDifficulty'):
         errors.append(f'kGDifficulty {ints.get("kGDifficulty")} != movzx disp32 in kDifficultyPattern')
+    query = pats.get('kSkullQueryPattern', '')
+    m = re.search(r'\b63 D9 83 FB ([0-9A-F]{2}) 77\b', query)
+    if not m or int(m.group(1), 16) + 1 != ints.get('kSkullCount'):
+        errors.append(f'kSkullCount {ints.get("kSkullCount")} != cmp ebx,imm8 + 1 in kSkullQueryPattern ({m.group(1) if m else None})')
+    m = re.search(r'\b48 8B 59 ([0-9A-F]{2})\b', pats.get('kSkullApplyPattern', ''))
+    if not m or int(m.group(1), 16) != ints.get('kApplyMaskOffset'):
+        errors.append(f'kApplyMaskOffset {ints.get("kApplyMaskOffset")} != mov rbx,[rcx+disp8] in kSkullApplyPattern ({m.group(1) if m else None})')
     if len(tail) != 4 or tail[2] != ints.get('kTimeTickOffset'):
         errors.append('kTimeTail missing or its disp8 differs from kTimeTickOffset')
     return errors
@@ -207,6 +223,56 @@ def resolve(dll, pats, loads, sizes, ints=None, tail=b'', cache=None):
                 out['resetRet'] = hex(others[0] + 5) if len(others) == 1 else None
                 if len(others) != 1:
                     errors.append('cannot identify exactly one reset caller')
+
+    def callers_of(target):
+        ck = ('callers', target)
+        if ck not in cache:
+            found = []
+            for name, va, vsize, raw, rsize, chars in secs:
+                if not chars & IMAGE_SCN_MEM_EXECUTE:
+                    continue
+                size = min(rsize, vsize)
+                i = dll.find(b'\xe8', raw)
+                while 0 <= i <= raw + size - 5:
+                    if va + (i - raw) + 5 + struct.unpack_from('<i', dll, i + 1)[0] == target:
+                        found.append(va + (i - raw))
+                    i = dll.find(b'\xe8', i + 1)
+            cache[ck] = found
+        return cache[ck]
+
+    # skulls: skull_claim calls claim_notify at +0xF6 (script path); claim_notify has exactly two direct callers, skull_claim one
+    if all(k in fn for k in ('SkullClaim', 'ClaimNotify')) and 'kSkullNotifyCallOffset' in sizes:
+        site = fn['SkullClaim'] + sizes['kSkullNotifyCallOffset']
+        t = call_target(site, 'skull_claim call')
+        if t is not None and t != fn['ClaimNotify']:
+            errors.append(f'skull_claim+{sizes["kSkullNotifyCallOffset"]:#x} calls {t:#x}, not claim_notify {fn["ClaimNotify"]:#x}')
+        elif t is not None:
+            out['claimRet'] = hex(fn['SkullClaim'] + sizes['kSkullNotifyRetOffset'])
+            if sizes['kSkullNotifyRetOffset'] != sizes['kSkullNotifyCallOffset'] + 5:
+                errors.append('kSkullNotifyRetOffset is not call offset + 5')
+            callers = callers_of(fn['ClaimNotify'])
+            if len(callers) != sizes.get('kClaimNotifyCallSites'):
+                errors.append(f'claim_notify has {len(callers)} direct callers, source says {sizes.get("kClaimNotifyCallSites")}')
+            elif site not in callers:
+                errors.append('skull_claim call site is not among the claim_notify callers')
+    for key, cname, label in (('SkullClaim', 'kSkullClaimCallSites', 'skull_claim'), ('SkullApply', 'kSkullApplyCallSites', 'skull_apply_opts')):
+        if key in fn and cname in sizes and len(callers_of(fn[key])) != sizes[cname]:
+            errors.append(f'{label} has {len(callers_of(fn[key]))} direct callers, source says {sizes[cname]}')
+    # skull-active array: image-relative movzx in skull_active_query; the whole array must sit inside .data
+    if 'SkullQuery' in fn and 'kSkullArrOpOffset' in sizes and 'kSkullArrDispOffset' in sizes and 'kSkullArrOp' in (ints or {}):
+        o = off(fn['SkullQuery'] + sizes['kSkullArrOpOffset'])
+        want = ints['kSkullArrOp'].to_bytes(4, 'big')
+        if dll[o:o + 4] != want:
+            errors.append(f'skull array load: expected {want.hex()} at skull_active_query+{sizes["kSkullArrOpOffset"]:#x}, found {dll[o:o+4].hex()}')
+        elif sizes['kSkullArrDispOffset'] != sizes['kSkullArrOpOffset'] + 4:
+            errors.append('kSkullArrDispOffset is not op offset + 4')
+        else:
+            disp = struct.unpack_from('<i', dll, o + 4)[0]
+            last = disp + ints.get('kSkullCount', 1) - 1
+            if disp <= 0 or not section(disp).startswith('.data') or not section(last).startswith('.data'):
+                errors.append(f'skull array {disp:#x} is not inside .data ({section(disp)})')
+            else:
+                out['skullArray'] = hex(disp)
     return out, errors
 
 def main(argv):

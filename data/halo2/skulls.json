@@ -1,0 +1,482 @@
+{
+ "rule": "location = 200000 + 1000*mission_n + 21 (+1 for the second skull of a mission); item = 92000 + MCC bit",
+ "hidden": [
+  {
+   "n": 14,
+   "name": "That's Just... Wrong",
+   "bit": 32,
+   "mission": "The Armory",
+   "mission_n": 2,
+   "code": "01a_tutorial",
+   "legendary_only": true,
+   "location": "The Armory - That's Just... Wrong Skull",
+   "location_id": 202021,
+   "item": "That's Just... Wrong Skull (Halo 2)",
+   "item_id": 92032
+  },
+  {
+   "n": 3,
+   "name": "Thunderstorm",
+   "bit": 34,
+   "mission": "Cairo Station",
+   "mission_n": 3,
+   "code": "01b_spacestation",
+   "legendary_only": true,
+   "location": "Cairo Station - Thunderstorm Skull",
+   "location_id": 203021,
+   "item": "Thunderstorm Skull (Halo 2)",
+   "item_id": 92034
+  },
+  {
+   "n": 5,
+   "name": "IWHBYD",
+   "bit": 19,
+   "mission": "Outskirts",
+   "mission_n": 4,
+   "code": "03a_oldmombasa",
+   "legendary_only": true,
+   "location": "Outskirts - IWHBYD Skull",
+   "location_id": 204021,
+   "item": "IWHBYD Skull (Halo 2)",
+   "item_id": 92019
+  },
+  {
+   "n": 6,
+   "name": "Blind",
+   "bit": 4,
+   "mission": "Outskirts",
+   "mission_n": 4,
+   "code": "03a_oldmombasa",
+   "legendary_only": false,
+   "location": "Outskirts - Blind Skull",
+   "location_id": 204022,
+   "item": "Blind Skull (Halo 2)",
+   "item_id": 92004
+  },
+  {
+   "n": 9,
+   "name": "Catch",
+   "bit": 7,
+   "mission": "Metropolis",
+   "mission_n": 5,
+   "code": "03b_newmombasa",
+   "legendary_only": true,
+   "location": "Metropolis - Catch Skull",
+   "location_id": 205021,
+   "item": "Catch Skull (Halo 2)",
+   "item_id": 92007
+  },
+  {
+   "n": 1,
+   "name": "Grunt Birthday Party",
+   "bit": 16,
+   "mission": "The Arbiter",
+   "mission_n": 6,
+   "code": "04a_gasgiant",
+   "legendary_only": false,
+   "location": "The Arbiter - Grunt Birthday Party Skull",
+   "location_id": 206021,
+   "item": "Grunt Birthday Party Skull (Halo 2)",
+   "item_id": 92016
+  },
+  {
+   "n": 4,
+   "name": "Famine",
+   "bit": 11,
+   "mission": "The Oracle",
+   "mission_n": 7,
+   "code": "04b_floodlab",
+   "legendary_only": false,
+   "location": "The Oracle - Famine Skull",
+   "location_id": 207021,
+   "item": "Famine Skull (Halo 2)",
+   "item_id": 92011
+  },
+  {
+   "n": 0,
+   "name": "Envy",
+   "bit": 9,
+   "mission": "Delta Halo",
+   "mission_n": 8,
+   "code": "05a_deltaapproach",
+   "legendary_only": false,
+   "location": "Delta Halo - Envy Skull",
+   "location_id": 208021,
+   "item": "Envy Skull (Halo 2)",
+   "item_id": 92009
+  },
+  {
+   "n": 2,
+   "name": "Assassins",
+   "bit": 1,
+   "mission": "Regret",
+   "mission_n": 9,
+   "code": "05b_deltatowers",
+   "legendary_only": false,
+   "location": "Regret - Assassins Skull",
+   "location_id": 209021,
+   "item": "Assassins Skull (Halo 2)",
+   "item_id": 92001
+  },
+  {
+   "n": 12,
+   "name": "Mythic",
+   "bit": 23,
+   "mission": "Sacred Icon",
+   "mission_n": 10,
+   "code": "06a_sentinelwalls",
+   "legendary_only": false,
+   "location": "Sacred Icon - Mythic Skull",
+   "location_id": 210021,
+   "item": "Mythic Skull (Halo 2)",
+   "item_id": 92023
+  },
+  {
+   "n": 10,
+   "name": "Sputnik",
+   "bit": 29,
+   "mission": "Quarantine Zone",
+   "mission_n": 11,
+   "code": "06b_floodzone",
+   "legendary_only": false,
+   "location": "Quarantine Zone - Sputnik Skull",
+   "location_id": 211021,
+   "item": "Sputnik Skull (Halo 2)",
+   "item_id": 92029
+  },
+  {
+   "n": 13,
+   "name": "Anger",
+   "bit": 0,
+   "mission": "Gravemind",
+   "mission_n": 12,
+   "code": "07a_highcharity",
+   "legendary_only": false,
+   "location": "Gravemind - Anger Skull",
+   "location_id": 212021,
+   "item": "Anger Skull (Halo 2)",
+   "item_id": 92000
+  },
+  {
+   "n": 7,
+   "name": "Ghost",
+   "bit": 15,
+   "mission": "Uprising",
+   "mission_n": 13,
+   "code": "08a_deltacliffs",
+   "legendary_only": true,
+   "location": "Uprising - Ghost Skull",
+   "location_id": 213021,
+   "item": "Ghost Skull (Halo 2)",
+   "item_id": 92015
+  },
+  {
+   "n": 11,
+   "name": "Iron",
+   "bit": 18,
+   "mission": "High Charity",
+   "mission_n": 14,
+   "code": "07b_forerunnership",
+   "legendary_only": true,
+   "location": "High Charity - Iron Skull",
+   "location_id": 214021,
+   "item": "Iron Skull (Halo 2)",
+   "item_id": 92018
+  },
+  {
+   "n": 8,
+   "name": "Black Eye",
+   "bit": 3,
+   "mission": "The Great Journey",
+   "mission_n": 15,
+   "code": "08b_deltacontrol",
+   "legendary_only": true,
+   "location": "The Great Journey - Black Eye Skull",
+   "location_id": 215021,
+   "item": "Black Eye Skull (Halo 2)",
+   "item_id": 92003
+  }
+ ],
+ "catalog": [
+  {
+   "n": 0,
+   "name": "Envy",
+   "bit": 9,
+   "item": "Envy Skull (Halo 2)",
+   "item_id": 92009,
+   "hidden": true
+  },
+  {
+   "n": 1,
+   "name": "Grunt Birthday Party",
+   "bit": 16,
+   "item": "Grunt Birthday Party Skull (Halo 2)",
+   "item_id": 92016,
+   "hidden": true
+  },
+  {
+   "n": 2,
+   "name": "Assassins",
+   "bit": 1,
+   "item": "Assassins Skull (Halo 2)",
+   "item_id": 92001,
+   "hidden": true
+  },
+  {
+   "n": 3,
+   "name": "Thunderstorm",
+   "bit": 34,
+   "item": "Thunderstorm Skull (Halo 2)",
+   "item_id": 92034,
+   "hidden": true
+  },
+  {
+   "n": 4,
+   "name": "Famine",
+   "bit": 11,
+   "item": "Famine Skull (Halo 2)",
+   "item_id": 92011,
+   "hidden": true
+  },
+  {
+   "n": 5,
+   "name": "IWHBYD",
+   "bit": 19,
+   "item": "IWHBYD Skull (Halo 2)",
+   "item_id": 92019,
+   "hidden": true
+  },
+  {
+   "n": 6,
+   "name": "Blind",
+   "bit": 4,
+   "item": "Blind Skull (Halo 2)",
+   "item_id": 92004,
+   "hidden": true
+  },
+  {
+   "n": 7,
+   "name": "Ghost",
+   "bit": 15,
+   "item": "Ghost Skull (Halo 2)",
+   "item_id": 92015,
+   "hidden": true
+  },
+  {
+   "n": 8,
+   "name": "Black Eye",
+   "bit": 3,
+   "item": "Black Eye Skull (Halo 2)",
+   "item_id": 92003,
+   "hidden": true
+  },
+  {
+   "n": 9,
+   "name": "Catch",
+   "bit": 7,
+   "item": "Catch Skull (Halo 2)",
+   "item_id": 92007,
+   "hidden": true
+  },
+  {
+   "n": 10,
+   "name": "Sputnik",
+   "bit": 29,
+   "item": "Sputnik Skull (Halo 2)",
+   "item_id": 92029,
+   "hidden": true
+  },
+  {
+   "n": 11,
+   "name": "Iron",
+   "bit": 18,
+   "item": "Iron Skull (Halo 2)",
+   "item_id": 92018,
+   "hidden": true
+  },
+  {
+   "n": 12,
+   "name": "Mythic",
+   "bit": 23,
+   "item": "Mythic Skull (Halo 2)",
+   "item_id": 92023,
+   "hidden": true
+  },
+  {
+   "n": 13,
+   "name": "Anger",
+   "bit": 0,
+   "item": "Anger Skull (Halo 2)",
+   "item_id": 92000,
+   "hidden": true
+  },
+  {
+   "n": 14,
+   "name": "That's Just... Wrong",
+   "bit": 32,
+   "item": "That's Just... Wrong Skull (Halo 2)",
+   "item_id": 92032,
+   "hidden": true
+  },
+  {
+   "n": 15,
+   "name": "Bandana",
+   "bit": 2,
+   "item": "Bandana Skull (Halo 2)",
+   "item_id": 92002,
+   "hidden": false
+  },
+  {
+   "n": 16,
+   "name": "Boom",
+   "bit": 6,
+   "item": "Boom Skull (Halo 2)",
+   "item_id": 92006,
+   "hidden": false
+  },
+  {
+   "n": 17,
+   "name": "Eye Patch",
+   "bit": 10,
+   "item": "Eye Patch Skull (Halo 2)",
+   "item_id": 92010,
+   "hidden": false
+  },
+  {
+   "n": 18,
+   "name": "Fog",
+   "bit": 13,
+   "item": "Fog Skull (Halo 2)",
+   "item_id": 92013,
+   "hidden": false
+  },
+  {
+   "n": 19,
+   "name": "Foreign",
+   "bit": 14,
+   "item": "Foreign Skull (Halo 2)",
+   "item_id": 92014,
+   "hidden": false
+  },
+  {
+   "n": 20,
+   "name": "Grunt Funeral",
+   "bit": 17,
+   "item": "Grunt Funeral Skull (Halo 2)",
+   "item_id": 92017,
+   "hidden": false
+  },
+  {
+   "n": 21,
+   "name": "Pinata",
+   "bit": 24,
+   "item": "Pinata Skull (Halo 2)",
+   "item_id": 92024,
+   "hidden": false
+  },
+  {
+   "n": 22,
+   "name": "Recession",
+   "bit": 26,
+   "item": "Recession Skull (Halo 2)",
+   "item_id": 92026,
+   "hidden": false
+  },
+  {
+   "n": 23,
+   "name": "Malfunction",
+   "bit": 21,
+   "item": "Malfunction Skull (Halo 2)",
+   "item_id": 92021,
+   "hidden": false
+  },
+  {
+   "n": 24,
+   "name": "Streaking",
+   "bit": 30,
+   "item": "Streaking Skull (Halo 2)",
+   "item_id": 92030,
+   "hidden": false
+  },
+  {
+   "n": 25,
+   "name": "Jacked",
+   "bit": 20,
+   "item": "Jacked Skull (Halo 2)",
+   "item_id": 92020,
+   "hidden": false
+  },
+  {
+   "n": 26,
+   "name": "Scarab",
+   "bit": 27,
+   "item": "Scarab Skull (Halo 2)",
+   "item_id": 92027,
+   "hidden": false
+  },
+  {
+   "n": 27,
+   "name": "Swarm",
+   "bit": 31,
+   "item": "Swarm Skull (Halo 2)",
+   "item_id": 92031,
+   "hidden": false
+  },
+  {
+   "n": 28,
+   "name": "Feather",
+   "bit": 12,
+   "item": "Feather Skull (Halo 2)",
+   "item_id": 92012,
+   "hidden": false
+  },
+  {
+   "n": 29,
+   "name": "Bonded Pair",
+   "bit": 5,
+   "item": "Bonded Pair Skull (Halo 2)",
+   "item_id": 92005,
+   "hidden": false
+  },
+  {
+   "n": 30,
+   "name": "Masterblaster",
+   "bit": 22,
+   "item": "Masterblaster Skull (Halo 2)",
+   "item_id": 92022,
+   "hidden": false
+  },
+  {
+   "n": 31,
+   "name": "SO...ANGRY...",
+   "bit": 28,
+   "item": "SO...ANGRY... Skull (Halo 2)",
+   "item_id": 92028,
+   "hidden": false
+  },
+  {
+   "n": 32,
+   "name": "Prophet Birthday Party",
+   "bit": 25,
+   "item": "Prophet Birthday Party Skull (Halo 2)",
+   "item_id": 92025,
+   "hidden": false
+  },
+  {
+   "n": 33,
+   "name": "They Come Back",
+   "bit": 33,
+   "item": "They Come Back Skull (Halo 2)",
+   "item_id": 92033,
+   "hidden": false
+  },
+  {
+   "n": 34,
+   "name": "Acrophobia",
+   "bit": 37,
+   "item": "Acrophobia Skull (Halo 2)",
+   "item_id": 92037,
+   "hidden": false
+  }
+ ]
+}

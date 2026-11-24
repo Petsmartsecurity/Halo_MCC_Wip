@@ -59,7 +59,8 @@ the events only go into the telemetry file. CE keeps working as before with the 
 1. Start as usual (`Start-Playtest.cmd`, same `Telemetry` seed; its skulls are off, which this build needs).
 2. Choose Halo 2 (classic or Anniversary graphics, either is fine). **All 15 missions should be listed**; if one is
    missing, note which.
-3. In the `HaloAP Dll Console` you should see six `[h2] hook ... installed` lines within a few seconds of Halo 2 loading.
+3. In the `HaloAP Dll Console` you should see nine `[h2] hook ... installed` lines within a few seconds of Halo 2 loading
+   (the last three are `skull_claim`, `claim_notify`, `skull_apply_opts`).
    Any `[h2]` line with "not found", "ambiguous" or "failed" is useful: copy it. Don't select text in that window while
    playing (Windows pauses the program while text is selected).
 4. Play, in any order, what you have time for. One mission is already useful. **Cairo Station on Normal** is the best
@@ -70,7 +71,21 @@ the events only go into the telemetry file. CE keeps working as before with the 
    - Pause -> Restart mission (early on),
    - finish the mission, let it go on to the next one, then quit to the menu.
    If you have time: start a mission from a rally point, and start one on Legendary just long enough to load.
-5. Quit MCC from the game menu before closing the launcher. Tell Claude "Halo 2 playtest files are ready"; the file is the
+5. **Skulls (PLAN 8.H2.9b, observe-only: nothing is checked or forced).** Pick up a few hidden skulls, in any order, and
+   note which: the 8 you can get on any difficulty are Blind (Outskirts), Grunt Birthday Party (The Arbiter, walk into the
+   birthday area), Famine (The Oracle), Envy (Delta Halo), Assassins (Regret), Mythic (Sacred Icon), Sputnik (Quarantine
+   Zone), Anger (Gravemind). The 7 Legendary-only ones appear only on Legendary: That's Just... Wrong (The Armory), Thunderstorm
+   (Cairo Station), IWHBYD (Outskirts), Catch (Metropolis), Ghost (Uprising), Iron (High Charity), Black Eye (The Great Journey).
+   **Include IWHBYD if you can** (Outskirts on Legendary; the research puts it there, not in Delta Halo): it is the one skull with a second unlock path
+   (the log must show which path fires, and whether on pickup or when the skull spawns). Even one easy skull is useful.
+   Also note, once, which skulls the MCC skull menu lists for Halo 2 and the score multiplier of each (a screenshot is fine).
+   Start the NEXT mission with a skull already switched on in the MCC menu if you can, then start another without it.
+   **What success looks like** (`python -I tools/h2/summarize_telemetry.py <the jsonl>` prints it): every skull you picked up
+   shows `claim` + `notify_script` with the right mission code (IWHBYD may show only `notify_event`, or both, either
+   answers the question); nothing appears for skulls you did not pick up; `skull_apply` lines appear at mission starts with
+   the MCC mask you chose in `mask=` and the same skulls in `act=`; `pre=` is empty unless a skull was left on from the
+   previous mission (that is the stale-state question). Any `[h2]` console line mentioning a skull signature is useful to copy.
+6. Quit MCC from the game menu before closing the launcher. Tell Claude "Halo 2 playtest files are ready"; the file is the
    newest `haloap_telemetry_*.jsonl` in `dist\HaloAP-playtest`.
 
 If Halo 2 crashes or hangs: say where you were and what was the last `[h2]` line. CE playtests are safe to continue; the

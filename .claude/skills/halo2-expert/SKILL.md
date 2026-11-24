@@ -82,3 +82,8 @@ Confidence tags: V = read in decompile, H = inferred, R = needs runtime telemetr
 
 ## 2026-11-24 (8.H2.9 skulls; docs/research/h2-skulls.md)
 - (V) 15 hidden skulls = weapon `ball\head_sp` placements + hs `ice_cream_flavor_stock(n)` -> `skull_claim` 0x6ef410 (n = engine id 0..14); MCC mask applied by 0x38a00 -> `skull_set_active` 0x6ef3c0, array 0x15f25f0. 7 Legendary-only.
+
+## 2026-11-24 (8.H2.9b skulls built; docs/stage-reports/phase8-h2-9b-skulls.md)
+- Data: `tools/h2/build_skulls.py` (frozen table) -> `data/halo2/skulls.json` -> apworld `halo2_skull_data.py`, launcher `Data/h2_skull_map.h`. Locations `B+21/22`, items `92000+MCC bit` named `<Skull> Skull (Halo 2)`.
+- apworld options (all behind HALOAP_EXPERIMENTAL): `h2_skullsanity` (CE tiers), `h2_legendary_skulls` (default off = the 7 Legendary-only checks do not exist), `h2_skulls_required`; slot_data keys only when H2 is on.
+- DLL (observe-only, in h2_observe.cpp): `skull_claim`, `claim_notify` (path by return address), `skull_apply_opts` (+ `skull_active_query` only to locate the active array from its image-relative `movzx` disp32). Lines `ev=skull`, `ev=skull_apply`; `tools/h2/summarize_telemetry.py` folds them.
