@@ -59,3 +59,15 @@
 - Root cause: unchecked `operator[]` on slot_data names plus one global goal flag.
 - Fix: `game_progress.{h,cpp}` (config by `.find`, per-game finals), `PendingChecks` `GOAL:<game>` flags, GOAL decided in `FlushPending`.
 - Rule: never `operator[]` an unordered_map with a name from slot_data; a goal is "every enabled game's final", evaluated where the slot config is known.
+
+## 2026-11-24 - Neutral release builds (PLAN 6.R)
+- Symptom: a normal Release build embeds the builder's PDB path (user folder) and, in the launcher, wide strings holding
+  `<profile>\...\thirdparty\...` (from __FILE__ in vendored headers).
+- Fix: `mcc-ap/Directory.Build.props`, active only with `/p:HaloApNeutral=true`: linker `/PDBALTPATH:%_PDB%`, compiler `/d1trimfile:<solution dir>`.
+  `tools/package-release.ps1` builds a copy of mcc-ap in %TEMP% (so other builds are never disturbed), then `tools/release_pack.py check`
+  scans the binaries (any `<drive>:\Users\<name>`, ASCII and UTF-16, the current user name, "claude root") and fails the package.
+- Rule: a release is only built through package-release.ps1; never ship binaries from mcc-ap/x64/Release.
+
+## 2026-11-24 - Infection forms are counted by the launcher from SWARM messages
+- `KillTracker::OnSwarm` (unique unit handle per run, ekf & 0x20 skipped, mission table swarmMax > 0), ID block `(200 + mission_no)`.
+  Tables carry two trailing ints (killBasis, swarmMax) generated from data/h1/kill_basis.json.

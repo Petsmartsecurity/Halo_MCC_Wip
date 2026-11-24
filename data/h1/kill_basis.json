@@ -1,0 +1,195 @@
+{
+ "a10": {
+  "basis": 133,
+  "runs": [
+   {
+    "complete": true,
+    "counted": 133,
+    "file": "haloap_telemetry_20261121-115753.jsonl",
+    "gen": 1,
+    "swarm": 0
+   }
+  ],
+  "swarm_basis": 0
+ },
+ "a30": {
+  "basis": 166,
+  "runs": [
+   {
+    "complete": false,
+    "counted": 0,
+    "file": "haloap_telemetry_20261121-115753.jsonl",
+    "gen": 2,
+    "swarm": 0
+   },
+   {
+    "complete": false,
+    "counted": 0,
+    "file": "haloap_telemetry_20261121-115753.jsonl",
+    "gen": 3,
+    "swarm": 0
+   },
+   {
+    "complete": true,
+    "counted": 166,
+    "file": "haloap_telemetry_20261121-223644.jsonl",
+    "gen": 1,
+    "swarm": 0
+   }
+  ],
+  "swarm_basis": 0
+ },
+ "a50": {
+  "basis": 305,
+  "runs": [
+   {
+    "complete": false,
+    "counted": 0,
+    "file": "haloap_telemetry_20261121-223644.jsonl",
+    "gen": 2,
+    "swarm": 0
+   },
+   {
+    "complete": true,
+    "counted": 305,
+    "file": "haloap_telemetry_20261121-223644.jsonl",
+    "gen": 3,
+    "swarm": 0
+   }
+  ],
+  "swarm_basis": 0
+ },
+ "b30": {
+  "basis": 144,
+  "runs": [
+   {
+    "complete": false,
+    "counted": 0,
+    "file": "haloap_telemetry_20261121-223644.jsonl",
+    "gen": 4,
+    "swarm": 0
+   },
+   {
+    "complete": true,
+    "counted": 144,
+    "file": "haloap_telemetry_20261121-223644.jsonl",
+    "gen": 5,
+    "swarm": 0
+   }
+  ],
+  "swarm_basis": 0
+ },
+ "b40": {
+  "basis": 384,
+  "runs": [
+   {
+    "complete": false,
+    "counted": 279,
+    "file": "haloap_telemetry_20261121-115753.jsonl",
+    "gen": 4,
+    "swarm": 0
+   },
+   {
+    "complete": true,
+    "counted": 384,
+    "file": "haloap_telemetry_20261123-173143.jsonl",
+    "gen": 1,
+    "swarm": 0
+   }
+  ],
+  "swarm_basis": 0
+ },
+ "c10": {
+  "basis": 169,
+  "runs": [
+   {
+    "complete": false,
+    "counted": 0,
+    "file": "haloap_telemetry_20261123-173143.jsonl",
+    "gen": 2,
+    "swarm": 0
+   },
+   {
+    "complete": true,
+    "counted": 169,
+    "file": "haloap_telemetry_20261123-173143.jsonl",
+    "gen": 3,
+    "swarm": 0
+   }
+  ],
+  "swarm_basis": 0
+ },
+ "c20": {
+  "basis": 484,
+  "runs": [
+   {
+    "complete": true,
+    "counted": 484,
+    "file": "haloap_telemetry_20261123-215643.jsonl",
+    "gen": 1,
+    "swarm": 872
+   }
+  ],
+  "swarm_basis": 872
+ },
+ "c40": {
+  "basis": 381,
+  "runs": [
+   {
+    "complete": false,
+    "counted": 0,
+    "file": "haloap_telemetry_20261123-215643.jsonl",
+    "gen": 2,
+    "swarm": 0
+   },
+   {
+    "complete": true,
+    "counted": 381,
+    "file": "haloap_telemetry_20261123-215643.jsonl",
+    "gen": 3,
+    "swarm": 240
+   }
+  ],
+  "swarm_basis": 240
+ },
+ "d20": {
+  "basis": 356,
+  "runs": [
+   {
+    "complete": false,
+    "counted": 0,
+    "file": "haloap_telemetry_20261123-215643.jsonl",
+    "gen": 4,
+    "swarm": 0
+   },
+   {
+    "complete": true,
+    "counted": 356,
+    "file": "haloap_telemetry_20261123-215643.jsonl",
+    "gen": 5,
+    "swarm": 270
+   }
+  ],
+  "swarm_basis": 270
+ },
+ "d40": {
+  "basis": 185,
+  "runs": [
+   {
+    "complete": false,
+    "counted": 0,
+    "file": "haloap_telemetry_20261123-215643.jsonl",
+    "gen": 6,
+    "swarm": 0
+   },
+   {
+    "complete": true,
+    "counted": 185,
+    "file": "haloap_telemetry_20261123-215643.jsonl",
+    "gen": 7,
+    "swarm": 349
+   }
+  ],
+  "swarm_basis": 349
+ }
+}

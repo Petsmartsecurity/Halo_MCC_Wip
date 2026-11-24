@@ -79,8 +79,22 @@ diff read; T2 = T1 + Opus QA of the diff. Executors write `docs/stage-reports/<i
   checks unaffected (regression list in `docs/qa/regression.md`).
 - 6.4 Opus review of the full fork diff vs upstream. Tier T2.
 
+- [~] 6.R CE multiworld-ready (2026-11-24; user decisions on kill checks; report `docs/stage-reports/phase6-release.md`)
+  - [x] Measured per-run basis (`tools/h1/kill_basis.py` -> `data/h1/kill_basis.json`, gate `kill-basis`; generated into apworld + launcher). Normal measured;
+    Heroic = Normal, Legendary = Normal scaled down where the map has fewer enemies (PROVISIONAL, documented in the option).
+  - [x] Options: `kill_milestone_interval` 0..100, `kill_milestone_max_percent` max 80 (default 80), `kill_milestone_progression_percent` (default 50, above it
+    filler-only), `kill_difficulty` + heroic. Data package only grew; CE golden re-captured only for the kill cases (explained in the report).
+  - [x] Infection forms: `kill_infection_interval`, ID block `(200 + mission_no)`, ADR-001 Amendment B, KillTracker `OnSwarm`, agreement test. Missions with data: c20, c40, d20, d40.
+  - [x] Halo 2 gated: `h2_enabled` raises OptionError unless `HALOAP_EXPERIMENTAL=1` (tests set it); hidden from the template.
+  - [x] Multiworld generation tests (2-4 slots, ChecksFinder / APQuest / Bumper Stickers / Yacht Dice, full + minimal): always filled and beatable.
+  - [x] `tools/package-release.ps1` -> `dist/HaloAP-release/` (neutral PDB + source paths via `mcc-ap/Directory.Build.props`, binary scan, apworld zip, template YAML,
+    `docs/FRIENDS-SETUP.md`); release label 1.2.3-killsanity.1 (apworld manifest 1.2.10: AP wants three integers). Gate `release-package`.
+  - [ ] Not done: Heroic/Legendary telemetry (needs the `difficulty` field, 5.5) to replace the provisional rules; a Flood run of 343 Guilty Spark with swarm logging
+    (c10 has no infection checks); in-game soak of a multiworld seed with kill + infection checks (6.3, the user); archipelago.gg hosting of a custom apworld
+    (unverified, no network); publishing (Phase 7 needs the user's OK).
+
 ## Phase 7 — Release (needs user OK to publish)
-Package, changelog, setup doc delta. Neutral PDB paths in release builds (no usernames in binaries). Decide with the user: our own repo/release, or a PR to spencer2585 (the
+Package, changelog, setup doc delta. Neutral PDB paths in release builds (done in 6.R: `package-release.ps1` + scan; publishing still needs the user's OK). Decide with the user: our own repo/release, or a PR to spencer2585 (the
 upstream author asks contributors to coordinate in the AP Discord thread).
 
 ## Phase 8+ — Other games (order: H2 -> H3 -> ODST -> Reach -> H4)

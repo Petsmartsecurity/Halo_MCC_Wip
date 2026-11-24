@@ -131,6 +131,56 @@ class KillIdsAgree(unittest.TestCase):
         self.assertFalse(seen & retired, 'milestone IDs collide with a catalog ID')
         self.assertFalse(seen & species)
 
+    def test_infection_formula_matches_launcher(self):
+        """ADR-001 Amendment B: infection-form IDs, apworld formula == launcher InfectionId, own block (200 + mission_no)."""
+        h = (ROOT / 'mcc-ap/HaloAP_launcher/kill_tracker.h').read_text(encoding='utf-8')
+        body = re.search(r'InfectionId\(int missionNo, int count\) \{\s*return ([^;]+);', h).group(1)
+        self.assertIn('kKillBase + kGameCe * 10000000LL', body)
+        self.assertRegex(body, r'200 \+ missionNo\) \* 10000LL \+ count$')
+        base, game, _maxk, _body, _mult = launcher_formula()
+        for no in range(1, 11):
+            for k in (1, 2, 40, 697, 9999):
+                self.assertEqual(base + game * 10000000 + (200 + no) * 10000 + k, self.ids.infection_id(no, k))
+
+    def test_infection_blocks_never_collide(self):
+        """Species (mission_no block), milestones (100 + no) and infection forms (200 + no) are disjoint for every k."""
+        data = load('halo_ce_kill_data', APWORLD / 'halo_ce_kill_data.py')
+        milestones, infection = set(), set()
+        for name, (no, normal, legendary) in data.CE_KILL_COUNTS.items():
+            for k in range(1, self.ids.datapackage_milestone_max_k(normal, legendary, data.CE_KILL_BASIS[name][1]) + 1):
+                milestones.add(self.ids.milestone_id(no, k))
+            swarm = data.CE_KILL_BASIS[name][2]
+            for k in range(1, self.ids.milestone_cap(swarm, self.ids.MAX_PERCENT) + 1):
+                infection.add(self.ids.infection_id(no, k))
+        species = {v['id'] for v in self.catalog.values() if 'id' in v}
+        self.assertTrue(infection)
+        self.assertFalse(infection & milestones)
+        self.assertFalse(infection & species)
+        self.assertFalse(milestones & species)
+        self.assertLess(max(infection | milestones), 2**31)
+        # Halo 2 kill IDs (game digit 2) start at 1_020_000_000: above every CE ID
+        self.assertLess(max(infection | milestones), 1_020_000_000)
+
+    def test_basis_agrees_between_apworld_launcher_and_data(self):
+        """apworld CE_KILL_BASIS == launcher kill_map.h basis/swarm == data/h1/kill_basis.json (per mission)."""
+        data = load('halo_ce_kill_data', APWORLD / 'halo_ce_kill_data.py')
+        basis = json.loads((ROOT / 'data/h1/kill_basis.json').read_text(encoding='utf-8'))
+        h = (ROOT / 'mcc-ap/HaloAP_launcher/Data/kill_map.h').read_text(encoding='utf-8')
+        launcher = {m: (int(a), int(b)) for m, a, b in re.findall(
+            r'\{"(\w{3})", \{.*?\n            (\d+), (\d+)\n        \}\},', h, re.S)}
+        self.assertEqual(list(launcher), CAMPAIGN)
+        by_no = {no: (n, b, sw) for n, (no, b, sw) in data.CE_KILL_BASIS.items()}
+        for i, code in enumerate(CAMPAIGN):
+            _name, b, sw = by_no[i + 1]
+            self.assertEqual((b, sw), (basis[code]['basis'], basis[code]['swarm_basis']), code)
+            self.assertEqual(launcher[code], (b, sw), code)
+            self.assertGreater(b, 0, code)  # every mission has a complete measured run
+        # the basis is per complete run: never the union (b40 spans two sessions), never below any complete run
+        for code in CAMPAIGN:
+            done = [r['counted'] for r in basis[code]['runs'] if r['complete']]
+            self.assertEqual(basis[code]['basis'], max(done), code)
+        self.assertEqual(basis['b40']['basis'], 384)  # the union would give 663
+
     def test_names(self):
         self.assertEqual(self.ids.milestone_name('Keyes', 1), 'Keyes - 1 Kill')
         self.assertEqual(self.ids.milestone_name('Keyes', 25), 'Keyes - 25 Kills')

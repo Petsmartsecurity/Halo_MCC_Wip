@@ -5,6 +5,7 @@ sys.path.insert(0, str(ROOT / 'tools' / 'h1'))
 import gen_apworld_kills as g
 
 CATALOG = ROOT / 'data' / 'h1' / 'kill_catalog.json'
+BASIS = ROOT / 'data' / 'h1' / 'kill_basis.json'
 LEVELS = ROOT / 'mcc-ap' / 'apworld' / 'halo_mcc' / 'data' / 'levels.py'
 SCRIPT = ROOT / 'tools' / 'h1' / 'gen_apworld_kills.py'
 
@@ -15,6 +16,7 @@ class TestGen(unittest.TestCase):
         self.missions = g.mission_names(LEVELS)
         self.data = g.build(self.catalog, self.missions)
         self.counts = g.build_counts(self.catalog, self.missions)
+        self.basis = g.build_basis(json.loads(BASIS.read_text(encoding='utf-8')), self.missions)
 
     def test_mapping(self):
         self.assertEqual(self.missions['a10'], 'The Pillar of Autumn')
@@ -25,6 +27,11 @@ class TestGen(unittest.TestCase):
         self.assertEqual(self.counts['The Pillar of Autumn'], (1, self.catalog['a10/counts']['normal'],
                                                                self.catalog['a10/counts']['legendary']))
         self.assertEqual(self.counts['The Maw'][0], 10)
+
+    def test_basis(self):
+        self.assertEqual(self.basis['The Maw'][0], 10)
+        self.assertEqual(self.basis['The Library'][2], 872)
+        self.assertEqual(self.basis['The Pillar of Autumn'][2], 0)
 
     def test_only_species_non_retired(self):
         want = [e for e in self.catalog.values() if e['kind'] in g.KINDS and not e.get('retired')]
@@ -38,8 +45,8 @@ class TestGen(unittest.TestCase):
             self.assertRegex(name, '[A-Za-z]')
 
     def test_deterministic_and_sorted(self):
-        self.assertEqual(g.render(self.data, self.counts),
-                         g.render(g.build(self.catalog, self.missions), g.build_counts(self.catalog, self.missions)))
+        self.assertEqual(g.render(self.data, self.counts, self.basis),
+                         g.render(g.build(self.catalog, self.missions), g.build_counts(self.catalog, self.missions), self.basis))
         self.assertEqual(list(self.data), sorted(self.data))
 
     def test_check_mode_detects_drift(self):
@@ -47,7 +54,7 @@ class TestGen(unittest.TestCase):
             d = pathlib.Path(d)
             (d / 'levels.py').write_bytes(LEVELS.read_bytes())
             out = d / 'out.py'
-            run = lambda *a: subprocess.run([sys.executable, '-I', str(SCRIPT), str(CATALOG), str(out), *a],
+            run = lambda *a: subprocess.run([sys.executable, '-I', str(SCRIPT), str(CATALOG), str(BASIS), str(out), *a],
                                             capture_output=True).returncode
             self.assertEqual(run('--check'), 1)  # missing file
             self.assertEqual(run(), 0)

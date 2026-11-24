@@ -43,3 +43,16 @@
 - Root cause: generator, generated file and golden were all regenerated together.
 - Fix: `K_ORDER` in tools/h2/build_missions.py + a literal id -> name table in tests/test_h2_missions.py.
 - Rule: anything released gets a hand-frozen table that only grows.
+
+## 2026-11-24 - A cap must come from what a run produces, not from the map; world_version is three integers
+- Symptom: the kill-count cap used the enemies placed in the map (a10 143 vs 133 really counted; b40 telemetry union 663 vs a real
+  complete run of 384), and the planned release label "1.2.3-killsanity.1" cannot be a manifest world_version.
+- Root cause: map counts include squads that never spawn on a route; a union of two sessions double counts; AP's
+  `tuplize_version` does `int()` on each dot-separated piece, so no suffix is allowed.
+- Fix: PLAN 6.R: per-run measured basis (tools/h1/kill_basis.py, complete runs only), apworld manifest 1.2.10, label kept in docs.
+- Rule: derive any "reachable in one run" figure per run and per complete run, never as a union; check manifest strings against AP's parser.
+
+## 2026-11-24 - Generate.py waits for Enter on any error
+- Symptom: a scripted `Generate.py` call hung for 10 minutes with 0 CPU after a YAML error ("Press enter to close.").
+- Fix: run it with `< /dev/null` and `-u`, output to a log file. A YAML for a game also needs its own (even empty) option section.
+- Rule: never run AP entry points interactively from a script; redirect stdin.

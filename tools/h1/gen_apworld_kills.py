@@ -1,6 +1,7 @@
 """Generate the apworld's kill data from the kill catalog (PLAN 5.2/5.4, ADR-001 Amendment A): the species
 locations plus per-mission hostile counts. Milestone locations are a formula (data/kill_ids.py), not literal lines.
-Usage: python -I gen_apworld_kills.py <kill_catalog.json> <halo_ce_kill_data.py> [--check]
+Usage: python -I gen_apworld_kills.py <kill_catalog.json> <kill_basis.json> <halo_ce_kill_data.py> [--check]
+kill_basis.json (tools/h1/kill_basis.py) is the measured per-run basis: CE_KILL_BASIS = (mission_no, Normal basis, swarm basis).
 --check exits 1 if the committed output differs from what would be generated (gate)."""
 import json, pathlib, re, sys
 
@@ -46,7 +47,16 @@ def build_counts(catalog, missions):
     return dict(sorted(out.items(), key=lambda kv: kv[1][0]))
 
 
-def render(data, counts):
+def build_basis(basis, missions):
+    """mission name -> (mission_no, measured Normal per-run counted kills, measured per-run swarm max; 0 = no data)."""
+    out = {}
+    for code, name in missions.items():
+        b = basis[code]
+        out[name] = (CAMPAIGN.index(code) + 1, b['basis'], b['swarm_basis'])
+    return dict(sorted(out.items(), key=lambda kv: kv[1][0]))
+
+
+def render(data, counts, basis):
     lines = [HEADER, 'from typing import Dict, Tuple\n\n',
              '# species location name -> (mission name, kind, id)\n',
              'CE_KILL_DATA: Dict[str, Tuple[str, str, int]] = {\n']
@@ -56,6 +66,11 @@ def render(data, counts):
               '# Milestone locations are a formula of (mission_no, kill count): see data/kill_ids.py\n',
               'CE_KILL_COUNTS: Dict[str, Tuple[int, int, int]] = {\n']
     lines += [f'    {k!r}: {v!r},\n' for k, v in counts.items()]
+    lines.append('}\n\n')
+    lines += ['# mission name -> (mission_no, measured counted kills in one complete Normal run, measured infection-form\n',
+              '# (Flood swarm) deaths in one complete run; 0 = no data). From data/h1/kill_basis.json (tools/h1/kill_basis.py).\n',
+              'CE_KILL_BASIS: Dict[str, Tuple[int, int, int]] = {\n']
+    lines += [f'    {k!r}: {v!r},\n' for k, v in basis.items()]
     lines.append('}\n')
     return ''.join(lines).encode('utf-8')
 
@@ -63,12 +78,13 @@ def render(data, counts):
 def main(argv):
     check = '--check' in argv
     args = [a for a in argv if a != '--check']
-    if len(args) != 2:
+    if len(args) != 3:
         raise SystemExit(__doc__)
-    cat_path, out_path = pathlib.Path(args[0]), pathlib.Path(args[1])
+    cat_path, basis_path, out_path = map(pathlib.Path, args)
     catalog = json.loads(cat_path.read_text(encoding='utf-8'))
+    basis = json.loads(basis_path.read_text(encoding='utf-8'))
     missions = mission_names(out_path.parent / 'levels.py')
-    text = render(build(catalog, missions), build_counts(catalog, missions))
+    text = render(build(catalog, missions), build_counts(catalog, missions), build_basis(basis, missions))
     if check:
         if not out_path.exists() or out_path.read_bytes() != text:
             print(f'DRIFT: {out_path} is stale; run gen_apworld_kills.py without --check')
