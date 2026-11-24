@@ -152,6 +152,8 @@ def swarm_kills(events):
     for e in events:
         if e.get('ev') != 'swarm' or not e.get('mission') or not e.get('unit'):
             continue
+        if int(str(e.get('ekf', '0')), 0) & 0x20:  # scripted unit_kill (QA 5.7 m1): not counted, like CE kills
+            continue
         run = (e['mission'], e.get('_file'), e.get('gen'))
         per_run[run].add(e['unit'])
         per_variant[run + (e.get('variant'),)].add(e['unit'])

@@ -146,11 +146,13 @@ class Reachability(unittest.TestCase):
                   sw('0x1', gen=2), sw('0x4', gen=2),                      # run 2: 2 units
                   sw('0x1', f='y.jsonl'),                                   # another file, same gen: its own run
                   sw('0x5', mission='a30'),
+                  dict(sw('0x6', mission='a30'), ekf='0x20'),               # scripted kill: not counted
+                  dict(sw('0x7', mission='a30'), ekf='0x40'),               # silent flag alone still counts
                   dict(ev='swarm', mission='', gen=1, unit='0x9'), dict(ev='swarm', gen=1, unit='0x9'),  # no mission: skipped
                   dict(ev='death', mission='a10', gen=1, unit='0x77', _file='x.jsonl')]                # not a swarm line
         self.assertEqual(r.swarm_kills(events), {
             'a10': {'runs': 3, 'max': 3, 'total': 6, 'by_variant': {'7': 2, '9': 1}},
-            'a30': {'runs': 1, 'max': 1, 'total': 1, 'by_variant': {'7': 1}}})
+            'a30': {'runs': 1, 'max': 2, 'total': 2, 'by_variant': {'7': 2}}})
         self.assertEqual(r.swarm_kills([]), {})
 
     def test_bad_lines_are_skipped(self):
