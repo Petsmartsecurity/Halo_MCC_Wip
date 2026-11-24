@@ -118,7 +118,7 @@ decision); 8.H2.5 is the user's call on who builds H2 base support (upstream has
   packaged 2026-11-22). [ ] User session: `docs/PLAYTEST.md` "Halo 2 observe-only session".
   Must fix QA 8.H2.6 M1 (an H2 seed on today's launcher treats final_mission "" as Pillar of Autumn and sends GOAL on the
   CE final alone): no Halo 2 seed is generated for play before this step. 03b title_index 0/1/2 all map to k=1.
-- [x] 8.H2.9 Halo 2 skull research DONE 2026-11-24 (`docs/research/h2-skulls.md`, `docs/stage-reports/phase8-h2-9-skulls-research.md`): 15 hidden skulls (7 Legendary-only), claim hook `skull_claim` 0x6ef410, forcing via `skull_apply_opts` 0x38a00; design IDs 202021..215021 + items 92000+bit. [ ] 8.H2.9b generator + apworld + observe-only claim log; [ ] 8.H2.9c checks + forcing after the runtime items R1-R3.
+- [x] 8.H2.9 Halo 2 skull research DONE 2026-11-24 (`docs/research/h2-skulls.md`, `docs/stage-reports/phase8-h2-9-skulls-research.md`): 15 hidden skulls (7 Legendary-only), claim hook `skull_claim` 0x6ef410, forcing via `skull_apply_opts` 0x38a00; design IDs 202021..215021 + items 92000+bit. [ ] 8.H2.9b generator + apworld + observe-only claim log; [ ] 8.H2.9c checks + forcing after the runtime items R1-R3. QA (`phase8-h2-9-skulls-qa.md`): GO for 9b, 9c NO-GO until M1 (IWHBYD n=5 also unlocks via 0x73dd30 claim_notify: log both paths in the observe build) and M2 (forcing off must call skull_set_active(id,0) after 0x38a00; the mask alone cannot clear an active skull) are handled. User (QUESTIONS #16): Legendary-only skulls = YAML option, off by default; separate per-game skull items; `all` tier mirrors CE.
 - [ ] 8.H2.7c Turn on H2 locking + checks after that session. [ ] 8.H2.8 mission-select UI lock.
 - Next after the session: fold the `h2` telemetry lines (tools/h2 summariser), confirm 7a section 9 items, then 8.H2.7c.
 - #11 / #13 answered 2026-11-24: all hostile erases count (engine cleanup too); H2 skulls in the first H2 release (new step 8.H2.9
@@ -132,7 +132,7 @@ decision); 8.H2.5 is the user's call on who builds H2 base support (upstream has
 
 ### Halo 3 (research 2026-11-24; step table in `docs/research/h3-scoping.md` section 7)
 - [x] 8.H3.0 Scoping, maplib, actors/missions data, kill-path static RE (`docs/stage-reports/phase8-h3-0.md`).
-- [x] 8.H3.1 Base hooks static RE: mission load/difficulty/revert/restart/quit/engine channel, 26 unique signatures (`docs/research/h3-base-hooks.md`, `docs/stage-reports/phase8-h3-1-base-hooks.md`, `data/halo3/h3_base_hooks.json`). Needs runtime (R): path text, revert/restart sequences, lock behaviour. No QA pass yet.
+- [x] 8.H3.1 Base hooks static RE: mission load/difficulty/revert/restart/quit/engine channel, 26 unique signatures (`docs/research/h3-base-hooks.md`, `docs/stage-reports/phase8-h3-1-base-hooks.md`, `data/halo3/h3_base_hooks.json`). Needs runtime (R): path text, revert/restart sequences, lock behaviour. QA GO for the observe-only build (`phase8-h3-1-base-hooks-qa.md`, minors: code-13 pre-load notify, classify the 7 callers of 0x12e4fc before using it as a lock point, checkpoint continue = fresh load).
 
 ## Decisions (user, 2026-11-21)
 - Phase 1 installs/downloads approved. Kill credit = on kill. The user will do the Phase 4 telemetry playthroughs.
