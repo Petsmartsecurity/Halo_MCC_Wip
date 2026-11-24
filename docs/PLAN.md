@@ -122,7 +122,7 @@ decision); 8.H2.5 is the user's call on who builds H2 base support (upstream has
 - Next after the session: fold the `h2` telemetry lines (tools/h2 summariser), confirm 7a section 9 items, then 8.H2.7c.
 - #11 / #13 answered 2026-11-24: all hostile erases count (engine cleanup too); H2 skulls in the first H2 release (new step 8.H2.9
   H2 skull research + checks); `goal_mode` option (per game / one final), new step 6.G. Waiting on the user: Halo 2 Mod Tools install (8.H2.2).
-- [ ] 6.G `goal_mode` (QUESTIONS #13): per_game = each final finishes its game (sends that game's remaining checks), win when all enabled
+- [x] 6.G `goal_mode` (QUESTIONS #13) DONE 2026-11-24 (apworld + launcher + tests; T2 QA still to run; report docs/stage-reports/phase6-goal-mode.md): per_game = each final finishes its game (sends that game's remaining checks), win when all enabled
   games are finished; one_final = pooled checks, one final picked from the enabled games' finals wins the run. apworld + launcher GOAL; T2 QA.
 - [ ] 6.E-B research: in-memory weapon tag injection so weapon effects work on maps without that weapon (QUESTIONS #15); lethal traps allowed.
 - ODST (QUESTIONS #14): beacons and audio logs become YAML options.
