@@ -146,3 +146,6 @@ decision); 8.H2.5 is the user's call on who builds H2 base support (upstream has
 
 ## Open decisions for the user
 1. At Phase 7: publish as our own fork, or contribute upstream?
+
+## Deferred (user, 2026-11-25)
+- Weapon tag merge (sniper into a10, `docs/research/spike-sniper-a10.md`, offline step done d82dc7a): stages A and B deferred until kill checks work in every game. Cross-game check (`docs/research/weapon-spawn-cross-game.md`): merging is effectively CE-only; other games use fallback pools + native powerups.
