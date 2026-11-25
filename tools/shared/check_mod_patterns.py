@@ -25,6 +25,7 @@ def target_module(text):
     if re.search(r'GetModuleHandle[AW]?\(\s*L?"halo1\.dll"', text): mods.add('halo1')
     # halo2.dll by name, also through GetModuleHandleExA(flags, "halo2.dll", &h)
     if re.search(r'GetModuleHandle\w*\([^;]*?"halo2\.dll"', text): mods.add('halo2')
+    if re.search(r'GetModuleHandle\w*\([^;]*?"halo3\.dll"', text): mods.add('halo3')
     if re.search(r'GetModuleHandle[AW]?\(\s*(?:nullptr|NULL|0)\s*\)', text): mods.add('exe')
     return mods
 

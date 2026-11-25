@@ -17,7 +17,8 @@ ignored by the tools, so the format can grow.
 | `squad` | right after each death/erase: that squad's counters | `mission`, `enc`, `sq`, `living`, `spawned` |
 | `mission_end` | MISSION_COMPLETE | `mission`, `reason` (`won` only; quits are not reported), `rejected` |
 | `swarm` | a DLL message starting `SWARM: ` (a Flood infection form died; PLAN 5.7, log-only) | see below. Does not change `gen`; no `squad` line. |
-| `h2` | a DLL message starting `H2: ` (Halo 2 observe-only build, ADR-004 decision 5) | `msg`: the text after the prefix. Does not change `gen`; has no `mission` field. When the text carries ` diff=<n>` the line also gets the same `difficulty` field as `mission_load`. |
+| `h2` | a DLL message starting `H2: ` (Halo 2 observe-only build, ADR-004 decision 5) | `msg`: the text after the prefix. Does not change `gen`; has no `mission` field. When the text carries ` diff=<n>` the line also gets the same `difficulty` field as `mission_load`. |
+| `h3` | a DLL message starting `H3: ` (Halo 3 observe-only build, PLAN 8.H3.2) | `msg`: the text after the prefix; same rules as `h2` (no `gen` change, no `mission` field, `difficulty` from a ` diff=<n>` token). |
 | `effect` | DLL `EFFECT_APPLIED:` / `EFFECT_SKIPPED:` (ADR-005) | `mission`, `item` (AP item id), `index` (AP item index), `result` (`applied` or `skipped`). Does not change `gen`. |
 
 ## `gen`
@@ -73,6 +74,16 @@ ignores `h2` lines (tests/test_reachability.py). The format of `<text>` belongs 
 (`claim` = `skull_claim`, `notify_*` = the host unlock call from the script path or from the IWHBYD event handler) and
 `ev=skull_apply ... mask=<MCC mask hex> pre=<active engine-id mask before> act=<after> mode=.. diff=.. code=..` (`-` = unreadable).
 `python -I tools/h2/summarize_telemetry.py <jsonl>` folds them.
+
+## `h3` lines (observe-only)
+
+Same pipe/launcher handling as `h2` (`H3: <text>` -> `{"ev":"h3",...,"msg":"<text>"}`, nothing else happens). The text is `ev=<name> n=<seq> tid=<thread> k=v ...`:
+`install` (on/off hooks, anchor flags), `attach`/`unload`/`replaced`/`reattach`/`hookdrop`, `change` (every load / quit-to-menu request: `src=queue|checkpoint|menu|other`, `quit=1`
+for a NULL or mode-3 request, `mode camp map diff path`), `start` (`kind=load|reset|other ok mode camp map diff zs ins gdiff gmode scn=<campaign>/<map> path`; `diff` = the
+load being started, `gdiff` = the game globals after the start), `revert`, `restart`, `won` (`first`, `was` = the engine's level-won byte before the call), `title` (`idx dur`),
+`shell` (`msg`, coalesced), `died` (`kind=kill|script|unknown`, `ah unit sq ch sub st`, `salt=bad` when the actor array layout check fails) and `erase`
+(`actor_delete` with died=0, thinned after 400 per start; `cnt`). `map` = MCC legacy map id (data/halo3/missions.json), `ch` = character tag handle (low 16 bits = tag index in data/halo3/actors.json).
+`python -I tools/h3/summarize_telemetry.py <jsonl> ...` folds them.
 
 ## `swarm` lines (log-only, PLAN 5.7)
 

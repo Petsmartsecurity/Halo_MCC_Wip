@@ -92,6 +92,24 @@ the events only go into the telemetry file. CE keeps working as before with the 
 If Halo 2 crashes or hangs: say where you were and what was the last `[h2]` line. CE playtests are safe to continue; the
 Halo 2 hooks only exist while Halo 2 is loaded.
 
+## Halo 3 observe-only session (PLAN 8.H3.2)
+**Goal:** confirm the Halo 3 hooks see the right events. Nothing is locked or checked, no goal is sent, and the build changes
+nothing in Halo 3 (the forced-skull writer is also off while Halo 3 is loaded). Events only go into the telemetry file.
+CE and Halo 2 keep working as before.
+
+1. Start as usual (`Start-Playtest.cmd`, the `Telemetry` seed), choose Halo 3, play whatever you like. One mission is already useful.
+2. In the `HaloAP Dll Console` you should see nine `[h3] hook ... installed` lines within a few seconds of Halo 3 loading. Any `[h3]` line
+   with "not found", "ambiguous" or "failed" is useful: copy it. Don't select text in that window while playing.
+3. Do each of these once and remember roughly when: die and respawn at a checkpoint; Pause -> Revert; Pause -> Restart mission;
+   finish a mission and let the next one load; quit to the menu. A Legendary start (even briefly) and one start on Easy answer the
+   difficulty-order question. Fighting a few enemies, including Flood and anything that gets erased/despawned, fills the kill lines.
+4. Quit MCC from the game menu before closing the launcher. Send the newest `haloap_telemetry_*.jsonl` in `dist\HaloAP-playtest` (each
+   friend sends theirs). Claude folds them with `python -I tools/h3/summarize_telemetry.py <file> [<file> ...]`: per mission it lists
+   loads / resets / checkpoint continues, difficulty, reverts, restarts, quits, wins, chapter titles, kills / script kills / erases per
+   character, and a list of anomalies (for example difficulty or scenario id disagreeing with the load, hooks that did not install).
+
+If Halo 3 crashes or hangs: say where you were and the last `[h3]` line. The Halo 3 hooks only exist while Halo 3 is loaded.
+
 ## Effects test (ADR-005, EXPERIMENTAL)
 **Goal:** see whether the effect items act on the game. Not part of the telemetry playthrough; use the separate slot.
 1. `powershell -NoProfile -File tools\playtest-seed.ps1 -Effects` (once), then `tools\playtest-server.ps1 -Effects` (leave open). The seed is slot `Effects`
