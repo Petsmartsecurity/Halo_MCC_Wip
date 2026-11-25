@@ -11,6 +11,7 @@ $cmd += " && cl /nologo /std:c++20 /EHsc /W4 /WX /I`"$src`" /Fe`"$out\test_compa
 $dll = "$root\mcc-ap\HaloAP_DLL"
 $cmd += " && cl /nologo /std:c++20 /EHsc /W4 /WX /I`"$dll`" /Fe`"$out\test_h2_observe.exe`" `"$root\mcc-ap\tests\test_h2_observe.cpp`" `"$dll\pattern_scan.cpp`" && `"$out\test_h2_observe.exe`""
 $cmd += " && cl /nologo /std:c++20 /EHsc /W4 /WX /I`"$dll`" /Fe`"$out\test_effects.exe`" `"$root\mcc-ap\tests\test_effects.cpp`" && `"$out\test_effects.exe`""
+$cmd += " && cl /nologo /std:c++20 /EHsc /W4 /WX /I`"$dll`" /Fe`"$out\test_effect_native.exe`" `"$root\mcc-ap\tests\test_effect_native.cpp`" && `"$out\test_effect_native.exe`""
 $cmd += " && cl /nologo /std:c++20 /EHsc /W4 /WX /I`"$src`" /I`"$root\mcc-ap\HaloAP_Shared`" /Fe`"$out\test_effect_cursor.exe`" `"$root\mcc-ap\tests\test_effect_cursor.cpp`" `"$src\effect_cursor.cpp`" `"$src\pipe_protocol.cpp`" && `"$out\test_effect_cursor.exe`""
 Push-Location $out   # object files land in the cwd
 try { $log = cmd /c $cmd 2>&1; $code = $LASTEXITCODE } finally { Pop-Location }

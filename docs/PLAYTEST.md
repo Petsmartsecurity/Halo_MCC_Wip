@@ -108,6 +108,26 @@ Halo 2 hooks only exist while Halo 2 is loaded.
    - Pause for 20 s during Invulnerable: note whether the effect is already gone at unpause (timers run in real time).
 6. Report: any `(POST FAILED)`, a compile error in the game console, an effect that never ends, effects firing in a loading screen.
 
+### Effects test, phase B items (native ops, ADR-005 "Phase B")
+Everything below runs inside the DLL's gateway (a detour of the `cheat_spawn_warthog` evaluate, triggered by the posted line `HS: (cheat_spawn_warthog)`), with no HaloScript tag
+arguments. **First, on the DLL console at game start:** `[effects-native] gateway at ..., op mask 3fe, sound cue on`. Any `signature ... not found` or `op ... disabled` line means that
+item will answer `EFFECT_SKIPPED` (the launcher prints it); a failed gateway disables all of them. On the first native item the console prints the worker thread id and the thread the
+gateway runs on (QA M1: compare them, write both in the report). Typing `cheat_spawn_warthog` in the dev console now does nothing (we skip the original on purpose).
+What each item should look like (each also plays a short UI sound: pickup chime for good items, the shield-depleted sound for the trap):
+- **Sniper Rifle / Shotgun / Rocket Launcher / Magnum Drop:** the weapon lies on the ground about 1.5 units in front of you (check it is in FRONT, not behind or sideways: research m4), full
+  ammo after you pick it up (sniper 4/24, shotgun 12/60, rocket 2/8, magnum 12/120). The console prints `[effects] drop: <op> -> "weapons\..."`; a line ending `(fallback: ...)` means the map has no
+  such weapon (e.g. a rocket launcher or plasma rifle instead of a sniper on a10). It must never be a hunter fuel rod or an energy sword. In a vehicle the drop waits until you are on foot.
+- **Ammo Refill:** your held weapon gets full reserve and magazine (HUD numbers jump); with the plasma pistol / rifle the battery bar should refill (unverified, note it). No weapon held: waits.
+- **Grenade Pack:** +2 frag and +2 plasma, never above 4 each (HUD).
+- **Overshield:** the shield bar fills to a blue overshield (3x) and drains back to normal in about 90 s; a second one while it runs refills it.
+- **Active Camo:** invisible for 30 s (the HUD shows the camo bar); a second one while it runs waits until the first ends (log line `waits: camo already active`).
+- **Shields Down (trap):** the shield is empty and stays empty for 5 s (no recharge, no overshield), then recharges as usual. Health is untouched.
+Not applied while dead, in a cutscene, or (drops, ammo, grenades) in a vehicle: the console prints `waits: <reason>` (at most every 15 s) and the item goes through when the world allows.
+Known gaps: nothing holds an effect while the game is **paused** (pause menu: the item may apply then); there is no on-screen text, only the sound (the hud text rewrite was rejected in QA B1).
+Phase B checklist (R items from the research): drop heading and ground contact; ammo HUD numbers; battery refill; overshield decay; camo expiry at 30 s; Shields Down HUD bar and whether the
+engine plays its own depleted sound on top of ours; `GetCurrentThreadId` of the gateway vs the worker; a mission restart (checkpoint revert) with an item in flight; two items back to back (10 s gap);
+quit to the menu with an item queued (nothing posted, no crash).
+
 ## If something goes wrong
 - The game won't start, or stays modded after a crash: verify the files in Steam (Halo MCC -> Properties ->
   Installed Files -> Verify integrity), as the upstream setup guide says.

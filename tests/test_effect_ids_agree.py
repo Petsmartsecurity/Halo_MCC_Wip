@@ -68,9 +68,23 @@ class TestEffectTable(unittest.TestCase):
     def test_no_arbitrary_text_in_commands(self):
         for r in self.rows:
             for c in (r['apply'], r['undo']):
-                self.assertTrue(c == '' or (c.startswith('(') and c.endswith(')') and c.count('(') == c.count(')')), c)
+                self.assertTrue(c == '' or re.fullmatch(r'native:[a-z_]+', c) or
+                                (c.startswith('(') and c.endswith(')') and c.count('(') == c.count(')')), c)
                 self.assertLess(len(c), 200)
                 self.assertTrue(c.isascii() and '"' not in c and ';' not in c, c)
+
+    def test_native_rows_use_known_ops(self):
+        # phase B: "native:<op>" rows carry no HaloScript; every op must be in effect_native_logic.h and be a one-shot
+        logic = (ROOT / 'mcc-ap/HaloAP_DLL/hooks/effect_native_logic.h').read_text(encoding='utf-8')
+        ops = cec.native_ops(logic)
+        self.assertGreaterEqual(len(ops), 9)
+        natives = [r for r in self.rows if r['apply'].startswith('native:')]
+        self.assertEqual({r['id'] for r in natives}, {81003, 81004, 81005, 81006, 81007, 81008, 81009, 81010, 81101})
+        for r in natives:
+            self.assertIn(r['apply'][7:], ops, r['id'])
+            self.assertEqual((r['undo'], r['ms'], r['group']), ('', 0, ''), r['id'])
+        self.assertEqual(len({r['apply'] for r in natives}), len(natives), 'two items share one op')
+        self.assertEqual(ops, {r['apply'][7:] for r in natives}, 'an op without an item (or the reverse)')
 
     def test_every_timed_group_has_one_undo(self):
         undo = {}
@@ -121,6 +135,15 @@ class TestTypeCheck(unittest.TestCase):
             with self.assertRaises(ValueError, msg=bad):
                 cec.parse_sexpr(bad)
 
+    def test_native_rows_checked_without_the_dll(self):
+        pe = TestChecker._tiny_pe()
+        row = dict(id=81003, name='x', apply='native:sniper_drop', undo='', ms=0, group='', trap=False)
+        self.assertEqual(cec.check([row], pe, {'sniper_drop'})[1], [])
+        self.assertTrue(cec.check([row], pe, {'other'})[1])                       # unknown op
+        self.assertTrue(cec.check([row], pe, None)[1])                            # no op table at all
+        self.assertTrue(cec.check([dict(row, ms=5000, undo='native:x')], pe, {'sniper_drop'})[1])  # a native row must be a one-shot
+        self.assertTrue(cec.check([dict(row, group='g')], pe, {'sniper_drop'})[1])
+
     @unittest.skipUnless(DLL.exists(), 'MCC halo1.dll not installed')
     def test_mutations_rejected_against_the_script_table(self):
         dll = DLL.read_bytes()
@@ -129,7 +152,7 @@ class TestTypeCheck(unittest.TestCase):
             row = dict(id=1, name='x', apply=cmd, undo='', ms=0, group='', trap=False)
             return cec.check([row], dll)[1]
         P = '(unit (list_get (players) 0))'
-        self.assertEqual(problems('(object_set_shield (list_get (players) 0) 0)'), [])
+        self.assertEqual(problems('(object_set_shield (list_get (players) 0) 0)'), [])  # still a valid HS line (no item uses it now)
         self.assertEqual(problems(f'(unit_set_current_vitality {P} 9999 9999)'), [])
         self.assertEqual(problems('(physics_set_gravity 2.0)'), [])
         for bad in (f'(object_set_shield {P} 1 2 3)', '(set cheat_infinite_ammo 0.5)', '(game_speed 0.5', f'(unit_kill {P})',

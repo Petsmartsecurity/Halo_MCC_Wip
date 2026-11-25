@@ -4,7 +4,8 @@ to it (image base + RVA) is stored in the image (the function / global table ent
 docs/research/item-effects.md 2.1). Also: a call head must be a function entry (a pointer to it is followed by pointers into
 executable code), the target of `(set <name> ...)` must not be one.
 Usage: python -I check_effect_commands.py <effect_table.h> <halo1.dll> [baseline.json] [--write]
-The baseline pins the resolved name list so a build change that drops or turns a name shows up."""
+Rows whose apply text is `native:<op>` (phase B) carry no HaloScript: the op must be one of kOpNames in the sibling
+hooks/effect_native_logic.h and the row a one-shot. The baseline pins the resolved name list so a build change that drops or turns a name shows up."""
 import json, pathlib, re, struct, sys
 
 LITERALS = {'true', 'false'}
@@ -181,10 +182,27 @@ def type_check(node, img, errors, label, want=None):
     return ret
 
 
-def check(rows, dll):
+NATIVE_OP = re.compile(r'\{\s*"([a-z_]+)",\s*Op::(\w+)\s*\}')
+
+
+def native_ops(logic_text):
+    """op names declared in hooks/effect_native_logic.h (kOpNames)"""
+    return {n for n, _ in NATIVE_OP.findall(logic_text)}
+
+
+def check(rows, dll, ops=None):
+    """ops: the set of native op names (None = the table must not use native rows)"""
     img = Image(dll)
     errors, resolved = [], {}
     for r in rows:
+        if r['apply'].startswith('native:'):
+            # phase B (ADR-005): no HaloScript text; the op must exist in the DLL's op table, be a one-shot with no undo
+            op = r['apply'][len('native:'):]
+            if ops is None or op not in ops:
+                errors.append(f"{r['id']} apply: native op '{op}' is not in effect_native_logic.h kOpNames")
+            if r['undo'] or r['ms'] or r['group']:
+                errors.append(f"{r['id']}: a native row is a one-shot (no undo, no duration, no group)")
+            continue
         for label in ('apply', 'undo'):
             cmd = r[label]
             if not cmd:
@@ -226,7 +244,9 @@ def main(argv):
     if not rows or declared != len(rows):
         print(f'effect-commands: parsed {len(rows)} rows but the table has {declared}')
         return 1
-    resolved, errors = check(rows, pathlib.Path(args[1]).read_bytes())
+    logic = pathlib.Path(args[0]).with_name('effect_native_logic.h')
+    ops = native_ops(logic.read_text(encoding='utf-8')) if logic.exists() else None
+    resolved, errors = check(rows, pathlib.Path(args[1]).read_bytes(), ops)
     if len(args) > 2:
         base = pathlib.Path(args[2])
         if '--write' in flags:
@@ -237,7 +257,8 @@ def main(argv):
                 errors.append('resolved names differ from the baseline ' + str(base))
     for e in errors:
         print('FAIL', e)
-    print(f'effect-commands: {len(rows)} effects, {len(resolved)} script names checked, {len(errors)} problems')
+    natives = sum(1 for r in rows if r['apply'].startswith('native:'))
+    print(f'effect-commands: {len(rows)} effects ({natives} native), {len(resolved)} script names checked, {len(errors)} problems')
     return 1 if errors else 0
 
 

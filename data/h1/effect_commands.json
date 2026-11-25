@@ -3,7 +3,6 @@
  "cheat_infinite_ammo": "global",
  "game_speed": "function",
  "list_get": "function",
- "object_set_shield": "function",
  "physics_constants_reset": "function",
  "physics_set_gravity": "function",
  "players": "function",

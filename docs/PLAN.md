@@ -129,6 +129,7 @@ decision); 8.H2.5 is the user's call on who builds H2 base support (upstream has
 - Shields Down damage hit (2026-11-25) reverted after QA B1 (`item-effects-shields-down-qa.md`): HS tag args need the scenario references block. Keeping shields down goes to phase B (native shield recharge/stun timer write on the frame hook).
 - [ ] 6.E-B research: in-memory weapon tag injection so weapon effects work on maps without that weapon (QUESTIONS #15); lethal traps allowed.
 - [x] 6.E-B research DONE 2026-11-25 (`docs/research/item-effects-phase-b.md`, `docs/stage-reports/item-effects-b-research.md`): natives via an HS gateway hook; ammo/overshield/camo/shields-down-hold are tag-free natives (10/10 maps); runtime tag injection not feasible, load-time merge 3-5 weeks ~40 % (spike 4.6 first); fallback lists cover 27/40 weapon cells. Next: 6.E-B1..B5 (needs user answers, see report).
+- [~] 6.E-B1..B3 + sound cue built 2026-11-25 (`docs/stage-reports/item-effects-b.md`, ADR-005 "Phase B"): native gateway, 8 new items + Shields Down native, gate `effect-natives`; statically verified, needs the game (PLAYTEST "phase B items"). Opus QA next. Not built: Live Grenade, Plasma Pistol Swap, Disarmed, Skull Trap, hud text (QA B1 NO-GO), clone spike.
 - [ ] When Halo 2 ships (leaves HALOAP_EXPERIMENTAL): bump required_client_version and killsanity_version, so a pre-6.G launcher is refused on multi-game seeds (QA 6.G minor).
 - ODST (QUESTIONS #14): beacons and audio logs become YAML options.
 

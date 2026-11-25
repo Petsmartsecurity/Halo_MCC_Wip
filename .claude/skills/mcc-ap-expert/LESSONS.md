@@ -76,3 +76,9 @@
 - Symptom (design, code read): non-idempotent items would repeat on every reconnect; the skull hook's in-mission flag is cleared by shell message 0x1, which may also be a plain unpause.
 - Fix: per seed+slot cursor + in-flight file (effect_cursor), effects keep their own in-mission flag (load true; teardown 0xD / complete / quit false). ADR-005.
 - Rule: any item with a side effect needs a persisted cursor keyed by seed+slot; never reuse a state flag whose clearing events are not all understood.
+
+## 2026-11-25 - Native effect gateway (effects phase B)
+- A hook whose purpose is to carry our code (the `cheat_spawn_warthog` evaluate) may skip the original; record it as an ADR exception, and make sure the engine's own epilogue still runs (here `0xacbfac(thread, 0)`, reached by the evaluate's tail `jmp`), or the HS loop never ends.
+- Resolve such a target from the table that names it (HS function table: name string -> entry -> evaluate), then verify the body (bytes + call/jmp targets equal to unique signatures). A body signature alone is not unique: sibling cheats have the same 27 bytes with other rel32.
+- Two threads, one request: a four-state slot (Idle/Requested/Running/Done) gives "at most one execution" and a safe timeout (cancel only from Requested). The detour takes no mutex that the teardown detour takes.
+- Natives the engine exposes as `(handle, mask)` lookups return null for the wrong class: validate player -> unit -> biped -> alive -> not seated before every write, and read tag magazine counts before any ammo native (count 0 reads through a null pointer).
