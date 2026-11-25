@@ -200,7 +200,7 @@ Names like `"Effect: Full Shields"`, `"Trap: Plasma Pistol"` keep trap/good grou
 | 81011 | Invulnerable (20 s) | useful | A | `cheat_deathless_player` timed |
 | 81012 | Infinite Ammo (30 s) | useful | A | `cheat_infinite_ammo` timed |
 | 81013 | Moon Gravity (30 s) | filler | A | `physics_set_gravity 0.4` timed |
-| 81101 | Trap: Shields Down | trap | A | `damage_object` 10-point `weaponsssault rifleullet` hit (restarts the recharge delay), then `object_set_shield 0` (playtest 2026-11-25; ADR-005) |
+| 81101 | Trap: Shields Down | trap | A | `object_set_shield 0` |
 | 81102 | Trap: Plasma Pistol | trap | B | clear weapons, give plasma pistol |
 | 81103 | Trap: Live Grenade | trap | B | plasma grenade proj at feet (fallback `damage_object` explosion, phase A) |
 | 81104 | Trap: Heavy Gravity (20 s) | trap | A | `physics_set_gravity 2.0` timed |
@@ -260,6 +260,3 @@ Playtest checklist (R items): vtable[9] `HS: (print "x")` appears in the console
 
 ## 7. Artifacts
 Scratch (not in repo): `C:\Users\jwmew\AppData\Local\Temp\claude\1d01ebd84adc61dd\f4a7c1ba-bc10-4186-b16d-315f68b0a8da\scratchpad\items` (table.json = the 449-entry HS function table with eval RVAs, maps.json = per-map tags, decompile dumps impl*.txt).
-
-### 2.5 Small damage for Shields Down (2026-11-25)
-V (maps): `jpt!` tags common to all 10 maps: 31. Nonzero damage minimum is 10 (`weaponsssault rifleullet`: 10..10, radius 0, aoe 0, no stun/side effect/acceleration, flags 0). Others are zero-damage, bigger, area (grenades, melee radius 0.5) or stunning (plasma). V (code): `damage_object` 0xb19a1c -> 0xc58310 -> 0xb9ea28 rolls the tag's damage range (+0x1d4/+0x1d8, scale 1) on the object; no owner. H: shield absorbs first, body after (standard CE; not read in 0xb9ea28). Player cyborg collision model: shield 75, body 75, stun time 6.0 s, recharge time 4.0 s (V tag values; H which one gates the delay). R: whether `object_set_shield` after the hit keeps the delay.

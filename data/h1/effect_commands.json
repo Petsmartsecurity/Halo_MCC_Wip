@@ -1,8 +1,6 @@
 {
- "begin": "function",
  "cheat_deathless_player": "global",
  "cheat_infinite_ammo": "global",
- "damage_object": "function",
  "game_speed": "function",
  "list_get": "function",
  "object_set_shield": "function",
