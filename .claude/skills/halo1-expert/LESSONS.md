@@ -49,3 +49,11 @@
   only one place (d20 enc 49, hostile -> hostile), so the actor's default team suffices (asserted in a test).
 - Rule: never attribute a kill to a squad/encounter from death-time fields; squad/encounter checks need origin tracking
   (handle -> spawn squad) first. Replay real telemetry through any new counting rule before shipping it.
+
+## 2026-11-25 - HS tag arguments resolve only through the scenario `references` block (effects, QA B1)
+- Shields Down was changed to `(damage_object "<jpt! tag>" ...)`. The tag existed in all 10 maps' tag arrays, and the gate
+  checked exactly that, but the in-mission HS compiler (parser 0xbfafe8 for types 0x18..0x1f: sound .. object_definition,
+  incl. damage) only searches scenario +0x4b4 `references`. The tag was in none of them, so the whole `begin` failed to
+  compile: a silent no-op, and the trap was consumed (acked before the post).
+- Rule: any HS argument that names a tag must be in that map's scenario `references` block; check that condition in the
+  gate, not "tag present in the map". Effects that need arbitrary tags go native (phase B).

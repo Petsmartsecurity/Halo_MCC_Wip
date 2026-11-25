@@ -126,6 +126,7 @@ decision); 8.H2.5 is the user's call on who builds H2 base support (upstream has
 - [x] 6.G `goal_mode` (QUESTIONS #13) DONE 2026-11-24 (apworld + launcher + tests; T2 QA GO, 0 major, docs/stage-reports/phase6-goal-mode-qa.md; report docs/stage-reports/phase6-goal-mode.md): per_game = each final finishes its game (sends that game's remaining checks), win when all enabled
   games are finished; one_final = pooled checks, one final picked from the enabled games' finals wins the run. apworld + launcher GOAL; T2 QA.
 - [x] 6.E CE set chosen by the user (QUESTIONS #15): Heavy Gravity + Slow Motion retired from generation (golden effects_on / effects_traps_only re-captured, 12 cases; all other 84 unchanged).
+- Shields Down damage hit (2026-11-25) reverted after QA B1 (`item-effects-shields-down-qa.md`): HS tag args need the scenario references block. Keeping shields down goes to phase B (native shield recharge/stun timer write on the frame hook).
 - [ ] 6.E-B research: in-memory weapon tag injection so weapon effects work on maps without that weapon (QUESTIONS #15); lethal traps allowed.
 - [ ] When Halo 2 ships (leaves HALOAP_EXPERIMENTAL): bump required_client_version and killsanity_version, so a pre-6.G launcher is refused on multi-game seeds (QA 6.G minor).
 - ODST (QUESTIONS #14): beacons and audio logs become YAML options.
