@@ -57,3 +57,9 @@
   compile: a silent no-op, and the trap was consumed (acked before the post).
 - Rule: any HS argument that names a tag must be in that map's scenario `references` block; check that condition in the
   gate, not "tag present in the map". Effects that need arbitrary tags go native (phase B).
+
+## 2026-11-25 - Not every `TagID` field is a tag id (tag merge spike)
+- Symptom: the first sniper closure reached sky/ui tags and differed per donor map.
+- Root cause: sound permutation `cache tag index` holds the small index 1 (the engine zeroes it in 0xa9b8c0), and a walker that treats every TagID as a reference follows it to tag 1.
+- Fix: `NON_REF_TAGIDS` in `tools/h1/tag_closure.py`; closure is now identical across all five donors and the digest check proves it.
+- Rule: a closure/digest must be compared across independent sources (other maps) before trusting its size; a map-dependent result means the walker follows junk.

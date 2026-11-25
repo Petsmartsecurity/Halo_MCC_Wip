@@ -33,3 +33,4 @@
 
 Promotion rule: when a second game needs a CE-only tool's logic, lift the game-agnostic part into
 `tools/shared/` (e.g. `build_catalog.build()`'s append-only ID allocator) and leave a thin per-game wrapper.
+| `tools/h1/tag_closure.py` + `merge_model.py` + `check_merge.py` | Halo CE only | tag dependency closure from a weapon in a donor map, reuse/copy split vs a destination map by (class, name), in-memory dry merge into the destination tag block (new table, relocated spans, remapped ids/pointers) and an independent verifier of the merged block (spike: `docs/research/spike-sniper-a10.md`) -> `data/h1/spike_sniper_a10_deps.json` | `tests/test_h1_tag_merge.py` |
