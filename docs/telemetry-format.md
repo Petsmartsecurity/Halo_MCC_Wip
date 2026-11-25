@@ -10,14 +10,14 @@ ignored by the tools, so the format can grow.
 | `ev` | When | Fields |
 |---|---|---|
 | `session` | once, first line of the file | `build` (MCC `build_tag.txt` first word; empty if the launcher was not given it), `launcher` (`haloap::kVersion`). `gen` is 0. |
-| `mission_load` | a CE mission loads (MISSION_LOAD) | `mission` (e.g. `a10`). Increments `gen`. |
+| `mission_load` | a CE mission loads (MISSION_LOAD) | `mission` (e.g. `a10`), `difficulty` (PLAN 5.5: `easy`/`normal`/`heroic`/`legendary`, or the raw number for any other value; left out when unreadable, and in logs written before 5.5, which are Normal runs). Increments `gen`. |
 | `pipe` | the DLL pipe state changes | `state`: `connected` (emitted when the DLL's HELLO arrives; a second HELLO logs `disconnected` then `connected`) or `disconnected` (emitted when the launcher shuts down; there is no earlier detection hook yet). |
 | `death` | actor_died, not inside actor_erase | see below |
 | `erase` | actor_died inside actor_erase | same fields as `death` |
 | `squad` | right after each death/erase: that squad's counters | `mission`, `enc`, `sq`, `living`, `spawned` |
 | `mission_end` | MISSION_COMPLETE | `mission`, `reason` (`won` only; quits are not reported), `rejected` |
 | `swarm` | a DLL message starting `SWARM: ` (a Flood infection form died; PLAN 5.7, log-only) | see below. Does not change `gen`; no `squad` line. |
-| `h2` | a DLL message starting `H2: ` (Halo 2 observe-only build, ADR-004 decision 5) | `msg`: the text after the prefix. Does not change `gen`; has no `mission` field. |
+| `h2` | a DLL message starting `H2: ` (Halo 2 observe-only build, ADR-004 decision 5) | `msg`: the text after the prefix. Does not change `gen`; has no `mission` field. When the text carries ` diff=<n>` the line also gets the same `difficulty` field as `mission_load`. |
 | `effect` | DLL `EFFECT_APPLIED:` / `EFFECT_SKIPPED:` (ADR-005) | `mission`, `item` (AP item id), `index` (AP item index), `result` (`applied` or `skipped`). Does not change `gen`. |
 
 ## `gen`

@@ -9,14 +9,18 @@ its union was 663 against a real complete run of 384), so every figure here is p
   swarm   - distinct Flood infection-form unit handles that died (PLAN 5.7 `swarm` lines, scripted unit_kill excluded)
   complete - the run has a mission_end with reason "won"
 Basis = the largest figure over COMPLETE runs of that mission, so an abandoned or restarted partial run can never
-lower it below a finished run. A mission with no complete run has basis 0 (no checks may be built on it). Difficulty:
-every committed log was played on Normal (the log has no difficulty field yet, PLAN 5.5), so the basis is the Normal one.
+lower it below a finished run. A mission with no complete run has basis 0 (no checks may be built on it). Difficulty
+(PLAN 5.5): runs are grouped by the `difficulty` field of their mission_load line (difficulty.py); a log without the
+field is Normal (the user played Normal), so `basis`/`swarm_basis` are the Normal group and every committed number stays.
+A mission with complete runs on another difficulty also gets `by_difficulty: {name: {basis, swarm_basis}}`, and each run
+that logged a difficulty carries it as `difficulty`.
 Swarm basis 0 = no swarm data (the Flood missions logged before PLAN 5.7 exist, e.g. c10): no infection checks there."""
 import json, pathlib, sys
 from collections import defaultdict
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from build_catalog import hostile_variants, CAMPAIGN
+from difficulty import DEFAULT, run_difficulty
 
 
 def _ekf(e):
@@ -51,7 +55,8 @@ def runs(events, hostile):
         key = (e['_file'], e.get('gen'))
         ev = e.get('ev')
         if ev == 'mission_load':
-            out[key] = {'mission': e.get('mission'), 'complete': False}
+            out[key] = {'mission': e.get('mission'), 'complete': False, 'difficulty': run_difficulty(e),
+                        'logged': e.get('difficulty') is not None}
         elif ev == 'mission_end' and key in out:
             if e.get('reason') == 'won':
                 out[key]['complete'] = True
@@ -80,13 +85,22 @@ def build(events, variant_teams):
     result = {}
     for m in CAMPAIGN:
         rs = sorted(((k, r) for k, r in per_run.items() if r['mission'] == m), key=lambda kr: kr[0])
-        done = [r for _, r in rs if r['complete']]
+        done = [r for _, r in rs if r['complete'] and r['difficulty'] == DEFAULT]
         result[m] = {
             'basis': max((r['counted'] for r in done), default=0),
             'swarm_basis': max((r['swarm'] for r in done), default=0),
-            'runs': [{'file': k[0], 'gen': k[1], 'counted': r['counted'], 'swarm': r['swarm'], 'complete': r['complete']}
+            'runs': [dict({'file': k[0], 'gen': k[1], 'counted': r['counted'], 'swarm': r['swarm'], 'complete': r['complete']},
+                          **({'difficulty': r['difficulty']} if r['logged'] else {}))
                      for k, r in rs],
         }
+        other = {}
+        for _, r in rs:
+            if r['complete'] and r['difficulty'] != DEFAULT:
+                o = other.setdefault(r['difficulty'], {'basis': 0, 'swarm_basis': 0})
+                o['basis'] = max(o['basis'], r['counted'])
+                o['swarm_basis'] = max(o['swarm_basis'], r['swarm'])
+        if other:
+            result[m]['by_difficulty'] = other
     return result
 
 

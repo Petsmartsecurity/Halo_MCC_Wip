@@ -17,7 +17,8 @@ squad it dies in, so kills of migrated actors (a30 and a50 were missing about ha
 so the existing seed still works; just restart with the rebuilt `dist/HaloAP-playtest/`.
 
 **Time:** about 30-60 minutes per mission, 10 missions on Normal. Any order and any number of sittings is fine.
-Legendary afterwards is optional (QUESTIONS.md #6).
+Legendary afterwards is optional (QUESTIONS.md #6). The telemetry now records the difficulty itself (PLAN 5.5), so a
+Legendary session needs no label: its log is folded separately from the Normal runs.
 
 ## One-time setup (already done by Claude)
 - Mod built and packaged in `dist/HaloAP-playtest/` (rebuild: `tools/package-playtest.ps1`).

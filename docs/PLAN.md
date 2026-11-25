@@ -57,7 +57,7 @@ diff read; T2 = T1 + Opus QA of the diff. Executors write `docs/stage-reports/<i
   4.3). Milestones are capped by the chosen difficulty's reachable enemy count. ID scheme amendment to ADR-001 so
   any slider value maps to stable, append-only IDs (e.g. local = 9000 + kill count), with the catalog, apworld and
   launcher regenerated and the ID-agreement test extended to every slider value. Tier T2.
-- 5.5 (QUESTIONS #6) Record difficulty in telemetry (`mission_load` field) so Legendary runs fold separately.
+- [x] 5.5 (QUESTIONS #6) Record difficulty in telemetry (`mission_load` field) so Legendary runs fold separately. CE reads the game globals short at +0x158 (unique signature, read-only under SEH) after the original BeginMissionLoad returns; Halo 2 lines get the same `difficulty` field from their `diff=` text; `kill_basis.py`/`reachability.py` group by it, logs without the field stay Normal (`docs/stage-reports/phase5.5-difficulty.md`). R: first Heroic/Legendary log to confirm the value names and the load timing.
 
 - [x] 5.6 Count kills by actor, not by current squad (ADR-003 amendment 2): a death/erase counts iff its actor variant is a
   hostile countable variant of the mission (map-derived `data/h1/variant_teams.json` -> `Data/kill_map.h`), deduped by

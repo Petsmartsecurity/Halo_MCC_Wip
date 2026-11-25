@@ -1,5 +1,5 @@
 """Fold Phase 4 telemetry logs into per-check reachability (PLAN 4.3).
-Usage: python -I reachability.py <telemetry_dir> <kill_catalog.json> <variants.json> <variant_teams.json> <out reachability.json>
+Usage: python -I reachability.py <telemetry_dir> <kill_catalog.json> <variants.json> <variant_teams.json> <out reachability.json> [--difficulty <name>]
 A catalog check is:
   seen      - the telemetry shows it would have fired (squad wiped / encounter living==0 after a kill / milestone reached /
               species killed). A "kill" is a death or an erase (script despawn, QUESTIONS #9) in a catalog (hostile)
@@ -15,6 +15,9 @@ actor handle per mission run), which is exactly what the launcher's KillTracker 
 `swarm` lines (Flood infection-form deaths, PLAN 5.7, log-only) are ignored by fold(): they never make a mission "seen", never
 end a pipe drop, and count toward nothing. swarm_kills() folds them separately into `_swarm_kills`.
 The output also has `_counted_kills`: {mission: unique counted kills across the logs} (not a check).
+Difficulty (PLAN 5.5): the fold covers ONE difficulty (default normal; `--difficulty <name>` picks another). A run is the events
+of one mission_load; its difficulty is that line's `difficulty` field, and a log without the field is Normal (difficulty.py).
+Runs of other difficulties are left out, so a friend's Legendary log never changes the Normal numbers.
 Missions with no telemetry, or whose pipe dropped between mission_load and mission_end with the same log carrying on
 afterwards, are `untested`. A drop as the log's last event is the player quitting: the mission keeps its partial data."""
 import json, pathlib, sys
@@ -169,13 +172,20 @@ def swarm_kills(events):
     return {m: out[m] for m in sorted(out)}
 
 if __name__ == '__main__':
-    tele, cat_path, var_path, teams_path, out_path = sys.argv[1:6]
+    argv = sys.argv[1:]
+    want_diff = 'normal'
+    if '--difficulty' in argv:
+        i = argv.index('--difficulty')
+        want_diff = argv[i + 1].lower()
+        del argv[i:i + 2]
+    tele, cat_path, var_path, teams_path, out_path = argv[:5]
     sys.path.insert(0, str(pathlib.Path(__file__).parent))
     from build_catalog import hostile_variants
+    from difficulty import filter_events
     teams = json.loads(pathlib.Path(teams_path).read_text(encoding='utf-8'))
     catalog = json.loads(pathlib.Path(cat_path).read_text(encoding='utf-8'))
     variants = json.loads(pathlib.Path(var_path).read_text(encoding='utf-8'))
-    events = list(load_events(tele))
+    events = filter_events(list(load_events(tele)), want_diff)
     result, kills = fold(events, catalog, variants, {m: hostile_variants(t) for m, t in teams.items()})
     result['_swarm_kills'] = swarm_kills(events)  # log-only, per mission run (PLAN 5.7); not a check
     result['_counted_kills'] = {m: k['counted'] for m, k in kills.items()}  # per mission, by actor variant (ADR-003 am. 2)

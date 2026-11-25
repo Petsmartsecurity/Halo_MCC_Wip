@@ -96,7 +96,8 @@ The options are checked at generation: an out-of-range value or an experimental 
    start normally. Fix: Steam: Halo MCC, Properties, Installed Files, Verify integrity. Windows Store: Windows Settings,
    Apps, Halo MCC, Advanced options, Repair.
 6. The launcher writes `haloap_pending_*.txt` (unsent checks) and `haloap_telemetry_*.jsonl` (a log of kills and missions) next to itself.
-   The telemetry is what lets us measure Heroic and Legendary: please send those files back after a session.
+   The telemetry is what lets us measure Heroic and Legendary: please send those files back after a session. You do not need
+   to say which difficulty you played: the log records it on every mission start.
 7. No DeathLink, and no co-op: the launcher sends no tags, and kills in a second player's co-op game are not hooked. Play solo.
 8. If the launcher loses the connection, play on: checks are saved on disk (per seed and slot) and sent when it reconnects.
    Run the launcher again with the same server and slot to resume.
