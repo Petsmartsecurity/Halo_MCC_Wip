@@ -101,7 +101,7 @@ Halo 2 hooks only exist while Halo 2 is loaded.
 4. Check by eye: Medkit heals, Shields Down empties the shield, Invulnerable 20 s (no damage), Infinite Ammo 30 s, Moon/Heavy Gravity change jumps then end,
    Slow Motion 15 s then normal speed (audio ok?). Quit MCC and restart the launcher mid-run: past effects must NOT repeat (`haloap_effects_*.txt` next to the launcher).
 5. QA session checklist (docs/stage-reports/item-effects-a-qa.md):
-   - Medkit at full and at half health/shield: no overshield bar (Recharged Shields is retired). Shields Down: the shield empties and recharges normally.
+   - Medkit at full and at half health/shield: no overshield bar (Recharged Shields is retired). Shields Down: a small hit (10 points) then the shield empties and stays down for the normal post-damage delay (R: note how many seconds; tag says about 6) before recharging; health at most nicked.
    - During Slow Motion or Heavy Gravity wait for a checkpoint, let the timer end, then die and revert: does the effect come back and stay? Quit and start another mission: is gravity normal? (the DLL re-posts the neutral value every 10 s)
    - Quit to the MCC menu while a timed effect runs, restart the mission: the undo appears about 8 s in, nothing is posted in the menu, no crash.
    - Close the launcher while effects are still queued in the DLL, let one apply, restart everything: a good effect may repeat, a trap must not.

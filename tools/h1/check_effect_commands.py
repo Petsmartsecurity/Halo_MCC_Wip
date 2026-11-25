@@ -8,16 +8,28 @@ The baseline pins the resolved name list so a build change that drops or turns a
 import json, pathlib, re, struct, sys
 
 LITERALS = {'true', 'false'}
-ROW = re.compile(r'\{\s*(\d+),\s*"([^"]*)",\s*"([^"]*)",\s*"([^"]*)",\s*(\d+),\s*"([^"]*)",\s*(true|false)\s*\}')
+S = r'"((?:[^"\\]|\\.)*)"'   # a C string literal body (escapes allowed: the 81101 command carries a quoted tag name)
+ROW = re.compile(r'\{\s*(\d+),\s*' + S + r',\s*' + S + r',\s*' + S + r',\s*(\d+),\s*' + S + r',\s*(true|false)\s*\}')
+
+# the only damage_object an effect may use: one tag, direct single-target damage, no area/knockback (checked in the maps)
+DAMAGE_TAGS = {'weapons\\assault rifle\\bullet'}
+DAMAGE_MAX = 10.0
+MAP_NAMES = 'a10 a30 a50 b30 b40 c10 c20 c40 d20 d40'.split()
+
+
+def unescape(s):
+    return re.sub(r'\\(.)', lambda m: {'n': '\n', 't': '\t'}.get(m.group(1), m.group(1)), s)
 
 
 def parse_table(text):
-    rows = [dict(id=int(a), name=b, apply=c, undo=d, ms=int(e), group=f, trap=g == 'true') for a, b, c, d, e, f, g in ROW.findall(text)]
+    rows = [dict(id=int(a), name=unescape(b), apply=unescape(c), undo=unescape(d), ms=int(e), group=unescape(f), trap=g == 'true')
+            for a, b, c, d, e, f, g in ROW.findall(text)]
     return rows
 
 
 def tokens(cmd):
-    """(head names, set targets, other identifiers) of one HaloScript expression."""
+    """(head names, set targets, other identifiers) of one HaloScript expression (quoted strings are data, not names)."""
+    cmd = re.sub(r'"[^"]*"', '""', cmd)
     heads, sets, others = set(), set(), set()
     for m in re.finditer(r'\(\s*([A-Za-z_][A-Za-z0-9_]*)(?:\s+([A-Za-z_][A-Za-z0-9_]*))?', cmd):
         head, nxt = m.group(1), m.group(2)
@@ -105,13 +117,14 @@ class Image:
 DENY = ('unit_kill', 'damage_', 'game_revert', 'game_save', 'cheat_teleport', 'player_enable_input', 'player_camera', 'object_destroy',
         'ai_', 'cheat_all', 'cheat_spawn', 'cheat_active', 'cheat_jetpack', 'cheat_medusa', 'cheat_omnipotent', 'cheat_bottomless')
 T_VOID, T_BOOL, T_REAL, T_SHORT, T_OBJLIST, T_OBJECT, T_UNIT = 4, 5, 6, 7, 0x17, 0x25, 0x26
+T_PASSTHRU, T_TAG_DAMAGE = 3, 0x1a   # `begin` returns its last value; damage_object's first parameter is a damage tag reference
 # special forms whose script-table entry does not describe their syntax: unit = cast of one object, set = (set global value)
 SPECIAL = {'unit': (T_UNIT, [T_OBJECT])}
 
 
 def parse_sexpr(text):
     """-> nested lists of atoms; raises ValueError on unbalanced parentheses or trailing text"""
-    toks = re.findall(r'\(|\)|[^\s()]+', text)
+    toks = re.findall(r'"[^"]*"|\(|\)|[^\s()"]+', text)
     pos = 0
 
     def one():
@@ -142,6 +155,10 @@ def parse_sexpr(text):
 def type_check(node, img, errors, label, want=None):
     """returns the node's type id; appends errors for unknown functions, arity, argument types, denied names"""
     if isinstance(node, str):
+        if node.startswith('"'):
+            if want != T_TAG_DAMAGE or node[1:-1] not in DAMAGE_TAGS:
+                errors.append(f"{label}: string {node} is not an allowed damage tag where type {want} is expected")
+            return T_TAG_DAMAGE
         if re.fullmatch(r'-?\d+(\.\d+)?', node):
             got = T_REAL if '.' in node or want == T_REAL else T_SHORT
             if want in (T_REAL, T_SHORT) or want is None:
@@ -159,8 +176,18 @@ def type_check(node, img, errors, label, want=None):
         return None
     head, args = node[0], node[1:]
     for bad in DENY:
+        if head == 'damage_object':
+            continue   # allowed only in the pinned form below
         if head.startswith(bad) or (bad.endswith('_') is False and head == bad):
             errors.append(f"{label}: '{head}' is on the deny list")
+    if head == 'damage_object' and (len(args) != 2 or args[1] != ['list_get', ['players'], '0']):
+        errors.append(f"{label}: damage_object must target (list_get (players) 0)")
+    if head == 'begin':
+        if not args:
+            errors.append(f"{label}: empty (begin)")
+        for a in args:
+            type_check(a, img, errors, label)
+        return T_PASSTHRU
     if head == 'set':
         if len(args) != 2 or not isinstance(args[0], str) or not args[0].startswith('cheat_') or args[1] not in ('true', 'false'):
             errors.append(f"{label}: only (set cheat_<flag> true|false) is allowed")
@@ -217,6 +244,45 @@ def check(rows, dll):
     return resolved, errors
 
 
+def check_damage_tags(maps_dir, tags):
+    """Every damage tag an effect uses must be a jpt! tag in all 10 campaign maps, direct single-target damage of at most
+    DAMAGE_MAX (no radius, no area core, no stun, no side effect, no instantaneous acceleration). Maps are read only."""
+    sys.path.insert(0, str(pathlib.Path(__file__).parent))
+    from maplib import H1Map
+    from tagdef import Defs
+    offs = Defs().offsets('DamageEffect')
+    errors = []
+
+    def fl(m, base, name, n=1):
+        return struct.unpack_from('<%df' % n, m.d, base + offs[name][0])
+
+    for n in MAP_NAMES:
+        p = pathlib.Path(maps_dir) / (n + '.map')
+        if not p.exists():
+            errors.append(f'damage tag check: {p} missing')
+            continue
+        m = H1Map(str(p))
+        for t in sorted(tags):
+            hit = [x for x in m.tags if x['cls'] == 'jpt!' and x['name'] == t]
+            if len(hit) != 1:
+                errors.append(f'{n}: damage tag {t!r} is not a jpt! tag (found {len(hit)})')
+                continue
+            b = m.off(hit[0]['ptr'])
+            hi = fl(m, b, 'damage upper bound', 2)
+            bad = []
+            if not (0 < fl(m, b, 'damage lower bound')[0] <= DAMAGE_MAX and 0 < hi[0] <= DAMAGE_MAX and 0 < hi[1] <= DAMAGE_MAX):
+                bad.append('damage')
+            if any(fl(m, b, 'radius', 2)) or fl(m, b, 'damage aoe core radius')[0] or fl(m, b, 'damage stun')[0]:
+                bad.append('radius/aoe/stun')
+            if any(fl(m, b, 'damage instantaneous acceleration', 3)):
+                bad.append('acceleration')
+            if struct.unpack_from('<H', m.d, b + offs['damage side effect'][0])[0]:
+                bad.append('side effect')
+            if bad:
+                errors.append(f'{n}: damage tag {t!r} no longer small and single-target ({", ".join(bad)})')
+    return errors
+
+
 def main(argv):
     flags = [a for a in argv if a.startswith('--')]
     args = [a for a in argv if not a.startswith('--')]
@@ -227,6 +293,9 @@ def main(argv):
         print(f'effect-commands: parsed {len(rows)} rows but the table has {declared}')
         return 1
     resolved, errors = check(rows, pathlib.Path(args[1]).read_bytes())
+    used = set(re.findall(r'\(\s*damage_object\s+"([^"]*)"', ' '.join(r['apply'] + ' ' + r['undo'] for r in rows)))
+    if used:
+        errors += check_damage_tags(pathlib.Path(args[1]).parent / 'maps', used)
     if len(args) > 2:
         base = pathlib.Path(args[2])
         if '--write' in flags:

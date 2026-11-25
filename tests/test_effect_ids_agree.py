@@ -70,7 +70,10 @@ class TestEffectTable(unittest.TestCase):
             for c in (r['apply'], r['undo']):
                 self.assertTrue(c == '' or (c.startswith('(') and c.endswith(')') and c.count('(') == c.count(')')), c)
                 self.assertLess(len(c), 200)
-                self.assertTrue(c.isascii() and '"' not in c and ';' not in c, c)
+                self.assertTrue(c.isascii() and ';' not in c, c)
+                for q in re.findall(r'"[^"]*"', c):   # the only string allowed is an approved damage tag
+                    self.assertIn(q[1:-1], cec.DAMAGE_TAGS, c)
+                self.assertEqual(c.count('"') % 2, 0, c)
 
     def test_every_timed_group_has_one_undo(self):
         undo = {}
@@ -132,9 +135,25 @@ class TestTypeCheck(unittest.TestCase):
         self.assertEqual(problems('(object_set_shield (list_get (players) 0) 0)'), [])
         self.assertEqual(problems(f'(unit_set_current_vitality {P} 9999 9999)'), [])
         self.assertEqual(problems('(physics_set_gravity 2.0)'), [])
-        for bad in (f'(object_set_shield {P} 1 2 3)', '(set cheat_infinite_ammo 0.5)', '(game_speed 0.5', f'(unit_kill {P})',
+        T = '"weapons\\assault rifle\\bullet"'
+        G = '(list_get (players) 0)'
+        self.assertEqual(problems(f'(begin (damage_object {T} {G}) (object_set_shield {G} 0))'), [])
+        for bad in (f'(damage_object "weapons\\frag grenade\\explosion" {G})', f'(damage_object "globals\\falling" {G})',
+                    f'(damage_object {T} (unit {G}))', f'(damage_object {T})', f'(damage_object {T} {G} 1)',
+                    f'(damage_object 5 {G})', '(begin)', f'(begin (unit_kill {P}))', f'(begin (damage_object {T} {G})',
+                    f'(object_set_shield {P} 1 2 3)', '(set cheat_infinite_ammo 0.5)', '(game_speed 0.5', f'(unit_kill {P})',
                     '(game_speed true)', '(object_set_shield 1 0)', '(physics_set_gravity)', '(damage_object x y)', '(set game_speed 1)'):
             self.assertTrue(problems(bad), bad)
+
+
+class TestDamageTagMaps(unittest.TestCase):
+    MAPS = DLL.parent / 'maps'
+
+    @unittest.skipUnless((DLL.parent / 'maps' / 'a10.map').exists(), 'MCC maps not installed')
+    def test_damage_tag_in_all_maps_and_small(self):
+        self.assertEqual(cec.check_damage_tags(self.MAPS, cec.DAMAGE_TAGS), [])
+        for bad in ('weapons\\frag grenade\\explosion', 'globals\\falling', 'weapons\\plasma pistol\\bolt', 'no\\such\\tag'):
+            self.assertTrue(cec.check_damage_tags(self.MAPS, {bad}), bad)
 
 
 if __name__ == '__main__':
