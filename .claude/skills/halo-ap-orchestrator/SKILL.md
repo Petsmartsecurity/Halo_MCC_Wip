@@ -10,10 +10,18 @@ Project root: `C:/Users/jwmew/Claude Root/halo-ap`. Read `CLAUDE.md` there first
 ## Roles (from the user's standing model)
 - Orchestrator (main session): owns the plan, briefs executors, reads diffs personally before accepting.
 - Executors: `Agent` with `model: "sonnet"`, briefed with: the plan step id, the expert skill(s) to read,
-  the tools from the registry to reuse, the done-criteria. Executors write a report to
-  `docs/stage-reports/<step>.md` and return <=5 lines.
-- QA: `model: "opus"` reviewer pointed at the diff only, for risky steps (anything injected into the game process,
-  anything touching game files, AP protocol/ID changes). Low-risk steps: gates + orchestrator diff read.
+  the tools from the registry to reuse, the done-criteria. Executors return <=5 lines. A stage report
+  (`docs/stage-reports/<step>.md`, <=40 lines) only for T2 steps; T1 steps put the summary in the commit message.
+- QA tiers (ponytail audit 2026-11-26: all 5 blockers and ~46 majors in 23 reviews came from the T2 kinds below;
+  the follow-on steps found none):
+  - **T2, Opus QA:** reverse-engineering claims before they are hooked; the first code of its kind injected into a
+    game (a new hook, native call or memory write); launcher / AP protocol / slot_data / location or item ID changes;
+    anything that ships to friends for the first time.
+  - **T1, no Opus:** follow-on edits to an already-reviewed mechanism (data rows, retiring an item, doc/test fixes,
+    a QA fix of one or two lines, refactors whose output is byte-identical and covered by tests): gates + orchestrator
+    diff read.
+  - QA reports: Blocker/Major in full; each minor one line.
+- Briefs and diffs: exclude vendored code (`HaloAP_launcher/thirdparty/`) and golden JSON from what agents read.
 - Experts: see `ROSTER.md`. Every expert follows `LESSONS-PROTOCOL.md`.
 
 ## Shared tools: reuse before you build
@@ -23,8 +31,9 @@ registry row; game-specific code goes in `tools/<game>/`. When a game expert bui
 could reuse, the orchestrator promotes it to `tools/shared/` and notes it in each game expert's SKILL.md.
 
 ## Gate (every plan step)
-`powershell -File tools/run-gates.ps1` — one line per gate. A step is done only when gates pass, the stage
-report exists, and the orchestrator has read the diff. New logic ships with a test (ponytail rule).
+`powershell -File tools/run-gates.ps1` — one line per gate; `-Fast` (once it exists) while iterating, the full set
+before every commit. A step is done only when the full gates pass, the orchestrator has read the diff, and (T2)
+the stage report exists. New logic ships with a test (ponytail rule).
 
 ## Engineering skills to apply (read the SKILL.md, don't paraphrase)
 - `upstream/ponytail/skills/ponytail/SKILL.md` — smallest complete change; `ponytail-review` for change review.
