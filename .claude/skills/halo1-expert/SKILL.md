@@ -41,7 +41,7 @@ Baseline build: `2025.08.16.178512.1-Release` (`data/build_fingerprint.json`). R
 - (unverified) Vehicle-mounted enemies (ghost/banshee/wraith drivers) die as actors the same way.
 
 ## Reuse
-Shared: `tools/shared/sigscan.py` (offline patterns), `check_mod_patterns.py`, `build_fingerprint.py`.
+Shared: `tools/shared/sigscan.py` (offline patterns), `check_hooks.py`, `build_fingerprint.py`.
 CE-only: `tools/h1/maplib.py` (read-only cache reader), `tagdef.py` (Invader layout calc), `enum_actors.py`.
 `tagdef.py` + Invader defs are CE-only (H2+ have different tag systems); `maplib` pattern of "read-only,
 fingerprinted, golden-tested" is the template for the other games.

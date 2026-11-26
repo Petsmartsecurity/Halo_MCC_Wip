@@ -28,7 +28,7 @@ Keep changes shaped so they could be offered: per-game tables, few edits to CE c
    user session confirms the events. This also answers QUESTIONS #12: telemetry comes with that build, not as a
    separate one.
 6. **One DLL, per-game hook sets.** CE hooks are not edited beyond what a shared monitor loop needs. H2 hooks live in their
-   own files, scan only halo2.dll (so `check_mod_patterns` can attribute them) and resolve globals from RIP-relative
+   own files, scan only halo2.dll (so `check_hooks` can attribute them) and resolve globals from RIP-relative
    operands. A missing signature turns off that hook only and says so in the DLL console; it never blocks CE.
 7. **Pipe messages carry the game** by mission code: H2 codes (`03a_oldmombasa`) never collide with CE codes (`a10`), so
    the launcher picks the table from the code in MISSION_LOAD / MISSION_COMPLETE; no protocol version change.

@@ -3,7 +3,7 @@ Usage: python -I build_fingerprint.py <mcc_install> [baseline.json] [--write]
 Exit 2 if any module changed vs baseline: every offset/pattern for that game must be re-verified."""
 import hashlib, json, pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
-from check_mod_patterns import MODULES  # noqa
+from check_hooks import MODULES  # noqa
 
 def fingerprint(inst):
     inst = pathlib.Path(inst)

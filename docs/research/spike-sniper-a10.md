@@ -2,7 +2,7 @@
 
 Scope: ONE map (a10), ONE weapon (`weapons\sniper rifle\sniper rifle`), offline only. No DLL code, no game launch, nothing written to the MCC install.
 Build: halo1.dll `2025.08.16.178512.1-Release` (RVAs below). Confidence: **V** verified (decompile/bytes/map data/test), **H** hypothesis from code shape, **R** needs the running game, **U** unknown.
-Builds on `item-effects-phase-b.md` section 4 and `item-effects.md` 2.3. Tools: `tools/h1/tag_closure.py`, `merge_model.py`, `check_merge.py`; tests `tests/test_h1_tag_merge.py`; data `data/h1/spike_sniper_a10_deps.json`.
+Builds on `item-effects-phase-b.md` section 4 and `item-effects.md` 2.3. Tools (`tools/h1/tag_closure.py`, `merge_model.py`, `check_merge.py`, `tests/test_h1_tag_merge.py`, `data/h1/spike_sniper_a10_deps.json`) were removed from the tree; they live at git tag `spike-sniper-a10` (`git show spike-sniper-a10:tools/h1/tag_closure.py`).
 
 ## 1. Dependency closure (V, tool + test)
 

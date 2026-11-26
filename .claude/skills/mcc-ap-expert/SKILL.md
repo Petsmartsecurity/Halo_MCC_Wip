@@ -33,10 +33,10 @@ Launcher -> DLL: `ITEM_RECIVED: <id>` (sic), `COMPLETED:<i,..>`, `FINAL_MISSION:
 - Every signature is now unique in its module (PLAN 2.3 done); the gate has no exceptions left.
   Hard-coded RVAs are tracked in `data/hardcoded_offsets.json`. Generated thunks (e.g. the 81 Scaleform
   binding functions) can't be told apart by bytes alone, so use a name table or a caller instead.
-  Run `python -I tools/shared/check_mod_patterns.py mcc-ap <MCC dir>` after any MCC update or hook change.
+  Run `python -I tools/shared/check_hooks.py mcc-ap <MCC dir>` after any MCC update or hook change.
 
 ## Rules for new hooks
-1. Pattern must match exactly once in its module (check_mod_patterns gate). Prefer patterns over offsets;
+1. Pattern must match exactly once in its module (hook-symbols gate). Prefer patterns over offsets;
    if an offset is unavoidable, derive it from a pattern (RIP-relative operand), never hard-code.
 2. Detours call the original first or last as the existing hooks do, never skip it, and never block:
    send with `SendAsync` only.

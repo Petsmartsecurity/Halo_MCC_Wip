@@ -15,7 +15,7 @@ Status: **not started**. The mod supports only Halo CE today. Nothing below is v
 ## Hypotheses to test first (unverified)
 - (unverified) Squads with cells and spawn points; Prometheans (watchers resurrect knights) complicate 'killed' semantics.
 - (unverified) Spartan Ops (spops) maps reuse the campaign AI system.
-- No hook pattern from halo1.dll transfers; each must be re-found in this module and pass check_mod_patterns.
+- No hook pattern from halo1.dll transfers; each must be re-found in this module and pass check_hooks.
 
 ## How to start (when the plan reaches this game)
 1. Read `../halo1-expert/SKILL.md` + LESSONS (the CE approach and its pitfalls).

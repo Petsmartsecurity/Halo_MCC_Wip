@@ -31,7 +31,7 @@ registry row; game-specific code goes in `tools/<game>/`. When a game expert bui
 could reuse, the orchestrator promotes it to `tools/shared/` and notes it in each game expert's SKILL.md.
 
 ## Gate (every plan step)
-`powershell -File tools/run-gates.ps1` — one line per gate; `-Fast` (once it exists) while iterating, the full set
+`powershell -File tools/run-gates.ps1` — one line per gate; `-Fast` (skips mod-build, native-tests, package) while iterating, the full set
 before every commit. A step is done only when the full gates pass, the orchestrator has read the diff, and (T2)
 the stage report exists. New logic ships with a test (ponytail rule).
 

@@ -1,0 +1,95 @@
+"""check_hooks: module attribution (no MCC needed), and the fact checks must fail when the C++ constants, patterns or hook
+tables are wrong (mutation tests on the real sources; skip without MCC). One shared scan cache per DLL."""
+import os, pathlib, re, sys, unittest
+ROOT = pathlib.Path(__file__).parents[1]
+sys.path.insert(0, str(ROOT / 'tools' / 'shared'))
+import check_hooks as c
+MCC = pathlib.Path(os.environ.get('MCC_DIR', r'D:/Games/steamapps/common/Halo The Master Chief Collection'))
+HOOKS = ROOT / 'mcc-ap' / 'HaloAP_DLL' / 'hooks'
+
+class TargetModule(unittest.TestCase):
+    def test_halo2_by_get_module_handle(self):
+        self.assertEqual(c.target_module('HMODULE h = GetModuleHandleA("halo2.dll");'), {'halo2'})
+
+    def test_halo2_by_get_module_handle_ex(self):
+        self.assertEqual(c.target_module('GetModuleHandleExA(0, "halo2.dll", &h);'), {'halo2'})
+
+    def test_halo1_unchanged(self):
+        self.assertEqual(c.target_module('GetModuleHandleA("halo1.dll")'), {'halo1'})
+
+    def test_exe_unchanged(self):
+        self.assertEqual(c.target_module('GetModuleHandleA(nullptr)'), {'exe'})
+
+    def test_other_string_with_halo2_is_not_a_scan(self):
+        self.assertEqual(c.target_module('printf("halo2.dll vanished"); GetModuleHandleA("halo1.dll");'), {'halo1'})
+
+    def test_real_h2_hook_file(self):
+        src = pathlib.Path(__file__).parents[1] / 'mcc-ap' / 'HaloAP_DLL' / 'hooks' / 'h2_observe.cpp'
+        if src.exists():
+            self.assertEqual(c.target_module(src.read_text(encoding='utf-8')), {'halo2'})
+
+
+# (source file, regex that must match once, replacement, text expected in an error)
+MUTATIONS = [
+    ('kill_hook.cpp', r'(kActorsFromDied\s*=\s*\{\s*)0x18', r'\g<1>0x1C', 'kActorsFromDied'),
+    ('kill_hook.cpp', r'(kActorDiedPattern\s*=\s*)("[^"]*"\s*)+;', r'\g<1>"48 89 5C 24 18";', 'kActorDiedPattern'),
+    ('h2_observe.cpp', r'(kActorsFromDied\s*=\s*\{\s*)0xD', r'\g<1>0xE', 'kActorsFromDied'),
+    ('h2_observe.cpp', r'(kShellPattern\s*=\s*)("[^"]*"\s*)+;', r'\g<1>"48 89 5C";', 'kShellPattern'),
+    ('h2_observe.cpp', r'(kUnitDieCallOffset\s*=\s*)0x11F', r'\g<1>0x11E', 'kUnitDieCallOffset'),
+    ('h2_observe.cpp', r'(kStartCallOffset\s*=\s*)9', r'\g<1>10', 'kStartCallOffset'),
+    ('h2_observe.cpp', r'(kGameStartCallSites\s*=\s*)2', r'\g<1>3', 'kGameStartCallSites'),
+    ('h2_observe.cpp', r'(kUnitDieTimeCallOffset\s*=\s*)0x12F', r'\g<1>0x12E', 'unit_die time call'),
+    ('h2_observe.cpp', r'kTimeTail\[4\] = \{ 0x8B, 0x40, 0x08, 0xC3 \}', 'kTimeTail[4] = { 0x8B, 0x40, 0x08, 0xC2 }', 'tail bytes'),
+    ('h2_observe.cpp', r'(kTimeFromGameTime\s*=\s*\{\s*)0x0', r'\g<1>0x1', 'kTimeFromGameTime'),
+    ('h2_observe.cpp', r'(kActorSize\s*=\s*)0x8A0', r'\g<1>0x8A8', 'kActorSize'),
+    ('h2_observe.cpp', r'kGMode = 0x08', 'kGMode = 0x0C', 'kGMode'),
+    ('h2_observe.cpp', r'kGDifficulty = 0x2C6', 'kGDifficulty = 0x2C8', 'kGDifficulty'),
+    ('h2_observe.cpp', r'kTimeTickOffset = 0x08', 'kTimeTickOffset = 0x0C', 'kTimeTickOffset'),
+    ('h2_observe.cpp', r'&kGameStartPattern, &kStartForMapPattern', '&kStartForMapPattern, &kGameStartPattern', 'kPatText order'),
+    ('h2_observe.cpp', r'reinterpret_cast<void\*>\(DetourGameStart\),', 'reinterpret_cast<void*>(DetourComplete),', 'kDetours order'),
+    ('h2_observe.cpp', r'P_GAME_START, P_START_FOR_MAP,', 'P_START_FOR_MAP, P_GAME_START,', 'enum Pat order'),
+    ('h2_observe.cpp', r'Orig<TitleFn>\(P_TITLE\)', 'Orig<TitleFn>(P_SHELL)', 'DetourTitle'),
+    ('h2_observe.cpp', r'(kSkullNotifyCallOffset\s*=\s*)0xF6', r'\g<1>0xF5', 'kSkullNotifyCallOffset'),
+    ('h2_observe.cpp', r'(kClaimNotifyCallSites\s*=\s*)2', r'\g<1>3', 'kClaimNotifyCallSites'),
+    ('h2_observe.cpp', r'(kSkullClaimCallSites\s*=\s*)1', r'\g<1>2', 'kSkullClaimCallSites'),
+    ('h2_observe.cpp', r'(kSkullArrOpOffset\s*=\s*)0x53', r'\g<1>0x52', 'skull array load'),
+    ('h2_observe.cpp', r'kSkullCount = 35', 'kSkullCount = 36', 'kSkullCount'),
+    ('h2_observe.cpp', r'kApplyMaskOffset = 0x48', 'kApplyMaskOffset = 0x50', 'kApplyMaskOffset'),
+    ('h2_observe.cpp', r'reinterpret_cast<void\*>\(DetourClaimNotify\),', '', 'kDetours order'),
+    ('h3_observe.cpp', r'(kStartFromChangeCall\s*=\s*)0x386', r'\g<1>0x387', 'kStartFromChangeCall'),
+    ('h3_observe.cpp', r'(kStartCallSites\s*=\s*)2', r'\g<1>3', 'kStartCallSites'),
+    ('h3_observe.cpp', r'(kTlsIndexOp\s*=\s*\{\s*)0x0,', r'\g<1>0x1,', 'kTlsIndexOp'),
+    ('h3_observe.cpp', r'(kActorSize\s*=\s*)0xAA0', r'\g<1>0xAA8', 'kActorSize'),
+    ('h3_observe.cpp', r'kGMode = 0x10', 'kGMode = 0x14', 'kGMode'),
+    ('h3_observe.cpp', r'(kShellPattern\s*=\s*)("[^"]*"\s*)+;', r'\g<1>"48 89 5C";', 'kShellPattern'),
+    ('h3_observe.cpp', r'P_START, P_CHANGE,', 'P_CHANGE, P_START,', 'enum Pat order'),
+    ('h3_observe.cpp', r'kHookCount = P_RESET_MAP', 'kHookCount = P_UPDATE', 'kHookCount'),
+]
+
+
+@unittest.skipUnless(MCC.exists() and HOOKS.exists(), 'MCC or fork not present')
+class Facts(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.src, cls.scans = {}, {}
+        for f, spec in c.SPECS.items():
+            cls.src[f] = (HOOKS / f).read_text(encoding='utf-8')
+            cls.scans[f] = c.Scans((MCC / c.MODULES[spec['module']]).read_bytes())
+
+    def errors(self, fname, text):
+        return c.facts(fname, text, self.scans[fname].d, self.scans[fname])[1]
+
+    def test_real_sources_resolve_cleanly(self):
+        for f in c.SPECS:
+            self.assertEqual(self.errors(f, self.src[f]), [], f)
+
+    def test_mutations_fail(self):
+        for fname, pattern, repl, needle in MUTATIONS:
+            bad, n = re.subn(pattern, repl, self.src[fname])
+            self.assertEqual(n, 1, f'test setup: {pattern} not found in {fname}')
+            errs = self.errors(fname, bad)
+            self.assertTrue(any(needle in e for e in errs), (fname, needle, errs))
+
+
+if __name__ == '__main__':
+    unittest.main()

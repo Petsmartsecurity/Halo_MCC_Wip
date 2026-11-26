@@ -26,7 +26,7 @@ Status: **scoped (8.H3.0, 2026-11-24)**; full report `docs/research/h3-scoping.m
 
 ## Hypotheses to test first (unverified)
 - (unverified) Scripts place many squads dynamically (ai_place); reachability needs telemetry.
-- No hook pattern from halo1.dll transfers; each must be re-found in this module and pass check_mod_patterns.
+- No hook pattern from halo1.dll transfers; each must be re-found in this module and pass check_hooks.
 
 ## How to start (when the plan reaches this game)
 1. (done 8.H3.0) cache reader `tools/h3/maplib.py`, actors `data/halo3/actors.json`, missions `data/halo3/missions.json`.

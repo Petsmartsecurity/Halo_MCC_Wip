@@ -53,7 +53,7 @@ Confidence tags: V = read in decompile, H = inferred, R = needs runtime telemetr
 - (unverified) H2 replaced CE encounters with squads + starting locations + zones; the squad is likely the stable unit again.
 - (V, 2026-11-21) scnr squad groups +0x158/0x24, squads +0x160/0x74 (starting locations +0x48/0x64), zones +0x168/0x38: empirical survey + upstream/Assembly Plugins/Halo2MCC/scnr.xml:1608-1726.
 - (unverified) Classic and Anniversary graphics share one simulation in halo2.dll; checks must not depend on the renderer.
-- No hook pattern from halo1.dll transfers; each must be re-found in this module and pass check_mod_patterns.
+- No hook pattern from halo1.dll transfers; each must be re-found in this module and pass check_hooks.
 
 ## How to start (when the plan reaches this game)
 1. Read `../halo1-expert/SKILL.md` + LESSONS (the CE approach and its pitfalls).
@@ -78,7 +78,7 @@ Confidence tags: V = read in decompile, H = inferred, R = needs runtime telemetr
   0x356e0; title = 0x6f5280 (CX = cutscene title index); shell 0x3a2d0 (3 revert, 4 restart); kill vs erase = `actor_died` return
   address (unit_die+0x124 = kill); tick = game_time_get via unit_die+0x12F. Mission code = cache header name (+0xB0).
 - Observe-only DLL `mcc-ap/HaloAP_DLL/hooks/h2_observe.cpp` sends `H2: ev=...` lines; the launcher writes them to the telemetry JSONL as
-  ev "h2" and does nothing else. Gate `h2-symbols` re-resolves every signature/anchor offline.
+  ev "h2" and does nothing else. Gate `hook-symbols` re-resolves every signature/anchor offline.
 
 ## 2026-11-24 (8.H2.9 skulls; docs/research/h2-skulls.md)
 - (V) 15 hidden skulls = weapon `ball\head_sp` placements + hs `ice_cream_flavor_stock(n)` -> `skull_claim` 0x6ef410 (n = engine id 0..14); MCC mask applied by 0x38a00 -> `skull_set_active` 0x6ef3c0, array 0x15f25f0. 7 Legendary-only.
