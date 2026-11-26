@@ -86,6 +86,7 @@ The options are checked at generation: an out-of-range value or an experimental 
    - Steam: right-click Halo MCC in your library, Manage, Browse local files; copy that folder path.
    - Windows Store / Game Pass: usually `C:/XboxGames/Halo- The Master Chief Collection/content`.
    - To change it later, edit or delete `haloap_config.txt` next to the launcher.
+   - Halo 2 and Halo 3 write extra telemetry lines (`H2:` / `H3:`) by default; to switch that off add a line `observe_logging=0` below the folder path in `haloap_config.txt`.
 3. The launcher copies the mod into the MCC folder and starts MCC with **anti-cheat off** (it does that itself on Steam; on
    the Windows Store version it asks you to start MCC from the Start menu with anti-cheat off). The launcher connects to the server
    **before** it starts MCC (about 10 seconds to succeed), so you cannot start the game offline. Because anti-cheat is off,
