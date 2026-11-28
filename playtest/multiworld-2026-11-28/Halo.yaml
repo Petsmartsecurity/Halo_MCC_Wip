@@ -1,0 +1,24 @@
+# Halo CE (killsanity fork) for the 2026-11-28 multiworld. Needs halo_mcc.apworld (this fork) in the host's custom_worlds.
+name: Halo
+description: Halo CE on Legendary, kill checks every 10 kills, effect items on
+game: Halo The Master Chief Collection
+requires:
+  version: 0.6.8
+  game:
+    Halo The Master Chief Collection: 1.2.10
+
+Halo The Master Chief Collection:
+  progression_balancing: 50
+  accessibility: full
+  ce_enabled: true
+  ce_final_mission: the_maw
+  skullsanity: non_scoring          # template default: scoring skulls on, the others unlock as items
+  skulls_required: 8
+  kill_milestone_interval: 10       # a check every 10 kills in a mission
+  kill_milestone_max_percent: 80
+  kill_milestone_progression_percent: 50
+  kill_difficulty: legendary        # provisional Legendary counts (playing on Legendary)
+  kill_species_checks: false
+  kill_infection_interval: 0
+  effect_items: true                # filler becomes effects (untested in a long session)
+  trap_percentage: 20               # template default: 1 in 5 effects is the Shields Down trap
