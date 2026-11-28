@@ -1,7 +1,8 @@
 """Generate the apworld's kill data from the kill catalog (PLAN 5.2/5.4, ADR-001 Amendment A): the species
 locations plus per-mission hostile counts. Milestone locations are a formula (data/kill_ids.py), not literal lines.
 Usage: python -I gen_apworld_kills.py <kill_catalog.json> <kill_basis.json> <halo_ce_kill_data.py> [--check]
-kill_basis.json (tools/h1/kill_basis.py) is the measured per-run basis: CE_KILL_BASIS = (mission_no, Normal basis, swarm basis).
+kill_basis.json (tools/h1/kill_basis.py) is the measured per-run basis: CE_KILL_BASIS = (mission_no, Normal basis, swarm basis),
+CE_KILL_BASIS_LEGENDARY = measured complete Legendary run (0 = none yet: the provisional rule in kill_ids.basis_for applies).
 --check exits 1 if the committed output differs from what would be generated (gate)."""
 import json, pathlib, re, sys
 
@@ -56,7 +57,13 @@ def build_basis(basis, missions):
     return dict(sorted(out.items(), key=lambda kv: kv[1][0]))
 
 
-def render(data, counts, basis):
+def build_legendary(basis, missions):
+    """mission name -> measured counted kills in one complete Legendary run (kill_basis.json by_difficulty; 0 = none)."""
+    out = {name: basis[code].get('by_difficulty', {}).get('legendary', {}).get('basis', 0) for code, name in missions.items()}
+    return dict(sorted(out.items(), key=lambda kv: CAMPAIGN.index(next(c for c, n in missions.items() if n == kv[0]))))
+
+
+def render(data, counts, basis, legendary):
     lines = [HEADER, 'from typing import Dict, Tuple\n\n',
              '# species location name -> (mission name, kind, id)\n',
              'CE_KILL_DATA: Dict[str, Tuple[str, str, int]] = {\n']
@@ -71,6 +78,10 @@ def render(data, counts, basis):
               '# (Flood swarm) deaths in one complete run; 0 = no data). From data/h1/kill_basis.json (tools/h1/kill_basis.py).\n',
               'CE_KILL_BASIS: Dict[str, Tuple[int, int, int]] = {\n']
     lines += [f'    {k!r}: {v!r},\n' for k, v in basis.items()]
+    lines.append('}\n\n')
+    lines += ['# mission name -> measured counted kills in one complete Legendary run (0 = not measured yet).\n',
+              'CE_KILL_BASIS_LEGENDARY: Dict[str, int] = {\n']
+    lines += [f'    {k!r}: {v!r},\n' for k, v in legendary.items()]
     lines.append('}\n')
     return ''.join(lines).encode('utf-8')
 
@@ -84,7 +95,8 @@ def main(argv):
     catalog = json.loads(cat_path.read_text(encoding='utf-8'))
     basis = json.loads(basis_path.read_text(encoding='utf-8'))
     missions = mission_names(out_path.parent / 'levels.py')
-    text = render(build(catalog, missions), build_counts(catalog, missions), build_basis(basis, missions))
+    text = render(build(catalog, missions), build_counts(catalog, missions), build_basis(basis, missions),
+                  build_legendary(basis, missions))
     if check:
         if not out_path.exists() or out_path.read_bytes() != text:
             print(f'DRIFT: {out_path} is stale; run gen_apworld_kills.py without --check')

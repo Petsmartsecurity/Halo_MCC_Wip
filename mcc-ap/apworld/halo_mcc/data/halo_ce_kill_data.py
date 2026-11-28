@@ -81,3 +81,17 @@ CE_KILL_BASIS: Dict[str, Tuple[int, int, int]] = {
     'Keyes': (9, 356, 270),
     'The Maw': (10, 185, 349),
 }
+
+# mission name -> measured counted kills in one complete Legendary run (0 = not measured yet).
+CE_KILL_BASIS_LEGENDARY: Dict[str, int] = {
+    'The Pillar of Autumn': 0,
+    'Halo (CE)': 158,
+    'The Truth and Reconciliation': 0,
+    'The Silent Cartographer': 0,
+    'Assault on the Control Room': 0,
+    '343 Guilty Spark': 235,
+    'The Library': 871,
+    'Two Betrayals': 0,
+    'Keyes': 0,
+    'The Maw': 0,
+}

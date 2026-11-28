@@ -1,6 +1,6 @@
 from BaseClasses import CollectionState, LocationProgressType
 from .bases import MCCTestBase
-from ..data.halo_ce_kill_data import CE_KILL_DATA, CE_KILL_COUNTS, CE_KILL_BASIS
+from ..data.halo_ce_kill_data import CE_KILL_DATA, CE_KILL_COUNTS, CE_KILL_BASIS, CE_KILL_BASIS_LEGENDARY
 from ..data.kill_ids import (basis_for, datapackage_max_k, datapackage_milestone_max_k, infection_id, infection_ks,
                              infection_name, milestone_cap, milestone_id, milestone_ks, milestone_name)
 
@@ -9,7 +9,7 @@ INT32_MAX = 2**31 - 1
 
 def count_for(level, difficulty):
     no, normal, insane = CE_KILL_COUNTS[level]
-    return basis_for(difficulty, normal, insane, CE_KILL_BASIS[level][1])
+    return basis_for(difficulty, normal, insane, CE_KILL_BASIS[level][1], CE_KILL_BASIS_LEGENDARY[level])
 
 
 def expected_milestones(interval, percent, difficulty="normal"):
@@ -150,9 +150,13 @@ class TestMilestonesLegendaryProvisional(KillTestBase):
         got = self.milestone_locations()
         self.assertEqual({n: l.address for n, l in got.items()}, expected_milestones(25, 50, "legendary"))
         normal = expected_milestones(25, 50, "normal")
-        self.assertLessEqual(set(got), set(normal))  # provisional: never more than the measured Normal basis
+        measured = {lvl for lvl, v in CE_KILL_BASIS_LEGENDARY.items() if v > 0}
+        # provisional missions: never more than the measured Normal basis
+        self.assertLessEqual({n for n in got if n.split(" - ")[0] not in measured}, set(normal))
         for level, (_, n, l) in CE_KILL_COUNTS.items():
-            if l >= n:
+            if level in measured:
+                self.assertEqual(count_for(level, "legendary"), CE_KILL_BASIS_LEGENDARY[level])
+            elif l >= n:
                 self.assertEqual(count_for(level, "legendary"), CE_KILL_BASIS[level][1])
             else:
                 self.assertLess(count_for(level, "legendary"), CE_KILL_BASIS[level][1])
@@ -227,10 +231,11 @@ class TestDataPackageIsOptionIndependent(KillTestBase):
     def test_datapackage_contents(self):
         names = self.world.location_name_to_id
         for level, (no, normal, insane) in CE_KILL_COUNTS.items():
-            top = datapackage_milestone_max_k(normal, insane, CE_KILL_BASIS[level][1])
+            top = datapackage_milestone_max_k(normal, insane, CE_KILL_BASIS[level][1], CE_KILL_BASIS_LEGENDARY[level])
             # everything Amendment A published (90% of the larger map count) stays, and 80% of the measured basis too
             self.assertGreaterEqual(top, datapackage_max_k(normal, insane))
             self.assertGreaterEqual(top, CE_KILL_BASIS[level][1] * 80 // 100)
+            self.assertGreaterEqual(top, CE_KILL_BASIS_LEGENDARY[level] * 80 // 100)
             for k in range(1, top + 1):
                 self.assertEqual(names[milestone_name(level, k)], milestone_id(no, k))
             self.assertNotIn(milestone_name(level, top + 1), names)

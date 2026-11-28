@@ -3,7 +3,7 @@ from BaseClasses import ItemClassification, Location, LocationProgressType
 from .data.halo_ce_location_data import CE_LOCATION_DATA
 from .data.halo2_location_data import H2_CHAPTERS
 from .data.halo2_skull_data import H2_SKULLS
-from .data.halo_ce_kill_data import CE_KILL_DATA, CE_KILL_COUNTS, CE_KILL_BASIS
+from .data.halo_ce_kill_data import CE_KILL_DATA, CE_KILL_COUNTS, CE_KILL_BASIS, CE_KILL_BASIS_LEGENDARY
 from .data.kill_ids import (basis_for, datapackage_milestone_max_k, infection_id, infection_ks, infection_name,
                             milestone_cap, milestone_id, PROGRESSION_SAFE_CAP, milestone_ks, milestone_name, MAX_PERCENT)
 from .data.levels import LEVEL_DATA
@@ -25,7 +25,8 @@ def get_location_name_to_id():
         **{name: kill_id for name, (_, _, kill_id) in CE_KILL_DATA.items()},
         **{milestone_name(level, k): milestone_id(mission_no, k)
            for level, (mission_no, normal, insane) in CE_KILL_COUNTS.items()
-           for k in range(1, datapackage_milestone_max_k(normal, insane, CE_KILL_BASIS[level][1]) + 1)},
+           for k in range(1, datapackage_milestone_max_k(normal, insane, CE_KILL_BASIS[level][1],
+                                                     CE_KILL_BASIS_LEGENDARY[level]) + 1)},
         # infection-form checks (ADR-001 Amendment B): every k any seed can ask for, in missions with swarm data
         **{infection_name(level, k): infection_id(mission_no, k)
            for level, (mission_no, _measured, swarm) in CE_KILL_BASIS.items()
@@ -80,9 +81,9 @@ def create_locations(world):
         infection = world.options.kill_infection_interval.value
         for level, (mission_no, normal, insane) in CE_KILL_COUNTS.items():
             region = world.get_region(level)
-            # the measured per-run count of this mission (kill_basis.json); see kill_ids.basis_for for the
-            # provisional Heroic / Legendary rules
-            count = basis_for(difficulty, normal, insane, CE_KILL_BASIS[level][1])
+            # the measured per-run count of this mission (kill_basis.json; Legendary measured where a complete run
+            # exists); see kill_ids.basis_for for the provisional Heroic / Legendary rules
+            count = basis_for(difficulty, normal, insane, CE_KILL_BASIS[level][1], CE_KILL_BASIS_LEGENDARY[level])
             for k in milestone_ks(count, interval, percent):
                 loc = MCCLocation(world.player, milestone_name(level, k), milestone_id(mission_no, k), region)
                 # The per-mission count restarts every run, and a player who skips sections ends below the measured

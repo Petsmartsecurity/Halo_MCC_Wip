@@ -177,8 +177,10 @@ class KillIdsAgree(unittest.TestCase):
             self.assertGreater(b, 0, code)  # every mission has a complete measured run
         # the basis is per complete run: never the union (b40 spans two sessions), never below any complete run
         for code in CAMPAIGN:
-            done = [r['counted'] for r in basis[code]['runs'] if r['complete']]
+            done = [r['counted'] for r in basis[code]['runs'] if r['complete'] and r.get('difficulty', 'normal') == 'normal']
             self.assertEqual(basis[code]['basis'], max(done), code)
+            leg = [r['counted'] for r in basis[code]['runs'] if r['complete'] and r.get('difficulty') == 'legendary']
+            self.assertEqual(dict(zip(CAMPAIGN, data.CE_KILL_BASIS_LEGENDARY.values()))[code], max(leg, default=0), code)
         self.assertEqual(basis['b40']['basis'], 384)  # the union would give 663
 
     def test_names(self):

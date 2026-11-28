@@ -14,6 +14,12 @@
  },
  "a30": {
   "basis": 166,
+  "by_difficulty": {
+   "legendary": {
+    "basis": 158,
+    "swarm_basis": 0
+   }
+  },
   "runs": [
    {
     "complete": false,
@@ -34,6 +40,22 @@
     "counted": 166,
     "file": "haloap_telemetry_20261121-223644.jsonl",
     "gen": 1,
+    "swarm": 0
+   },
+   {
+    "complete": true,
+    "counted": 158,
+    "difficulty": "legendary",
+    "file": "haloap_telemetry_20261128-132537.jsonl",
+    "gen": 4,
+    "swarm": 0
+   },
+   {
+    "complete": false,
+    "counted": 0,
+    "difficulty": "legendary",
+    "file": "haloap_telemetry_20261128-132537.jsonl",
+    "gen": 5,
     "swarm": 0
    }
   ],
@@ -101,6 +123,12 @@
  },
  "c10": {
   "basis": 169,
+  "by_difficulty": {
+   "legendary": {
+    "basis": 235,
+    "swarm_basis": 363
+   }
+  },
   "runs": [
    {
     "complete": false,
@@ -115,12 +143,42 @@
     "file": "haloap_telemetry_20261123-173143.jsonl",
     "gen": 3,
     "swarm": 0
+   },
+   {
+    "complete": true,
+    "counted": 235,
+    "difficulty": "legendary",
+    "file": "haloap_telemetry_20261128-132537.jsonl",
+    "gen": 1,
+    "swarm": 363
+   },
+   {
+    "complete": false,
+    "counted": 0,
+    "difficulty": "legendary",
+    "file": "haloap_telemetry_20261128-132537.jsonl",
+    "gen": 2,
+    "swarm": 0
+   },
+   {
+    "complete": false,
+    "counted": 12,
+    "difficulty": "legendary",
+    "file": "haloap_telemetry_20261128-132537.jsonl",
+    "gen": 3,
+    "swarm": 0
    }
   ],
   "swarm_basis": 0
  },
  "c20": {
   "basis": 484,
+  "by_difficulty": {
+   "legendary": {
+    "basis": 871,
+    "swarm_basis": 1431
+   }
+  },
   "runs": [
    {
     "complete": true,
@@ -128,6 +186,14 @@
     "file": "haloap_telemetry_20261123-215643.jsonl",
     "gen": 1,
     "swarm": 872
+   },
+   {
+    "complete": true,
+    "counted": 871,
+    "difficulty": "legendary",
+    "file": "haloap_telemetry_20261128-113625.jsonl",
+    "gen": 1,
+    "swarm": 1431
    }
   ],
   "swarm_basis": 872

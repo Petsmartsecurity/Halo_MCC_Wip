@@ -41,7 +41,7 @@ What was checked and what was not (read this first):
    - `kill_milestone_progression_percent` (10 to 50, default 50): milestones above this percent are filler-only (see section 7).
    - `kill_infection_interval`: a check every N Flood infection forms in the missions that have recorded data.
    - `kill_species_checks`: "First Elite Kill" and so on.
-   - `kill_difficulty`: only Normal is measured; `heroic` and `legendary` are provisional rules (see the template).
+   - `kill_difficulty`: Normal is measured; Legendary is measured for Halo, 343 Guilty Spark and The Library and provisional elsewhere; Heroic is provisional (see the template).
    A simple start:
    ```yaml
    requires:
@@ -119,9 +119,10 @@ The options are checked at generation: an out-of-range value or an experimental 
 - **Infection forms** (the small Flood swarm) are counted separately. Only Library, Two Betrayals, Keyes and The Maw have
   recorded data; 343 Guilty Spark has none yet and gets no infection checks. These checks are always filler-only.
 - **Species checks** ("First Grunt Kill") are one check per enemy type per mission.
-- Heroic and Legendary are not measured; they use the Normal numbers (Legendary a little lower in two missions). You can play any
-  difficulty, but a Legendary player may end a run below the Normal count, which is one more reason milestones above
-  `kill_milestone_progression_percent` never hold progression (it also cannot be set above 50).
+- Legendary is measured for three missions (one complete run each, 2026-11-28): Halo 158, 343 Guilty Spark 235,
+  The Library 871 (the Flood missions give far more kills than on Normal). The other missions, and Heroic, use the Normal
+  numbers (Legendary a little lower in two missions). A player who skips sections may end a run below the count, which is
+  why milestones above `kill_milestone_progression_percent` never hold progression (it also cannot be set above 50).
 
 - **Effect items (experimental, off by default):** `effect_items: true` in your YAML replaces filler with effects (Medkit, Invulnerable,
   Infinite Ammo, Moon Gravity, weapon drops, Overshield, Active Camo, Grenade Pack, Ammo Refill) and the Shields Down trap

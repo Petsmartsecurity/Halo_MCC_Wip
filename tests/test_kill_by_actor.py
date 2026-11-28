@@ -17,7 +17,9 @@ class ReplayCounts(unittest.TestCase):
     def test_telemetry_replay_counted_kills(self):
         teams = load('data/h1/variant_teams.json')
         hv = {m: bc.hostile_variants(t) for m, t in teams.items()}
-        _, kills = r.fold(r.load_events(ROOT / 'data/h1/telemetry'), load('data/h1/kill_catalog.json'),
+        # the Phase 4 Normal logs only (pinned numbers); later Legendary logs (2026-11-28) are checked in test_difficulty
+        normal = (e for e in r.load_events(ROOT / 'data/h1/telemetry') if e['_file'] < 'haloap_telemetry_20261128')
+        _, kills = r.fold(normal, load('data/h1/kill_catalog.json'),
                           load('data/h1/variants.json'), hv)
         counted = {m: k['counted'] for m, k in kills.items()}
         # Run 2 (haloap_telemetry_20261121-223644): a30 / b30 match the orchestrator's analysis exactly.

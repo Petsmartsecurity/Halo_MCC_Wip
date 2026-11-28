@@ -45,8 +45,9 @@ class TestGen(unittest.TestCase):
             self.assertRegex(name, '[A-Za-z]')
 
     def test_deterministic_and_sorted(self):
-        self.assertEqual(g.render(self.data, self.counts, self.basis),
-                         g.render(g.build(self.catalog, self.missions), g.build_counts(self.catalog, self.missions), self.basis))
+        leg = {name: 0 for name in self.counts}
+        self.assertEqual(g.render(self.data, self.counts, self.basis, leg),
+                         g.render(g.build(self.catalog, self.missions), g.build_counts(self.catalog, self.missions), self.basis, leg))
         self.assertEqual(list(self.data), sorted(self.data))
 
     def test_check_mode_detects_drift(self):

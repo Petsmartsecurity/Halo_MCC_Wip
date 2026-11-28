@@ -53,19 +53,24 @@ def milestone_ks(count: int, interval: int, percent: int):
     return range(interval, milestone_cap(count, percent) + 1, interval)
 
 
-def basis_for(difficulty: str, normal_map: int, legendary_map: int, measured: int) -> int:
+def basis_for(difficulty: str, normal_map: int, legendary_map: int, measured: int, legendary_measured: int = 0) -> int:
     """Enemy count the milestone cap is taken from, for one mission (PLAN 6.R). `measured` = counted kills in one complete
     Normal run (data/h1/kill_basis.json). normal: that. heroic: that too (no Heroic telemetry yet; Heroic spawns between
-    Normal and Legendary, so the Normal figure is reachable). legendary: no Legendary telemetry either, so the Normal
-    figure, scaled down by Legendary/Normal map count where Legendary has FEWER enemies (a30, a50); never scaled up."""
-    if difficulty == "legendary" and legendary_map < normal_map:
-        return measured * legendary_map // normal_map
+    Normal and Legendary, so the Normal figure is reachable). legendary: the measured complete Legendary run
+    (`legendary_measured`, kill_basis.json by_difficulty; user 2026-11-28) where one exists; otherwise the Normal figure,
+    scaled down by Legendary/Normal map count where Legendary has FEWER enemies (a30, a50); never scaled up."""
+    if difficulty == "legendary":
+        if legendary_measured > 0:
+            return legendary_measured
+        if legendary_map < normal_map:
+            return measured * legendary_map // normal_map
     return measured
 
 
-def datapackage_milestone_max_k(normal_map: int, legendary_map: int, measured: int) -> int:
-    """Highest k kept in the data package: everything Amendment A already published, plus MAX_PERCENT of the measured basis."""
-    return max(datapackage_max_k(normal_map, legendary_map), milestone_cap(measured, MAX_PERCENT))
+def datapackage_milestone_max_k(normal_map: int, legendary_map: int, measured: int, legendary_measured: int = 0) -> int:
+    """Highest k kept in the data package: everything Amendment A already published, plus MAX_PERCENT of the measured basis
+    (the larger of the Normal and the measured Legendary run). The data package only grows."""
+    return max(datapackage_max_k(normal_map, legendary_map), milestone_cap(max(measured, legendary_measured), MAX_PERCENT))
 
 
 def infection_ks(swarm_basis: int, interval: int):
