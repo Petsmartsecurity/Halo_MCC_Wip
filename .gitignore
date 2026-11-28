@@ -1,8 +1,8 @@
 upstream/
-mcc-ap/
 __pycache__/
 *.pyc
 .toolchain/
 re-projects/
 dist/
 playtest/seed/
+.fork-git-backup/
