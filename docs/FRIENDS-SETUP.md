@@ -123,7 +123,9 @@ The options are checked at generation: an out-of-range value or an experimental 
   difficulty, but a Legendary player may end a run below the Normal count, which is one more reason milestones above
   `kill_milestone_progression_percent` never hold progression (it also cannot be set above 50).
 
-- **Effect items (experimental, off by default):** `effect_items: true` in your YAML replaces filler with helpful effects and non-lethal traps (Medkit, gravity, slow motion ...); not yet tested in a long session. See ADR-005.
+- **Effect items (experimental, off by default):** `effect_items: true` in your YAML replaces filler with effects (Medkit, Invulnerable,
+  Infinite Ammo, Moon Gravity, weapon drops, Overshield, Active Camo, Grenade Pack, Ammo Refill) and the Shields Down trap
+  (`trap_percentage`); a pickup sound plays when one lands. Not yet tested in a long session; leave it off for a first multiworld. See ADR-005.
 ## Tracking
 Optional: install the **Universal Tracker** client (FarrakKilhn's, from the Archipelago launcher's Components list or its GitHub
 release) and keep `halo_mcc.apworld` in your `custom_worlds` folder. Connect it to your slot like any text client: it rebuilds your
