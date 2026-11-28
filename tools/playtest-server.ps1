@@ -2,6 +2,7 @@
 # Generate a seed first: tools/playtest-seed.ps1. Stop the server with Ctrl+C.
 # -Effects: serves the newest seed in playtest/seed-effects/ (tools/playtest-seed.ps1 -Effects).
 param([switch]$Effects)
+$env:SKIP_REQUIREMENTS_UPDATE = '1'  # ap-run is pinned to 0.6.8; newer installed packages are fine, never prompt to pip-install
 $root = Split-Path $PSScriptRoot -Parent
 $dir = if ($Effects) { 'seed-effects' } else { 'seed' }
 $seed = Get-ChildItem "$root\playtest\$dir\AP_*.zip" | Sort-Object LastWriteTime | Select-Object -Last 1

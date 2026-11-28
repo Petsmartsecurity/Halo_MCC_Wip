@@ -1,6 +1,7 @@
 # Generates a local seed from playtest/players/*.yaml (throwaway "Telemetry" slot, all missions unlocked).
 # -Effects: uses playtest/players-effects/*.yaml (slot "Effects", effect_items on) and writes playtest/seed-effects instead.
 param([switch]$Effects)
+$env:SKIP_REQUIREMENTS_UPDATE = '1'  # ap-run is pinned to 0.6.8; newer installed packages are fine, never prompt to pip-install
 $root = Split-Path $PSScriptRoot -Parent
 $players = if ($Effects) { 'players-effects' } else { 'players' }
 $out = if ($Effects) { 'seed-effects' } else { 'seed' }
