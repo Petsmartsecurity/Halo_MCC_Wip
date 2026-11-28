@@ -1,0 +1,20 @@
+# Throwaway slot so the launcher can connect while you play Halo 2 co-op (Halo 2 only logs; nothing here is played).
+# CE only, skulls off (what the Halo 2 observe build wants), no kill checks, every CE mission unlocked. Never reuse on a real multiworld.
+name: CoopB
+game: Halo The Master Chief Collection
+Halo The Master Chief Collection:
+  ce_enabled: true
+  ce_final_mission: the_maw
+  skullsanity: "off"
+  kill_milestone_interval: 0
+  start_inventory:
+    The Pillar of Autumn Access: 1
+    Halo (CE) Access: 1
+    The Truth and Reconciliation Access: 1
+    The Silent Cartographer Access: 1
+    Assault on the Control Room Access: 1
+    343 Guilty Spark Access: 1
+    The Library Access: 1
+    Two Betrayals Access: 1
+    Keyes Access: 1
+    The Maw Access: 1
