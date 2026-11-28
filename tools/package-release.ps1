@@ -27,9 +27,15 @@ foreach ($f in 'HaloAP_launcher.exe', 'HaloAP.dll', 'Bink2w64.dll') {
     if (-not (Test-Path "$rel\$f")) { "build output missing: $f"; exit 1 }
 }
 
-# 2. assemble
-if (Test-Path $out) { Remove-Item -Recurse -Force $out }
+# 2. assemble. Only the package's own files are replaced: a player may be using this folder (haloap_config.txt, the
+# per-seed haloap_pending_* / haloap_effects_* state and telemetry live next to the launcher), so nothing else is deleted
+# (2026-11-28: a full wipe removed a live session's effect cursor). Refuse while a launcher from this folder runs.
+$running = Get-Process HaloAP_launcher -ErrorAction SilentlyContinue | Where-Object { $_.Path -and ($_.Path -like "$out\*") }
+if ($running) { "the launcher in $out is running (PID $($running.Id -join ', ')): quit MCC and the launcher first"; exit 1 }
+$pkgFiles = 'HaloAP_launcher.exe', 'HaloAP.dll', 'bink2w64.dll', 'libssl-3-x64.dll', 'libcrypto-3-x64.dll', 'FRIENDS-SETUP.md',
+            'halo_mcc.apworld', 'HaloMCC-template.yaml'
 New-Item -ItemType Directory -Force $out | Out-Null
+foreach ($f in $pkgFiles) { if (Test-Path "$out\$f") { Remove-Item -Force "$out\$f" } }
 Copy-Item "$rel\HaloAP_launcher.exe", "$rel\HaloAP.dll" -Destination $out
 Copy-Item "$rel\Bink2w64.dll" -Destination "$out\bink2w64.dll"   # name the launcher looks for
 $ssl = 'C:\Program Files\OpenSSL-Win64\bin'
