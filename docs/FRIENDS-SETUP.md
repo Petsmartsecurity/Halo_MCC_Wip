@@ -8,14 +8,14 @@ What was checked and what was not (read this first):
 
 | Verified here (local, no network) | Not verified yet |
 |---|---|
-| The apworld loads in Archipelago 0.6.9, generates alone and in multiworlds with other games (2 to 4 slots, many seeds, accessibility full and minimal, every kill option), always fills and is beatable. | Playing a kill-check seed end to end in the game with friends (the user's in-game soak test, PLAN 6.3, comes first). |
-| The launcher counts kills / infection forms from recorded game logs (offline tests) and queues checks while disconnected. | Archipelago versions other than 0.6.9 (the apworld itself asks for 0.6.7 or newer; the template asks for 0.6.9). |
+| The apworld loads in Archipelago 0.6.8, generates alone and in multiworlds with other games (2 to 4 slots, many seeds, accessibility full and minimal, every kill option), always fills and is beatable. | Playing a kill-check seed end to end in the game with friends (the user's in-game soak test, PLAN 6.3, comes first). |
+| The launcher counts kills / infection forms from recorded game logs (offline tests) and queues checks while disconnected. | Archipelago versions other than 0.6.8 (the apworld itself asks for 0.6.7 or newer; the template asks for 0.6.8). |
 | The hooks match MCC build 2025.08.16.178512.1. | Any other MCC build: an MCC update can silently break the mod. If kills stop registering, that is the first suspect. |
 | | Whether archipelago.gg accepts and hosts a seed made with this apworld (see "Hosting"). |
 
 ## 1. What everyone needs
 - Halo: The Master Chief Collection (Steam, or Windows Store / Game Pass) with Halo CE installed. Windows 10/11, 64-bit.
-- [Archipelago](https://github.com/ArchipelagoMW/Archipelago/releases) **0.6.9** (the version tested; the YAML template requires it), needed
+- [Archipelago](https://github.com/ArchipelagoMW/Archipelago/releases) **0.6.8** (the version tested; the YAML template requires it), needed
   to generate the game and, for the host, to run a local server. A player who only plays does not need Archipelago installed for the
   game itself: the launcher has its own client. It has no chat box, so to use `!hint` or `!release` (or just to read the chat) run
   Archipelago's **Text Client** on the same slot.
@@ -45,7 +45,7 @@ What was checked and what was not (read this first):
    A simple start:
    ```yaml
    requires:
-     version: 0.6.9
+     version: 0.6.8
      game:
        Halo The Master Chief Collection: 1.2.10
    Halo The Master Chief Collection:

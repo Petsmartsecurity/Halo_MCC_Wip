@@ -20,3 +20,5 @@
 
 ## Build
 `MSBuild "MCC AP.slnx" /m /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=v143`. Or `tools/build-mod.ps1` (gate `mod-build`). zlib 1.3.2 is vendored in the fork (`thirdparty/zlib/VENDORED.txt`).
+
+**Archipelago version (2026-11-27):** `.toolchain/ap-run` is pinned to the **0.6.8 release tag** (the latest published release), not upstream main. Main reports `__version__ = 0.6.9` but 0.6.9 is unreleased; the YAML template's `requires: version` comes from this tree, so it must be a version players can install. Bump the tag only when Archipelago publishes a new release.

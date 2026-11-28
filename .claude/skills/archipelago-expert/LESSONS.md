@@ -59,3 +59,6 @@
 
 ## 2026-11-24 - New option on a released world: prove "off" with the old golden, add new cases only
 - Rule: with a new option off, draw no random numbers (get_filler_item_name returns "filler" before touching world.random); add golden cases for the option on instead of re-capturing, and check the old cases are byte-identical.
+
+## 2026-11-27 - test against a released Archipelago, not main
+- The run tree was upstream main (`__version__` 0.6.9, unreleased). The generated YAML template said `requires: version: 0.6.9` and the friends guide told players to install a version that does not exist (latest release: 0.6.8). Rule: pin `.toolchain/ap-run` to the newest release tag (`gh api repos/ArchipelagoMW/Archipelago/releases`), run the apworld tests there, and never quote a version number from the dev tree to players.

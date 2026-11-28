@@ -17,7 +17,7 @@ have it off, which is what this setup does. If the invite fails, see "If somethi
 Plus the `HaloAP-release` folder (the launcher and mod), the same for both.
 
 ## Steps (both players, on your own PC)
-1. **Install Archipelago 0.6.9** from https://github.com/ArchipelagoMW/Archipelago/releases (only once). It is only used to run
+1. **Install Archipelago 0.6.8** from https://github.com/ArchipelagoMW/Archipelago/releases (only once). It is only used to run
    a small local server; you do not need to install anything else into it.
 2. **Copy `HaloAP-release`** to a folder of your own, for example `Documents\HaloAP`. Keep all its files together.
 3. **Start your server:** open the Archipelago Launcher, click **Host**, pick **your** seed zip (A: `CoopA`, B: `CoopB`).

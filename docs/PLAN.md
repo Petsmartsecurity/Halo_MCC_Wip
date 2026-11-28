@@ -41,6 +41,7 @@ Review tiers: T1 = gates + orchestrator diff read; T2 = T1 + Opus QA (rules in t
   forcing after runtime items R1-R3 (QA `phase8-h2-9-skulls-qa.md`: forcing off must call skull_set_active(id,0) after 0x38a00;
   both IWHBYD claim paths logged); 8.H2.2 tag definitions wait on the Halo 2 Mod Tools install (user).
   QA 8.H2.6 M1: no H2 seed is generated for play before the launcher handles final_mission "" correctly.
+- Co-op (QUESTIONS #18): shared slot, both launchers connect. Before H2 checks ship: gameplay items apply once (host side), host/guest detection, dedupe of double `complete` / repeat titles / 3-line skull pickup. Logs: `playtest/coop-h2-2026-11-27/`.
 - When Halo 2 leaves `HALOAP_EXPERIMENTAL`: bump `required_client_version` and `killsanity_version` (pre-6.G launchers refused).
 - ODST (QUESTIONS #14): beacons and audio logs become YAML options.
 - Universal Tracker (8cc0416): seeds generated before it track with default kill/skull settings (generate a new seed); not
@@ -57,5 +58,6 @@ H2/H3 base support is ours (ADR-004), the order is H2 -> H3 -> ODST -> Reach -> 
   script kills don't, erases do; Legendary telemetry too; kill checks are player options; Flood excluded for now (QUESTIONS #1-9).
 - 2026-11-24: all hostile erases count (#11); `goal_mode` per_game / one_final (#13); Legendary-only H2 skulls are a YAML
   option, off by default, separate per-game skull items (#16). 2026-11-25: Heavy Gravity + Slow Motion retired (#15).
+- 2026-11-28: co-op = one shared slot, both launchers connect (#18).
 - Open: at Phase 7, publish as our own fork or contribute upstream?
 - Rules for agents: `.claude/skills/halo-ap-orchestrator/SKILL.md`; hard safety rules there and in `CLAUDE.md`.
