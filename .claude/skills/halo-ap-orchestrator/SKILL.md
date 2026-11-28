@@ -46,6 +46,6 @@ the stage report exists. New logic ships with a test (ponytail rule).
 1. Never write into the MCC install directory by hand. Only the mod's launcher stages/cleans its files.
 2. Map files and game DLLs are read-only inputs. Tools open them `rb` only.
 3. Never send an AP `Connect` as a real player's slot to test a server. Use a local test room with throwaway slots.
-4. `upstream/` is read-only reference. All mod changes happen in `mcc-ap/` on a feature branch.
+4. `upstream/` is read-only reference. All mod changes happen in `mcc-ap/`, committed in the one project repo.
 5. Nothing is pushed, published, or PR'd upstream without the user's explicit OK.
 6. EasyAntiCheat: the mod only runs with MCC launched anti-cheat-off. Never touch `easyanticheat/`.

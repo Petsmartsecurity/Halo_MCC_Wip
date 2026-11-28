@@ -5,7 +5,7 @@ description: Expert on the MCC-AP mod codebase (spencer2585/MCC-AP, forked at Cl
 
 # MCC-AP mod expert
 
-Fork: `mcc-ap/` (branch `feature/killsanity`, remote `upstream` = spencer2585/MCC-AP). Upstream ref: `upstream/MCC-AP`.
+Fork: `mcc-ap/`, a folder of the single project repo (Petsmartsecurity/Halo_MCC_Wip, branch main; the fork's history was merged in with git subtree on 2026-11-28). Upstream is spencer2585/MCC-AP; to take upstream changes use `git subtree pull --prefix=mcc-ap https://github.com/spencer2585/MCC-AP master` (user's OK first). Upstream ref: `upstream/MCC-AP`.
 
 ## Architecture (verified by reading source, upstream 3a5a530, v1.2.2)
 - `proxy_xinput1_3_DLL/` — fake xinput1_3.dll the launcher stages into the game so MCC loads the mod.
