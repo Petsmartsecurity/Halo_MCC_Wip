@@ -31,3 +31,12 @@ Scope: CE only (no H2 cells: they wait for the H2 in-mission / co-op wiring, F3)
 - m1: `UninstallSkullLive()` is a no-op (returns false) while the same halo1 module is still mapped, so an engine-object reinstall neither resets the start-apply state nor leaves the hook off during the re-scan; only a gone/replaced module uninstalls (returns true, then `EffectsOnHalo1Gone` drops records, nothing written). Also fixes m6 (records survive a same-module reinstall).
 - m2: new pure `fx::StartGate`: `SkullLiveMarkMissionLoad(campaign)` (from `DetourBeginMissionLoad`, campaign = path maps to a mission) arms it; applies outside an armed start (the main-menu start) are counted as ignored and never make "seen". Each load logs the ignored count; the first write logs the applies since the load. Tests in `test_skull_live.cpp`. Residual: a ui apply BETWEEN a campaign load and its level cannot be told apart (the count shows it).
 - m4 detour is `void()`; m5 `g_array` snapshotted once per read/write; m7 a failed `:off` write is logged loudly (record still cleared, no retry); m8 gate pins SIB `33` (`mov al,[rbx+rsi+disp32]`). m3 stays documented: playtest check 5 must also watch for "waits for the game-start skull apply" after Restart Mission.
+
+## Playtest results (user, 2026-11-29)
+- R1: `(set cheat_infinite_ammo true)` did nothing in CE -> 81012 is `skull:bandana` (commit 20de780).
+- Checks 2 (Blind, Black Eye, Grunt Birthday Party seen; Famine / Catch not fully verified), 3 (owned Blind stays on), 5 (no skull after
+  quit / restart) and 6 (death revert) pass after the install-order fix (20de780: InstallSkullLive before the mission-load hook; a halo1.dll
+  reload during a mission start had disarmed the game-start gate, so every skull item waited forever).
+- Known limit: Blind toggled mid-mission hides the HUD but leaves the first-person arms and weapon floating (the model hide is applied at load).
+- Open: Bandana in CE applied (telemetry index 24) but the HUD was hidden by an owned Blind; whether reserve ammo / grenades stayed full is unverified.
+- Launcher: pressing Enter in the launcher console shuts it down mid-game and the shutdown aborted (0xc0000409); not fixed (follow-up).
