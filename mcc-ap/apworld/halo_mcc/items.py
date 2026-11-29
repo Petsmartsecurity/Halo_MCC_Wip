@@ -45,6 +45,13 @@ CE_EFFECT_ITEMS: list[tuple[str, int, ItemClassification, int]] = [
     ("Effect: Grenade Pack", 81009, ItemClassification.filler, 3),
     ("Effect: Ammo Refill", 81010, ItemClassification.filler, 3),
     ("Trap: Shields Down", 81101, ItemClassification.trap, 3),
+    # F2b (ADR-006 6): timed skulls, a one-byte write into the live game's skull array; the skull goes back to the player's own state.
+    # 81111 Tilt is not built (the skull exists in neither CE nor H2).
+    ("Effect: Grunt Birthday Party (30 s)", 81014, ItemClassification.filler, 1),
+    ("Trap: Famine (30 s)", 81108, ItemClassification.trap, 2),
+    ("Trap: Black Eye (30 s)", 81109, ItemClassification.trap, 2),
+    ("Trap: Catch (30 s)", 81110, ItemClassification.trap, 2),
+    ("Trap: Blind (20 s)", 81112, ItemClassification.trap, 2),
 ]
 # Which games can apply each effect slot (ADR-006 4): a Python mirror of the DLL's cell table (hooks/effect_table.h kCells), tied to it
 # cell by cell by tests/test_effect_ids_agree.py. One line per slot (the test reads it with a regex). 81104 / 81105 are retired but the
@@ -62,7 +69,12 @@ EFFECT_SUPPORT: dict[int, set[str]] = {
     81011: {"CE"},
     81012: {"CE"},
     81013: {"CE"},
+    81014: {"CE"},
     81101: {"CE"},
+    81108: {"CE"},
+    81109: {"CE"},
+    81110: {"CE"},
+    81112: {"CE"},
     81104: {"CE"},
     81105: {"CE"},
 }

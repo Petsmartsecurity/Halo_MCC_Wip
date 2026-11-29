@@ -21,6 +21,7 @@
 #include "hooks/h3_observe.h"
 #include "hooks/effects.h"
 #include "hooks/effect_native.h"
+#include "hooks/skull_live.h"
 
 
 #pragma comment(lib, "psapi.lib")
@@ -75,10 +76,13 @@ namespace
             printf("Kill hook not installed: kill events (telemetry / killsanity) are off this session.\n");
         }
         haloap::InstallNativeEffects();  // effect items, phase B: logs its own failures; native items then skip cleanly
+        haloap::InstallSkullLive();      // timed skulls (ADR-006 6): array + game-start apply; without them `skull:` items are skipped
     }
 
     void UninstallHalo1Hooks()
     {
+        // timed skulls: only when the module is really gone (not for an engine-object reinstall, F2b m1/m6): drop the records, write nothing (M1)
+        if (haloap::UninstallSkullLive()) haloap::EffectsOnHalo1Gone();
         haloap::UninstallNativeEffects();
         haloap::UninstallMissionLoadHook();
         haloap::UninstallMissionCompleteHook();

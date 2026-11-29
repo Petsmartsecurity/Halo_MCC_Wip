@@ -19,4 +19,7 @@ namespace haloap {
     // teardown / mission complete / quit / halo1 unload. The skull hook's flag is not used: shell message 0x1 clears it
     // and it is unknown whether MCC also sends 0x1 on a plain unpause.
     void EffectsSetInMission(bool inMission);
+
+    // halo1.dll is being unloaded or reloaded: forget the timed-skull restore records and write nothing (QA M1).
+    void EffectsOnHalo1Gone();
 }

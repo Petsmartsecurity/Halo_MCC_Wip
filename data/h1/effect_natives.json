@@ -15,11 +15,21 @@
  "kPatPopStack": "0xacbfac",
  "kPatSetAmmo": "0xb76ce4",
  "kPatShieldDepleted": "0xb9db90",
+ "kPatSkullQuery": "0xb220a8",
+ "kPatSkullStart": "0x835e0",
  "kPatSound": "0xb32f00",
  "kPatSpawnWarthog": "0xb21a54",
  "kPatTagData": "0xa9b648",
  "kPatTagIter": "0xa9b43c",
  "kPatTagName": "0xa9b25c",
  "kPatWeaponMark": "0xc0a50c",
- "kPlayersVar": "0x1c40480"
+ "kPlayersVar": "0x1c40480",
+ "skullArray": "0x1c421b8",
+ "skullStartApply": "0x835e0",
+ "skull_bandana": "0x1c421c6",
+ "skull_black_eye": "0x1c421c2",
+ "skull_blind": "0x1c421c9",
+ "skull_catch": "0x1c421cc",
+ "skull_famine": "0x1c421bc",
+ "skull_grunt_birthday_party": "0x1c421c3"
 }

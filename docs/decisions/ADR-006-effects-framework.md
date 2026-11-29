@@ -25,6 +25,12 @@ QA `docs/stage-reports/phase8-h2-E0-qa.md`.
    player's own state (skullsanity / forced skulls): an owned skull is never switched off. New slots: 81014 Grunt Birthday Party
    (good, harmless), traps 81108 Famine, 81109 Black Eye, 81110 Catch, 81111 Tilt, 81112 Blind. 81012 Infinite Ammo gets an H2 cell
    `skull:bandana` (CE keeps `cheat_infinite_ammo`). Whether a skull toggled mid-mission takes effect at once is R (playtest).
+   Amendment 2026-11-29 (F2b, CE built): 81111 Tilt is NOT built (the skull exists in neither CE nor H2; add it with the first game that
+   has it). CE 81012 stays `cheat_infinite_ammo` until playtest check R1 (CE overwrites it from the Bandana byte, so `skull:bandana`
+   may be the real fix). Restore rule (QA F2a M1-M3): the prior byte is read only after the game-start skull apply of THIS start; an
+   already-set byte is the player's own and is never switched off; `:off` writes only for a record we made; teardown / complete /
+   quit / next load restore; module unload drops the records and writes nothing. CE co-op `coopHold` stays unset (CE co-op is
+   unsupported by the mod; the H2 hold is F3, QA M4).
 7. **Co-op: every player benefits** (user). Cells target all players where the command allows (`(players)` as an object_list). Because
    H2 co-op runs a lockstep sim on both PCs and HaloScript does not replicate (QA M3), the DLL HOLDS every effect while the game is a
    co-op/network game until the co-op runtime check shows a safe way (likely: both launchers apply the same effect to all players);

@@ -24,9 +24,14 @@ FROZEN = {
     81011: ("Effect: Invulnerable (20 s)", ItemClassification.filler),
     81012: ("Effect: Infinite Ammo (30 s)", ItemClassification.filler),
     81013: ("Effect: Moon Gravity (30 s)", ItemClassification.filler),
+    81014: ("Effect: Grunt Birthday Party (30 s)", ItemClassification.filler),
     81101: ("Trap: Shields Down", ItemClassification.trap),
     81104: ("Trap: Heavy Gravity (20 s)", ItemClassification.trap),
     81105: ("Trap: Slow Motion (15 s)", ItemClassification.trap),
+    81108: ("Trap: Famine (30 s)", ItemClassification.trap),
+    81109: ("Trap: Black Eye (30 s)", ItemClassification.trap),
+    81110: ("Trap: Catch (30 s)", ItemClassification.trap),
+    81112: ("Trap: Blind (20 s)", ItemClassification.trap),
 }
 
 
@@ -67,11 +72,59 @@ class TestPhaseBItems(unittest.TestCase):
             seen |= {i.name for i in got}
         for item_id in (81003, 81004, 81005, 81006, 81007, 81008, 81009, 81010):
             self.assertIn(FROZEN[item_id][0], seen)
-        self.assertEqual({i[2] for i in items.CE_EFFECT_ITEMS if i[0] != "Trap: Shields Down"}, {ItemClassification.filler})
+        self.assertEqual({i[2] for i in items.CE_EFFECT_ITEMS if not i[0].startswith("Trap:")}, {ItemClassification.filler})
 
     def test_off_means_off(self):
         _, got = pool({}, seed=3)
         self.assertEqual({i.name for i in got if i.name.startswith(("Effect:", "Trap:"))}, set())
+
+
+class TestTimedSkulls(unittest.TestCase):
+    """F2b (ADR-006 6): the five CE skull slots. Golden-style: the old effect-free seeds are covered by ce_golden; these pin the new pool."""
+    NEW = {81014: ("Effect: Grunt Birthday Party (30 s)", ItemClassification.filler),
+           81108: ("Trap: Famine (30 s)", ItemClassification.trap), 81109: ("Trap: Black Eye (30 s)", ItemClassification.trap),
+           81110: ("Trap: Catch (30 s)", ItemClassification.trap), 81112: ("Trap: Blind (20 s)", ItemClassification.trap)}
+
+    def test_rows_support_and_no_tilt(self):
+        from .. import items
+        rows = {i[1]: (i[0], i[2]) for i in items.CE_EFFECT_ITEMS}
+        for item_id, want in self.NEW.items():
+            self.assertEqual(rows[item_id], want)
+            self.assertEqual(items.EFFECT_SUPPORT[item_id], {"CE"})   # CE cells only: H2 waits for F3
+            self.assertEqual(items.EFFECT_BY_NAME[want[0]], (item_id, want[1]))
+        self.assertNotIn(81111, rows)                                 # Tilt exists in neither CE nor H2
+        self.assertNotIn(81111, items.EFFECT_SUPPORT)
+        self.assertFalse([n for n in items.EFFECT_BY_NAME if "Tilt" in n])
+        self.assertEqual(rows[81012][0], "Effect: Infinite Ammo (30 s)")  # 81012 unchanged (still cheat_infinite_ammo until playtest R1)
+
+    def test_pool_with_effect_items_on_contains_them_off_does_not(self):
+        seen = set()
+        for seed in range(1, 9):
+            _, got = pool({"effect_items": True, "kill_milestone_interval": 10, "trap_percentage": 50}, seed=seed)
+            seen |= {i.name for i in got}
+        self.assertLessEqual({n for n, _ in self.NEW.values()}, seen)
+        _, off = pool({}, seed=1)
+        self.assertEqual({i.name for i in off if i.name.startswith(("Effect:", "Trap:"))}, set())
+
+    def test_traps_only_and_good_only_pools(self):
+        _, traps = pool({"effect_items": True, "trap_percentage": 100, "kill_milestone_interval": 10}, seed=5)
+        names = {i.name for i in traps if i.name.startswith(("Effect:", "Trap:"))}
+        self.assertTrue(names and all(n.startswith("Trap:") for n in names))
+        self.assertTrue({"Trap: Famine (30 s)", "Trap: Blind (20 s)"} <= names or len(names) >= 3)
+        _, good = pool({"effect_items": True, "trap_percentage": 0, "kill_milestone_interval": 10}, seed=5)
+        self.assertTrue(all(i.classification == ItemClassification.filler for i in good if i.name.startswith(("Effect:", "Trap:"))))
+
+    def test_ce_golden_of_the_effect_free_cases_unchanged(self):
+        # with effect_items off every golden case but effects_* is byte-identical (checked by test_ce_regression); here: the draw
+        # function takes the no-RNG path
+        from .. import items
+
+        class W:
+            options = type("O", (), {"effect_items": 0})()
+
+            def enabled_games(self):
+                return ["CE"]
+        self.assertEqual(items.get_filler_item_name(W()), "filler")
 
 
 class TestEffectPool(unittest.TestCase):

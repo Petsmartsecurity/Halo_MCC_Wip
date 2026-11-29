@@ -4,6 +4,7 @@
 #include "shell_command.h"
 #include "skull_hook.h"
 #include "effects.h"
+#include "skull_live.h"
 #include "shared/common.h"
 #include "shared/difficulty.h"
 #include <cstdint>
@@ -127,6 +128,8 @@ namespace haloap {
             unsigned int p4, char p5) {
             haloap::SetInMission(true);
             haloap::EffectsSetInMission(true);
+            // QA F2b m2: only a campaign mission arms the skull start-apply gate (the main-menu start runs the same apply)
+            haloap::SkullLiveMarkMissionLoad(GetMissionIndexFromPath(path) >= 0);
             // Walk up the stack. Skip 1 frame (this detour function itself).
             // Capture up to 10 frames after that.
             //constexpr ULONG kFramesToSkip = 1;

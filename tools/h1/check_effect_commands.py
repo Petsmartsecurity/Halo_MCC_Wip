@@ -5,7 +5,8 @@ docs/research/item-effects.md 2.1). Also: a call head must be a function entry (
 executable code), the target of `(set <name> ...)` must not be one.
 Usage: python -I check_effect_commands.py <effect_table.h> <halo1.dll> [baseline.json] [--write]
 Rows whose apply text is `native:<op>` (phase B) carry no HaloScript: the op must be one of kOpNames in the sibling
-hooks/effect_native_logic.h and the row a one-shot. The baseline pins the resolved name list so a build change that drops or turns a name shows up."""
+hooks/effect_native_logic.h and the row a one-shot. Rows `skull:<name>` (timed skulls, F2b) are checked against kSkulls of the sibling
+hooks/skull_live_logic.h and the engine's `debug_ice_cream_flavor_status_<name>` global; the undo must be `skull:<name>:off`. The baseline pins the resolved name list so a build change that drops or turns a name shows up."""
 import json, pathlib, re, struct, sys
 
 LITERALS = {'true', 'false'}
@@ -202,7 +203,18 @@ def native_ops(logic_text):
     return {n for n, _ in NATIVE_OP.findall(logic_text)}
 
 
-def check(rows, dll, ops=None):
+SKULL_ROW = re.compile(r'\{\s*"([a-z_]+)",\s*(\d+),\s*"([a-z_]+)"\s*\}')
+SKULL_GLOBAL = 'debug_ice_cream_flavor_status_'
+
+
+def skull_table(logic_text):
+    """{name: (CE array index, engine global suffix)} from kSkulls in hooks/skull_live_logic.h"""
+    block = logic_text[logic_text.index('kSkulls[]'):] if 'kSkulls[]' in logic_text else ''
+    block = block[:block.index('};')] if '};' in block else block
+    return {n: (int(i), s) for n, i, s in SKULL_ROW.findall(block)}
+
+
+def check(rows, dll, ops=None, skulls=None):
     """ops: the set of native op names (None = the table must not use native rows). Only CE cells are checked against halo1.dll
     (a row without a 'game' key is CE); other games' cells are ignored until their own gate exists."""
     img = Image(dll)
@@ -217,6 +229,19 @@ def check(rows, dll, ops=None):
                 errors.append(f"{r['id']} apply: native op '{op}' is not in effect_native_logic.h kOpNames")
             if r['undo'] or r['ms'] or r['group']:
                 errors.append(f"{r['id']}: a native row is a one-shot (no undo, no duration, no group)")
+            continue
+        if r['apply'].startswith('skull:') or r['undo'].startswith('skull:'):
+            # ADR-006 6: a timed skull is a byte write, no HaloScript: the name must be in kSkulls, the undo its own ":off" (never
+            # empty: the queue arms no timer without one), a timed one-group-per-skull slot, and the engine must have the global
+            name = r['apply'][len('skull:'):]
+            if skulls is None or name not in skulls:
+                errors.append(f"{r['id']} apply: skull '{name}' is not in kSkulls of skull_live_logic.h")
+            elif img.kind(SKULL_GLOBAL + skulls[name][1]) != 'global':
+                errors.append(f"{r['id']} apply: '{SKULL_GLOBAL}{skulls[name][1]}' is not a global in halo1.dll")
+            if r['undo'] != r['apply'] + ':off':
+                errors.append(f"{r['id']} undo: must be '{r['apply']}:off' (non-empty, research finding 3), got '{r['undo']}'")
+            if r['ms'] <= 0 or r['group'] != 'skull_' + name:
+                errors.append(f"{r['id']}: a skull row is timed and its group is skull_<name>")
             continue
         for label in ('apply', 'undo'):
             cmd = r[label]
@@ -261,7 +286,9 @@ def main(argv):
         return 1
     logic = pathlib.Path(args[0]).with_name('effect_native_logic.h')
     ops = native_ops(logic.read_text(encoding='utf-8')) if logic.exists() else None
-    resolved, errors = check(rows, pathlib.Path(args[1]).read_bytes(), ops)
+    skl = pathlib.Path(args[0]).with_name('skull_live_logic.h')
+    skulls = skull_table(skl.read_text(encoding='utf-8')) if skl.exists() else None
+    resolved, errors = check(rows, pathlib.Path(args[1]).read_bytes(), ops, skulls)
     if len(args) > 2:
         base = pathlib.Path(args[2])
         if '--write' in flags:
@@ -273,7 +300,8 @@ def main(argv):
     for e in errors:
         print('FAIL', e)
     natives = sum(1 for r in rows if r['apply'].startswith('native:'))
-    print(f'effect-commands: {len(rows)} cells ({natives} native), {len(resolved)} script names checked, {len(errors)} problems')
+    nsk = sum(1 for r in rows if r['apply'].startswith('skull:'))
+    print(f'effect-commands: {len(rows)} cells ({natives} native, {nsk} skull), {len(resolved)} script names checked, {len(errors)} problems')
     return 1 if errors else 0
 
 

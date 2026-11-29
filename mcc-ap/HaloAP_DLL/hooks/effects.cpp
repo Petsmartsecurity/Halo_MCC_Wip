@@ -1,6 +1,7 @@
 #include "effects.h"
 #include "effect_queue.h"
 #include "effect_native.h"
+#include "skull_live.h"
 #include "shell_level_load.h"
 #include <windows.h>
 #include <cstdio>
@@ -23,6 +24,9 @@ namespace haloap {
         std::map<long, int> g_failCount;        // per AP item index: hard failures (not deferrals) so far
         uint64_t g_lastDeferLogMs = 0;
         bool g_workerThreadLogged = false;
+        // Timed skulls (ADR-006 6): the restore records. Guarded by g_mutex like the queue. A record dies with its module instance.
+        fx::SkullBook g_skulls;
+        SkullLiveMem g_skullMem;
         constexpr int kMaxHardFailures = 5;     // a native op that keeps failing is given up (EFFECT_SKIPPED) instead of retried forever
         constexpr uint64_t kDeferLogMs = 15000; // the queue retries a deferred op every 2 s: log it rarely
 
@@ -36,10 +40,28 @@ namespace haloap {
         }
     }
 
+    namespace {
+        // g_mutex held. Put every skull we switched on back (QA m3/m5: also at a mission load, so a restart without a teardown does
+        // not carry it into the new start). Writes nothing for a record of a module that is gone (M1).
+        void RestoreSkulls(const char* why) {
+            const int n = g_skulls.RestoreAll(g_skullMem);
+            if (n) printf("[effects] %s: %d skull(s) restored\n", why, n);
+            g_skulls.DropAll();
+        }
+    }
+
     void EffectsSetInMission(bool inMission) {
         std::lock_guard<std::mutex> lock(g_mutex);
-        if (inMission) g_loadPending = true;
+        RestoreSkulls(inMission ? "mission load" : "mission end");
+        if (inMission) {
+            g_loadPending = true;
+        }
         g_inMission = inMission;
+    }
+
+    void EffectsOnHalo1Gone() {
+        std::lock_guard<std::mutex> lock(g_mutex);
+        g_skulls.DropAll();  // M1: the array went with the module: drop the records, write nothing
     }
 
     void EffectsOnMessage(PipeClient* pipe, const std::string& message) {
@@ -132,6 +154,48 @@ namespace haloap {
         }
     }
 
+    namespace {
+        // g_mutex held. A `skull:<name>` apply or its `skull:<name>:off` (QA M2/M3: the book decides what is ours to restore).
+        void HandleSkull(PipeClient* pipe, const fx::Action& a, uint64_t now) {
+            const fx::SkullCmd c = fx::ParseSkullCommand(a.command);
+            if (!c.valid) {
+                if (a.kind == fx::Action::Apply) Skipped(pipe, a.id, a.index, "unknown skull (DLL older than the seed?)");
+                return;
+            }
+            if (a.kind != fx::Action::Apply) {  // expiry, or the deferred next-mission undo: restores only what we set, else nothing
+                const auto u = g_skulls.Undo(g_skullMem, c.index);
+                if (u != fx::SkullUndo::NoRecord) printf("[effects] undo %d: skull %s (%s)\n", a.id, a.command.c_str(), u == fx::SkullUndo::Restored ? "restored" : u == fx::SkullUndo::WriteFailed ? "WRITE FAILED (skull may stay on)" : "dropped");
+                return;
+            }
+            switch (g_skulls.Apply(g_skullMem, c.index)) {
+            case fx::SkullApply::Applied:
+                printf("[effects] applied %d: %s\n", a.id, a.command.c_str());
+                g_failCount.erase(a.index);
+                Ack(pipe, a.id, a.index);
+                break;
+            case fx::SkullApply::Owned:  // the player's own skull: nothing to restore, so its timer's `:off` writes nothing (M3)
+                printf("[effects] %d: skull already on (the player's own), left alone\n", a.id);
+                Ack(pipe, a.id, a.index);
+                break;
+            case fx::SkullApply::NotReady:  // module not ready or no game-start apply seen yet for this start (M2): held
+                if (now - g_lastDeferLogMs >= kDeferLogMs || g_lastDeferLogMs == 0) {
+                    printf("[effects] %d (%s) waits for the game-start skull apply\n", a.id, a.command.c_str());
+                    g_lastDeferLogMs = now;
+                }
+                g_queue.Failed(a, now);
+                break;
+            case fx::SkullApply::Unsupported:
+                Skipped(pipe, a.id, a.index, "this MCC build has no timed-skull support (signature missing)");
+                break;
+            case fx::SkullApply::Failed:
+                printf("[effects] %d (%s) FAILED: skull byte not written\n", a.id, a.command.c_str());
+                if (++g_failCount[a.index] >= kMaxHardFailures) Skipped(pipe, a.id, a.index, "skull write keeps failing");
+                else g_queue.Failed(a, now);
+                break;
+            }
+        }
+    }
+
     void EffectsTick(PipeClient* pipe) {
         const uint64_t now = GetTickCount64();
         std::lock_guard<std::mutex> lock(g_mutex);
@@ -141,10 +205,15 @@ namespace haloap {
         fx::Gate gate;
         gate.inMission = g_inMission;
         gate.engineReady = CanPostHaloScript();
+        // gate.coopHold stays false: nothing reads a co-op state yet (QA F2a M4). CE co-op is unsupported by the mod; F3 wires H2.
         gate.game = fx::Game::Ce;  // only the CE hooks report "in mission" for effects so far (ADR-006 3)
         for (const auto& a : g_queue.Tick(now, gate)) {
             if (a.kind == fx::Action::Apply && fx::IsNativeCommand(a.command)) {  // acked by PollNative once the op really ran
                 StartNative(pipe, a, now);
+                continue;
+            }
+            if (fx::IsSkullCommand(a.command)) {  // never HaloScript: a byte write (Apply) or the restore (Undo / Cleanup)
+                HandleSkull(pipe, a, now);
                 continue;
             }
             const fx::SlotDef* d = a.kind == fx::Action::Apply ? fx::FindSlot(a.id) : nullptr;

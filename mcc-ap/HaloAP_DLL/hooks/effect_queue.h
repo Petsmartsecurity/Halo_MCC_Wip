@@ -48,7 +48,8 @@ namespace fx {
         bool alive = true;          // phase A cannot read it (see header): callers leave it true
         bool cutscene = false;      // phase A cannot read it: callers leave it false
         Game game = Game::None;     // the game whose hooks report "in mission" (ADR-006 3)
-        bool coopHold = false;      // ADR-006 7 placeholder: holds everything while true (nothing sets it yet)
+        bool coopHold = false;      // ADR-006 7 placeholder: holds everything while true. STILL UNSET (QA F2a M4): CE co-op is unsupported by the mod anyway, and the
+                                    // H2 co-op / sim read that must set it for `skull:` and HaloScript cells is F3 (an H2 cell needs it first)
     };
 
     struct Action {

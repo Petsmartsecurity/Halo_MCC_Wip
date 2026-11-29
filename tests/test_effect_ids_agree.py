@@ -7,6 +7,7 @@ sys.path.insert(0, str(ROOT / 'tools/h1'))
 import check_effect_commands as cec  # noqa: E402
 
 TABLE = ROOT / 'mcc-ap/HaloAP_DLL/hooks/effect_table.h'
+DLL = pathlib.Path('D:/Games/steamapps/common/Halo The Master Chief Collection/halo1/halo1.dll')
 
 
 def apworld_effects():
@@ -88,7 +89,7 @@ class TestEffectTable(unittest.TestCase):
     def test_no_arbitrary_text_in_commands(self):
         for r in self.rows:
             for c in (r['apply'], r['undo']):
-                self.assertTrue(c == '' or re.fullmatch(r'native:[a-z_]+', c) or
+                self.assertTrue(c == '' or re.fullmatch(r'native:[a-z_]+', c) or re.fullmatch(r'skull:[a-z_]+(:off)?', c) or
                                 (c.startswith('(') and c.endswith(')') and c.count('(') == c.count(')')), c)
                 self.assertLess(len(c), 200)
                 self.assertTrue(c.isascii() and '"' not in c and ';' not in c, c)
@@ -111,6 +112,52 @@ class TestEffectTable(unittest.TestCase):
         for r in self.rows:
             if r['ms']:
                 self.assertEqual(undo.setdefault(r['group'], r['undo']), r['undo'], r['group'])
+
+
+LOGIC_SKULL = ROOT / 'mcc-ap/HaloAP_DLL/hooks/skull_live_logic.h'
+
+
+class TestSkullRows(unittest.TestCase):
+    """F2b: `skull:<name>` cells agree with kSkulls, carry their own non-empty `:off` undo, and the checker rejects mutations."""
+
+    def setUp(self):
+        self.rows = [r for r in cec.parse_table(TABLE.read_text(encoding='utf-8')) if r['apply'].startswith('skull:')]
+        self.skulls = cec.skull_table(LOGIC_SKULL.read_text(encoding='utf-8'))
+
+    def test_table_rows(self):
+        self.assertEqual({r['id'] for r in self.rows}, {81014, 81108, 81109, 81110, 81112})
+        self.assertEqual(set(self.skulls), {'bandana', 'grunt_birthday_party', 'famine', 'black_eye', 'catch', 'blind'})
+        self.assertEqual(self.skulls['famine'], (4, 'famine'))
+        self.assertEqual(self.skulls['bandana'], (14, 'bandanna'))   # the engine spells it with two n
+        for r in self.rows:
+            name = r['apply'][6:]
+            self.assertIn(name, self.skulls)
+            self.assertEqual((r['undo'], r['group'], r['game']), (r['apply'] + ':off', 'skull_' + name, 'ce'))
+            self.assertGreater(r['ms'], 0)
+        self.assertNotIn(81111, {r['id'] for r in cec.parse_table(TABLE.read_text(encoding='utf-8'))})  # no Tilt
+
+    def test_structural_mutations_rejected(self):
+        pe = TestChecker._tiny_pe()
+        base = dict(id=81108, name='Famine', trap=True, game='ce', apply='skull:famine', undo='skull:famine:off', ms=30000, group='skull_famine')
+
+        def errs(**kw):
+            return [e for e in cec.check([dict(base, **kw)], pe, None, self.skulls)[1] if 'is not a global' not in e]
+        self.assertEqual(errs(), [])
+        self.assertTrue(errs(apply='skull:tilt', undo='skull:tilt:off'))       # unknown skull
+        self.assertTrue(errs(undo=''))                                         # an empty undo arms no timer
+        self.assertTrue(errs(undo='skull:famine'))                             # the undo must be the :off form
+        self.assertTrue(errs(undo='skull:blind:off'))                          # ... of the SAME skull
+        self.assertTrue(errs(ms=0))
+        self.assertTrue(errs(group='gravity'))
+        self.assertTrue(cec.check([dict(base)], pe, None, None)[1])            # no kSkulls table at all
+
+    @unittest.skipUnless(DLL.exists(), 'MCC halo1.dll not installed')
+    def test_engine_has_every_skull_global(self):
+        dll = DLL.read_bytes()
+        for r in self.rows:
+            self.assertEqual(cec.check([r], dll, None, self.skulls)[1], [], r['id'])
+        bad = dict(self.skulls, famine=(4, 'famine_x'))                        # a build that renamed the engine global
+        self.assertTrue(cec.check([self.rows[0]] if self.rows[0]['apply'] == 'skull:famine' else [r for r in self.rows if r['apply'] == 'skull:famine'], dll, None, bad)[1])
 
 
 class TestChecker(unittest.TestCase):
@@ -145,7 +192,6 @@ class TestChecker(unittest.TestCase):
         return bytes(b)
 
 
-DLL = pathlib.Path('D:/Games/steamapps/common/Halo The Master Chief Collection/halo1/halo1.dll')
 
 
 class TestTypeCheck(unittest.TestCase):

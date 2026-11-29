@@ -40,9 +40,10 @@ int main() {
         const SlotDef* sl = FindSlot(c.id);
         CHECK(sl != nullptr && c.game != Game::None);
         for (size_t j = i + 1; j < kCellCount; j++) CHECK(!(c.id == kCells[j].id && c.game == kCells[j].game));
-        CHECK(c.apply[0] == '(' || std::string_view(c.apply).substr(0, 7) == "native:");  // phase B rows run native ops
+        const bool skull = std::string_view(c.apply).substr(0, 6) == "skull:";  // F2b: timed skulls (cells checked in test_skull_live.cpp)
+        CHECK(c.apply[0] == '(' || std::string_view(c.apply).substr(0, 7) == "native:" || skull);  // phase B rows run native ops
         if (c.apply[0] == 'n') CHECK(sl && sl->durationMs == 0 && !c.undo[0]);  // native cells are one-shots
-        if (sl && sl->durationMs > 0) CHECK(c.undo[0] == '(');
+        if (sl && sl->durationMs > 0) CHECK(c.undo[0] == '(' || (skull && c.undo[0] == 's'));
         else CHECK(!c.undo[0]);
     }
 

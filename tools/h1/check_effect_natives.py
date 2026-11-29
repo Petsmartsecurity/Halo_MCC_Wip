@@ -20,6 +20,56 @@ GATEWAY_HEAD = bytes([0x40, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x8B, 0xDA, 0xE8])
 GATEWAY_MID = bytes([0x33, 0xD2, 0x8B, 0xCB, 0x48, 0x83, 0xC4, 0x20, 0x5B, 0xE9])
 
 
+SK_INT = re.compile(r'constexpr int (kSkull\w+)\s*=\s*(0x[0-9A-Fa-f]+|\d+)\s*;')
+SKULL_GLOBAL = 'debug_ice_cream_flavor_status_'
+
+
+def resolve_skulls(dll, img, fn, pats, ints, skulls):
+    """Timed skulls (hooks/skull_live.cpp, F2b): the query signature gives the active-skull array (the disp32 of its last load,
+    through `lea rsi` = image base) and the game-start apply; every kSkulls row must be the engine's own global
+    `debug_ice_cream_flavor_status_<suffix>` = {name*, type 5, storage*} whose storage is array + the row's index."""
+    out, errors = {}, []
+    q = fn.get('kPatSkullQuery')
+    if q is None or 'kPatSkullStart' not in fn:
+        return out, errors + ['skull signatures missing (kPatSkullQuery / kPatSkullStart)']
+    for k in ('kSkullPatLen', 'kSkullLeaOff', 'kSkullGateOff'):
+        if k not in ints:
+            return out, errors + [f'{k} not declared in skull_live.cpp']
+    n = len(pats['kPatSkullQuery'].split())
+    if n != ints['kSkullPatLen']:
+        errors.append(f'kSkullPatLen {ints["kSkullPatLen"]} but the pattern has {n} tokens')
+    lea = file_off(img, q + ints['kSkullLeaOff'])
+    if lea is None or dll[lea:lea + 3] != bytes([0x48, 0x8D, 0x35]):
+        errors.append('kSkullLeaOff: expected lea rsi,[rip+x] (48 8D 35)')
+    elif q + ints['kSkullLeaOff'] + 7 + struct.unpack_from('<i', dll, lea + 3)[0] != 0:
+        errors.append('lea rsi does not resolve to the image base: the array is not image-relative as assumed')
+    gate = file_off(img, q + ints['kSkullGateOff'])
+    if gate is None or dll[gate:gate + 3] != bytes([0x48, 0x83, 0x3D]):
+        errors.append('kSkullGateOff: expected cmp qword ptr [rip+x],0 (48 83 3D)')
+    last = file_off(img, q + n - 7)
+    if last is None or dll[last:last + 3] != bytes([0x8A, 0x84, 0x33]):
+        errors.append('the final load of the skull query is not mov al,[rbx+rsi+disp32] (8A 84 33): the image-base (rsi) assumption is unchecked')
+        return out, errors
+    arr = struct.unpack_from('<I', dll, last + 3)[0]
+    if not section_of(img, arr).startswith('.data') or not section_of(img, arr + 0x1f).startswith('.data'):
+        errors.append(f'skull array {arr:#x} is not inside .data')
+    out['skullArray'] = hex(arr)
+    out['skullStartApply'] = hex(fn['kPatSkullStart'])
+    for name, (idx, suffix) in sorted(skulls.items()):
+        hits = []
+        for rva in img.string_rvas(SKULL_GLOBAL + suffix):
+            for off in img.refs(rva):
+                if off + 0x18 <= len(dll) and struct.unpack_from('<I', dll, off + 8)[0] == 5:
+                    hits.append(struct.unpack_from('<Q', dll, off + 0x10)[0] - img.base)
+        if len(hits) != 1:
+            errors.append(f'skull {name}: {len(hits)} global entries for {SKULL_GLOBAL}{suffix}')
+        elif hits[0] != arr + idx:
+            errors.append(f'skull {name}: engine storage {hits[0]:#x} is not array {arr:#x} + {idx}')
+        else:
+            out['skull_' + name] = hex(hits[0])
+    return out, errors
+
+
 def parse_source(text):
     pats = {n: ' '.join(''.join(re.findall(r'"([^"]*)"', lit)).split()) for n, lit in PAT.findall(text)}
     offs = {n: int(v, 0) for n, v in OFF.findall(text)}
@@ -40,7 +90,7 @@ def section_of(img, rva):
     return '?'
 
 
-def resolve(dll, pats, offs):
+def resolve(dll, pats, offs, ints=None, skulls=None):
     img = cec.Image(dll)
     out, errors = {}, []
     fn = {}
@@ -93,6 +143,10 @@ def resolve(dll, pats, offs):
             if jmp != fn['kPatPopStack']:
                 errors.append(f'gateway: evaluate jumps to {jmp:#x}, signature kPatPopStack is {fn["kPatPopStack"]:#x}')
             out['gatewayEvaluate'] = hex(ev)
+    if ints is not None:
+        o, e = resolve_skulls(dll, img, fn, pats, ints, skulls or {})
+        out.update(o)
+        errors += e
     return out, errors
 
 
@@ -102,10 +156,23 @@ def main(argv):
     text = pathlib.Path(args[0]).read_text(encoding='utf-8')
     pats, offs = parse_source(text)
     declared = len(re.findall(r'const char\* kPat\w+\s*=', text))
+    # F2b: the timed-skull signatures live in the sibling skull_live.cpp, the kSkulls rows in skull_live_logic.h
+    sk_cpp = pathlib.Path(args[0]).with_name('skull_live.cpp')
+    sk_logic = pathlib.Path(args[0]).with_name('skull_live_logic.h')
+    ints, skulls = None, None
+    if sk_cpp.exists() and sk_logic.exists():
+        sk_text = sk_cpp.read_text(encoding='utf-8')
+        sk_pats, _ = parse_source(sk_text)
+        declared += len(re.findall(r'const char\* kPat\w+\s*=', sk_text))
+        pats.update(sk_pats)
+        ints = {n: int(v, 0) for n, v in SK_INT.findall(sk_text)}
+        skulls = cec.skull_table(sk_logic.read_text(encoding='utf-8'))
     errors = []
+    if ints is None:
+        errors.append('skull_live.cpp / skull_live_logic.h missing next to effect_native.cpp')
     if not pats or declared != len(pats):
         errors.append(f'{declared} kPat declarations but {len(pats)} parsed')
-    out, errs = resolve(pathlib.Path(args[1]).read_bytes(), pats, offs)
+    out, errs = resolve(pathlib.Path(args[1]).read_bytes(), pats, offs, ints, skulls)
     errors += errs
     if len(args) > 2:
         base = pathlib.Path(args[2])

@@ -6,7 +6,9 @@
 //
 // ADR-006: two tables. Slot row = { AP item id, name, trap, duration in ms (0 = one-shot), undo group }; cell row = { AP item id, game
 // (Game::Ce | Game::H2), apply command, undo command ("" = none) }. The queue picks the cell of the game in the mission.
-// Commands are HaloScript expressions without the "HS: " prefix (PostHaloScript adds it), or "native:<op>" (phase B, ADR-005: the op
+// Commands are HaloScript expressions without the "HS: " prefix (PostHaloScript adds it), or "skull:<name>" / "skull:<name>:off" (a
+// timed skull, ADR-006 6: a 1-byte write into the engine's active-skull array, hooks/skull_live*.h; the undo must be non-empty or
+// the queue arms no timer; <name> must be in kSkulls of skull_live_logic.h), or "native:<op>" (phase B, ADR-005: the op
 // runs inside the gateway detour, hooks/effect_native.*; <op> must be one of kOpNames in effect_native_logic.h, the gate checks it
 // and native rows are always one-shots). Timed effects of the same group
 // replace each other (a later gravity effect cancels the earlier one's timer, so the first undo cannot cut the second short).
@@ -14,6 +16,7 @@
 // so `1` is a huge overshield and no other value is safe across maps; QA item-effects-a M2).
 // Also not: 81103 (explosion fallback via damage_object): the damage is not capped, so it can kill from low
 // health (research 3.1.6); phase A has no health read to guard it. Phase B built so far: 81003..81010 and 81101 (native, gateway).
+// 81111 Tilt is not built on purpose: the skull exists in neither CE nor H2 (research timed-skulls.md 2).
 // Next (not built): 81102 Plasma Pistol Swap, 81103 Live Grenade, 81106 Disarmed, 81107 Skull Trap.
 #include <cstddef>
 
@@ -53,7 +56,12 @@ namespace fx {
         { 81011, "Invulnerable", false, 20000, "deathless" },
         { 81012, "Infinite Ammo", false, 30000, "ammo" },
         { 81013, "Moon Gravity", false, 30000, "gravity" },
+        { 81014, "Grunt Birthday Party", false, 30000, "skull_grunt_birthday_party" },
         { 81101, "Shields Down", true, 0, "" },
+        { 81108, "Famine", true, 30000, "skull_famine" },
+        { 81109, "Black Eye", true, 30000, "skull_black_eye" },
+        { 81110, "Catch", true, 30000, "skull_catch" },
+        { 81112, "Blind", true, 20000, "skull_blind" },
         { 81104, "Heavy Gravity", true, 20000, "gravity" },
         { 81105, "Slow Motion", true, 15000, "speed" },
     };
@@ -71,9 +79,17 @@ namespace fx {
         { 81009, Game::Ce, "native:grenade_pack", "" },
         { 81010, Game::Ce, "native:ammo_refill", "" },
         { 81011, Game::Ce, "(set cheat_deathless_player true)", "(set cheat_deathless_player false)" },
+        // QA F2a / research 1.4: CE's per-frame update overwrites cheat_infinite_ammo from the Bandana byte, so this cell may do nothing.
+        // Switch it to "skull:bandana" / "skull:bandana:off" ONLY after playtest check R1 (docs/research/timed-skulls.md 7.1) shows the
+        // HS line is dead and the skull works (docs/stage-reports/phase8-fx-F2b.md "Playtest checks").
         { 81012, Game::Ce, "(set cheat_infinite_ammo true)", "(set cheat_infinite_ammo false)" },
         { 81013, Game::Ce, "(physics_set_gravity 0.4)", "(physics_constants_reset)" },
+        { 81014, Game::Ce, "skull:grunt_birthday_party", "skull:grunt_birthday_party:off" },
         { 81101, Game::Ce, "native:shields_down", "" },
+        { 81108, Game::Ce, "skull:famine", "skull:famine:off" },
+        { 81109, Game::Ce, "skull:black_eye", "skull:black_eye:off" },
+        { 81110, Game::Ce, "skull:catch", "skull:catch:off" },
+        { 81112, Game::Ce, "skull:blind", "skull:blind:off" },
         { 81104, Game::Ce, "(physics_set_gravity 2.0)", "(physics_constants_reset)" },
         { 81105, Game::Ce, "(game_speed 0.5)", "(game_speed 1)" },
     };
