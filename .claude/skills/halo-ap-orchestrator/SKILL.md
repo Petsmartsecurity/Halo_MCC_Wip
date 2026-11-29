@@ -31,9 +31,10 @@ registry row; game-specific code goes in `tools/<game>/`. When a game expert bui
 could reuse, the orchestrator promotes it to `tools/shared/` and notes it in each game expert's SKILL.md.
 
 ## Gate (every plan step)
-`powershell -File tools/run-gates.ps1` — one line per gate; `-Fast` (skips mod-build, native-tests, package) while iterating, the full set
-before every commit. A step is done only when the full gates pass, the orchestrator has read the diff, and (T2)
-the stage report exists. New logic ships with a test (ponytail rule).
+`powershell -File tools/run-gates.ps1` — one line per gate. Per change / commit: `-Fast` (skips mod-build, native-tests,
+release-package). The full set: before every push, and after any change to the C++ launcher/DLL or the packaging
+(user 2026-11-28). A step is done only when its gates pass (fast, or full if it touched C++/packaging), the
+orchestrator has read the diff, and (T2) the stage report exists. New logic ships with a test (ponytail rule).
 
 ## Engineering skills to apply (read the SKILL.md, don't paraphrase)
 - `upstream/ponytail/skills/ponytail/SKILL.md` — smallest complete change; `ponytail-review` for change review.
