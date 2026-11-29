@@ -33,7 +33,8 @@ int main() {
         CHECK(sl.id >= 81000 && sl.id < 82000);
         CHECK(sl.durationMs == 0 || sl.group[0]);
         CHECK(FindCell(sl.id, Game::Ce) != nullptr);
-        CHECK(FindCell(sl.id, Game::H2) == nullptr);                  // F3 adds the H2 cells
+        const bool h2Slot = sl.id == 81001 || sl.id == 81011 || sl.id == 81013 || sl.id == 81101;   // F3a: the four HaloScript H2 cells
+        CHECK((FindCell(sl.id, Game::H2) != nullptr) == h2Slot);
     }
     for (size_t i = 0; i < kCellCount; i++) {
         const CellDef& c = kCells[i];
@@ -290,8 +291,8 @@ int main() {
     {
         EffectQueue q;
         q.Tick(0, Playing());
-        q.Add(81001, 1);
-        Gate h2 = Playing(); h2.game = Game::H2;                       // no H2 cells yet
+        q.Add(81003, 1);                                               // Sniper Rifle Drop: a CE-only slot
+        Gate h2 = Playing(); h2.game = Game::H2;
         Gate none = Playing(); none.game = Game::None;
         CHECK(q.Tick(kSettleMs, h2).empty() && q.Tick(kSettleMs + 1000, none).empty());
         CHECK(q.Pending() == 1 && !q.Applied(1));
@@ -348,6 +349,165 @@ int main() {
         auto b = q.Tick(kSettleMs + 100 + kRetryMs, Playing());
         CHECK(b.size() == 1 && b[0].index == 2);
         CHECK(q.Tick(kSettleMs + 100 + kRetryMs + kMinGapMs, Playing()).empty());  // one Grenade Pack, not two
+    }
+
+    // ---- F3a: Halo 2 cells ------------------------------------------------------------------------------------------------
+    auto H2Playing = [](const char* map = "03a_oldmombasa") { Gate g; g.inMission = true; g.engineReady = true; g.game = Game::H2; g.map = map; return g; };
+    // every H2 cell is HaloScript, ends in the table's own text, and a timed one has an undo
+    for (size_t i = 0; i < kCellCount; i++) {
+        if (kCells[i].game != Game::H2) continue;
+        CHECK(kCells[i].apply[0] == '(' && std::string_view(kCells[i].apply).find(';') == std::string_view::npos);
+        const SlotDef* sl = FindSlot(kCells[i].id);
+        CHECK(sl && ((sl->durationMs > 0) == (kCells[i].undo[0] == '(')));
+    }
+    // dispatch: the H2 cell applies in an H2 mission (target all players where the command allows), the CE text never does
+    {
+        EffectQueue q;
+        q.Tick(0, H2Playing());
+        q.Add(81011, 1);
+        auto a = q.Tick(kSettleMs, H2Playing());
+        CHECK(a.size() == 1 && a[0].game == Game::H2 && a[0].command == "(object_cannot_take_damage (players))" && a[0].group == "deathless");
+        auto u = q.Tick(kSettleMs + 20000, H2Playing());
+        CHECK(u.size() == 1 && u[0].kind == Action::Undo && u[0].command == "(object_can_take_damage (players))" && u[0].game == Game::H2);
+    }
+    // QA F3a M1: an H2 mission change (quit / complete) during Invulnerable keeps its undo: posted once in the next H2 mission, after the settle
+    {
+        EffectQueue q;
+        q.Tick(0, H2Playing());
+        q.Add(81011, 1);
+        CHECK(q.Tick(kSettleMs, H2Playing()).size() == 1);
+        Gate none = H2Playing(); none.inMission = false; none.game = Game::None;   // quit to the menu
+        CHECK(q.Tick(kSettleMs + 3000, none).empty());
+        CHECK(q.ActiveTimers() == 0 && q.DeferredUndos() == 1);
+        const uint64_t t0 = kSettleMs + 10000;                           // Resume: a new H2 mission
+        q.OnMissionLoad(t0);
+        CHECK(q.Tick(t0, H2Playing()).empty());
+        CHECK(q.Tick(t0 + kSettleMs - 1, H2Playing()).empty());
+        auto u = q.Tick(t0 + kSettleMs, H2Playing());
+        CHECK(u.size() == 1 && u[0].kind == Action::Cleanup && u[0].command == "(object_can_take_damage (players))" && u[0].game == Game::H2);
+        CHECK(q.DeferredUndos() == 0 && q.Tick(t0 + 2 * kSettleMs, H2Playing()).empty());   // once
+        // an effect whose window already ended is deferred too (a checkpoint taken inside the window can be resumed)
+        EffectQueue e;
+        e.Tick(0, H2Playing());
+        e.Add(81011, 1);
+        e.Tick(kSettleMs, H2Playing());
+        CHECK(e.Tick(kSettleMs + 20000, H2Playing()).size() == 1);      // undo at expiry
+        e.OnMissionLoad(kSettleMs + 21000);
+        CHECK(e.DeferredUndos() == 1);
+        // a CE mission does not post it; it waits for H2
+        CHECK(e.Tick(kSettleMs + 21000 + kSettleMs, Playing()).empty() && e.DeferredUndos() == 1);
+    }
+    // QA F3a m3: no tick anchor = reverts invisible = timed H2 cells are held, one-shots still go
+    {
+        EffectQueue q;
+        q.Tick(0, H2Playing());
+        q.Add(81011, 1);
+        q.Add(81001, 2);
+        Gate g = H2Playing(); g.noTick = true;
+        auto a = q.Tick(kSettleMs, g);
+        CHECK(a.size() == 1 && a[0].id == 81001 && q.Pending() == 1);
+        CHECK(q.Tick(kSettleMs + kMinGapMs, g).empty());
+        CHECK(q.Tick(kSettleMs + kMinGapMs + 1, H2Playing()).size() == 1);
+    }
+
+    // gravity: H2 cells run, but never in the two maps whose scenario sets gravity (held, not dropped); undo/cleanup/re-assert blocked too
+    {
+        CHECK(GroupBlockedOnMap(Game::H2, "gravity", "01b_spacestation") && GroupBlockedOnMap(Game::H2, "gravity", "04b_floodlab"));
+        CHECK(!GroupBlockedOnMap(Game::H2, "gravity", "03a_oldmombasa") && !GroupBlockedOnMap(Game::H2, "deathless", "01b_spacestation"));
+        CHECK(!GroupBlockedOnMap(Game::Ce, "gravity", "01b_spacestation") && !GroupBlockedOnMap(Game::H2, "gravity", ""));
+        CHECK(!GroupBlockedOnMap(Game::H2, "gravity", "01b_spacestation_x"));
+        EffectQueue q;
+        q.Tick(0, H2Playing("01b_spacestation"));
+        q.Add(81013, 1);
+        q.Add(81011, 2);
+        auto a = q.Tick(kSettleMs, H2Playing("01b_spacestation"));       // gravity skipped, the next item goes
+        CHECK(a.size() == 1 && a[0].id == 81011 && q.Pending() == 1);
+        auto b = q.Tick(kSettleMs + 100 + kMinGapMs, H2Playing("03a_oldmombasa"));  // another mission: gravity applies
+        CHECK(b.size() >= 1 && b.back().id == 81013 && b.back().command == "(physics_set_gravity 0.4)");
+        // a re-assert (state group) and a cleanup never go out on a blocked map
+        EffectQueue r;
+        r.Tick(0, H2Playing());
+        r.Add(81013, 1);
+        CHECK(r.Tick(kSettleMs, H2Playing()).size() == 1);
+        auto u = r.Tick(kSettleMs + 30000, H2Playing());
+        CHECK(u.size() == 1 && u[0].kind == Action::Undo);
+        CHECK(r.Tick(kSettleMs + 30000 + kReassertMs, H2Playing()).size() == 1);   // periodic re-assert on a normal map (unreliable-detection fallback)
+        CHECK(r.Tick(kSettleMs + 30000 + 2 * kReassertMs, H2Playing("04b_floodlab")).empty());
+        r.OnMissionLoad(kSettleMs + 30000 + 2 * kReassertMs + 1);       // gravity is a state group: its reset is deferred to the next mission
+        CHECK(r.DeferredUndos() == 1);
+        const uint64_t t0 = kSettleMs + 30000 + 2 * kReassertMs + 1;
+        CHECK(r.Tick(t0 + kSettleMs, H2Playing("04b_floodlab")).empty() && r.DeferredUndos() == 1);
+        CHECK(r.Tick(t0 + kSettleMs + 1, H2Playing("03b_newmombasa")).size() == 1);
+    }
+    // QA E0 M1: a checkpoint revert re-posts the undo of every H2 timed effect applied in this mission instance, once, after a settle
+    {
+        EffectQueue q;
+        q.Tick(0, H2Playing());
+        q.Add(81011, 1);
+        q.Add(81013, 2);
+        CHECK(q.Tick(kSettleMs, H2Playing()).size() == 1);              // invulnerable on
+        auto g = q.Tick(kSettleMs + kMinGapMs, H2Playing());
+        CHECK(g.size() == 1 && g[0].id == 81013);                       // gravity on
+        const uint64_t tr = kSettleMs + kMinGapMs + 25000;              // 20 s window of deathless is over (undone), gravity still active
+        auto e = q.Tick(tr, H2Playing());
+        CHECK(e.size() == 1 && e[0].kind == Action::Undo && e[0].command == "(object_can_take_damage (players))");
+        q.OnRevert(tr + 100, Game::H2);                                  // die and revert: the checkpoint brings both back
+        CHECK(q.ActiveTimers() == 0);                                    // the running gravity timer ends with the re-post
+        CHECK(q.Tick(tr + 100 + kRevertSettleMs - 1, H2Playing()).empty());
+        auto r = q.Tick(tr + 100 + kRevertSettleMs, H2Playing());
+        CHECK(r.size() == 2);
+        bool dmg = false, grav = false;
+        for (auto& x : r) {
+            CHECK(x.kind == Action::Cleanup && x.game == Game::H2);
+            dmg = dmg || x.command == "(object_can_take_damage (players))";
+            grav = grav || x.command == "(physics_constants_reset)";
+        }
+        CHECK(dmg && grav);
+        CHECK(q.Tick(tr + 100 + kRevertSettleMs + 100, H2Playing()).empty());   // once
+        q.OnRevert(tr + 5000, Game::H2);                                 // a second revert: the effects are known over, but the undo is cheap and idempotent
+        CHECK(q.Tick(tr + 5000 + kRevertSettleMs, H2Playing()).size() == 2);
+        // a new mission instance forgets them (nothing of the old mission can come back)
+        q.OnRevert(tr + 9000, Game::H2);
+        q.OnMissionLoad(tr + 9001);
+        for (uint64_t t = tr + 9001; t < tr + 9001 + 60000; t += 1000) {
+            for (auto& x : q.Tick(t, H2Playing())) CHECK(x.kind == Action::Cleanup);   // only the deferred undos (M1) of the old instance
+        }
+        // a revert in a game with nothing applied posts nothing; a CE revert does not touch H2 records
+        EffectQueue n;
+        n.Tick(0, H2Playing());
+        n.OnRevert(1000, Game::H2);
+        CHECK(n.Tick(kSettleMs + 5000, H2Playing()).empty());
+    }
+    // a revert undo is posted on the right map only and waits for the co-op hold / failed posts like any command
+    {
+        EffectQueue q;
+        q.Tick(0, H2Playing());
+        q.Add(81011, 1);
+        CHECK(q.Tick(kSettleMs, H2Playing()).size() == 1);
+        q.OnRevert(kSettleMs + 100, Game::H2);
+        Gate coop = H2Playing(); coop.coopHold = true;
+        CHECK(q.Tick(kSettleMs + 100 + kRevertSettleMs, coop).empty());
+        auto r = q.Tick(kSettleMs + 100 + kRevertSettleMs + 1, H2Playing());
+        CHECK(r.size() == 1);
+        q.Failed(r[0], kSettleMs + 5000);                                // pool low: kept, retried after kRetryMs
+        CHECK(q.DeferredUndos() == 1 && q.Tick(kSettleMs + 5000 + kRetryMs - 1, H2Playing()).empty());
+        CHECK(q.Tick(kSettleMs + 5000 + kRetryMs, H2Playing()).size() == 1);
+    }
+    // co-op hold: nothing of H2 applies, no timer runs; the item stays queued
+    {
+        EffectQueue q;
+        q.Tick(0, H2Playing());
+        q.Add(81001, 1);
+        Gate coop = H2Playing(); coop.coopHold = true;
+        for (uint64_t t = 0; t < 60000; t += 1000) CHECK(q.Tick(t, coop).empty());
+        CHECK(q.Pending() == 1);
+        CHECK(q.Tick(61000, H2Playing()).size() == 1);
+    }
+    // Medkit / Shields Down H2 text
+    {
+        CHECK(std::string_view(FindCell(81001, Game::H2)->apply) == FindCell(81001, Game::Ce)->apply);
+        CHECK(std::string_view(FindCell(81101, Game::H2)->apply).find("object_set_shield_stun") != std::string_view::npos);  // QA m9: the stun is part of it
+        CHECK(std::string_view(FindCell(81101, Game::H2)->apply).find("object_set_shield (list_get (players) 0) 0") != std::string_view::npos);
     }
 
     std::printf("effects tests: %d checks, %d failed\n", g_checks, g_failures);

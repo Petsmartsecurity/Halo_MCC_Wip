@@ -142,5 +142,67 @@ namespace h2 {
         return e;
     }
 
+    // ---- effect items (F3a; docs/research/h2-effects.md, QA phase8-h2-E0-qa.md) -------------------------------------
+    // HaloScript post: shell_string_cmd 0x3ae20 pops a node from a 32-node free list (static, shared with MCC's own shell messages) and
+    // returns silently when it is empty. A post therefore needs depth >= kMinFreeNodes (half the pool stays for MCC, QA M2), and the
+    // effects layer never posts more than kMaxPostsPerTick lines per worker tick.
+    constexpr int kMinFreeNodes = 16;
+    constexpr int kMaxPostsPerTick = 2;
+    inline bool DepthOk(int depth) { return depth >= kMinFreeNodes; }  // -1 = unreadable: no post
+    inline bool PostBudgetLeft(int postedThisTick) { return postedThisTick < kMaxPostsPerTick; }
+
+    // "HS: <cmd>" into buf (cap >= 8). false: no command, too long (the console evaluator takes 0x400 chars) or a character the
+    // evaluator would treat specially (';' cuts the line, control characters). out is always terminated.
+    constexpr size_t kHsLineMax = 0x400 + 8;
+    inline bool FormatHsLine(const char* cmd, char* out, size_t cap) {
+        if (!cap) return false;
+        out[0] = 0;
+        if (!cmd || !cmd[0] || cap < 8) return false;
+        size_t n = 0;
+        out[n++] = 'H'; out[n++] = 'S'; out[n++] = ':'; out[n++] = ' ';
+        for (const char* c = cmd; *c; c++) {
+            const unsigned char u = static_cast<unsigned char>(*c);
+            if (u < 0x20 || u > 0x7E || u == ';' || n + 5 >= cap || n >= 4 + 0x400) { out[0] = 0; return false; }
+            out[n++] = *c;
+        }
+        out[n] = 0;
+        return true;
+    }
+
+    // Co-op hold (QA M3): every effect is held on both machines while the game is a co-op game; an unreadable game-globals block
+    // holds too (fail closed). `sim` (G+0xC) is logged only: its meaning is a hypothesis, so it is never a gate.
+    inline bool CoopHold(bool readOk, int coop) { return !readOk || coop != 0; }
+
+    // The 15 campaign cache-header names (data/halo2/missions.json; tests/test_effect_ids_agree.py ties the two). Only these are "in a mission".
+    constexpr const char* kCampaignCodes[] = {
+        "00a_introduction", "01a_tutorial", "01b_spacestation", "03a_oldmombasa", "03b_newmombasa", "04a_gasgiant", "04b_floodlab",
+        "05a_deltaapproach", "05b_deltatowers", "06a_sentinelwalls", "06b_floodzone", "07a_highcharity", "08a_deltacliffs",
+        "07b_forerunnership", "08b_deltacontrol" };
+    constexpr int kModeCampaign = 1;  // game_options +0 (research h2-base-hooks 1): 1 campaign, 2 multiplayer, 3 main menu
+    inline bool IsCampaignCode(const char* code) {
+        if (!code) return false;
+        for (const char* c : kCampaignCodes) if (strcmp(code, c) == 0) return true;
+        return false;
+    }
+    // game_start finished: is a campaign mission now live? (never the main menu, multiplayer or an unreadable start)
+    inline bool IsMissionStart(int mode, const char* code) { return mode == kModeCampaign && IsCampaignCode(code); }
+
+    // Checkpoint revert detector (QA M1): the game time lives in the saved game-state block ("game time globals" is a
+    // game_state_malloc allocation, 0x7068d0), so a revert restores an earlier tick. A tick that goes backwards between two worker
+    // reads is a revert. Reset at every mission boundary (a new mission also starts at a low tick).
+    class TickWatch {
+    public:
+        void Reset() { m_have = false; }
+        bool Update(int tick) {
+            const bool back = m_have && tick < m_last;
+            m_last = tick;
+            m_have = true;
+            return back;
+        }
+    private:
+        bool m_have = false;
+        int m_last = 0;
+    };
+
 }  // namespace h2
 }  // namespace haloap

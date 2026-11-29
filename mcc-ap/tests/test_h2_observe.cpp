@@ -256,7 +256,45 @@ static void TestSkulls() {
     CHECK(std::strcmp(m.Finish(), "H2: ev=skull n=3 tid=77 path=notify_event n=5 plr=0") == 0);
 }
 
+static void TestEffectLogic() {
+    // free-list depth rule (QA E0 M2): half of the 32 nodes stay for MCC
+    volatile int minNodes = h2::kMinFreeNodes;
+    CHECK(minNodes == 16);
+    CHECK(!h2::DepthOk(-1) && !h2::DepthOk(0) && !h2::DepthOk(15) && h2::DepthOk(16) && h2::DepthOk(32));
+    // at most 2 posts per worker tick
+    CHECK(h2::PostBudgetLeft(0) && h2::PostBudgetLeft(1) && !h2::PostBudgetLeft(2) && !h2::PostBudgetLeft(3));
+    // the HS line
+    char buf[h2::kHsLineMax];
+    CHECK(h2::FormatHsLine("(physics_constants_reset)", buf, sizeof(buf)) && std::strcmp(buf, "HS: (physics_constants_reset)") == 0);
+    CHECK(!h2::FormatHsLine(nullptr, buf, sizeof(buf)) && buf[0] == 0);
+    CHECK(!h2::FormatHsLine("", buf, sizeof(buf)));
+    CHECK(!h2::FormatHsLine("(a);(b)", buf, sizeof(buf)) && buf[0] == 0);       // ';' would cut the evaluator's line
+    CHECK(!h2::FormatHsLine("(a\n)", buf, sizeof(buf)));
+    CHECK(!h2::FormatHsLine("(a)", buf, 4));                                     // no room
+    std::string longCmd(h2::kHsLineMax, 'x');
+    CHECK(!h2::FormatHsLine(longCmd.c_str(), buf, sizeof(buf)));
+    std::string ok(1000, 'x');
+    CHECK(h2::FormatHsLine(ok.c_str(), buf, sizeof(buf)) && std::strlen(buf) == 1004);
+    // co-op hold (QA M3): co-op flag set or unreadable globals; `sim` is never a gate
+    CHECK(!h2::CoopHold(true, 0) && h2::CoopHold(true, 1) && h2::CoopHold(false, 0) && h2::CoopHold(false, -1));
+    // mission start: campaign mode and a campaign code only; never the menu, multiplayer or an unreadable start
+    CHECK(h2::IsMissionStart(1, "01b_spacestation") && h2::IsMissionStart(1, "08b_deltacontrol"));
+    CHECK(!h2::IsMissionStart(3, "mainmenu") && !h2::IsMissionStart(2, "01b_spacestation") && !h2::IsMissionStart(-1, "01b_spacestation"));
+    CHECK(!h2::IsMissionStart(1, "mainmenu") && !h2::IsMissionStart(1, "") && !h2::IsMissionStart(1, nullptr) && !h2::IsMissionStart(1, "01b_spacestatio"));
+    volatile size_t nCodes = sizeof(h2::kCampaignCodes) / sizeof(h2::kCampaignCodes[0]);
+    CHECK(nCodes == 15);
+    // checkpoint revert = the game tick going backwards, per mission instance (fake tick source)
+    h2::TickWatch w;
+    CHECK(!w.Update(100) && !w.Update(100) && !w.Update(130) && !w.Update(131));   // forward / paused: no revert
+    CHECK(w.Update(90));                                                             // died, back to the checkpoint
+    CHECK(!w.Update(91) && !w.Update(500));
+    w.Reset();                                                                       // new mission: a low tick is not a revert
+    CHECK(!w.Update(3) && !w.Update(4));
+    CHECK(w.Update(2) && w.Update(1) && !w.Update(1));                               // two reverts in a row each count
+}
+
 int main() {
+    TestEffectLogic();
     TestSkulls();
     TestPatternCount();
     TestMsg();

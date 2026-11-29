@@ -22,4 +22,13 @@ namespace haloap {
 
     // halo1.dll is being unloaded or reloaded: forget the timed-skull restore records and write nothing (QA M1).
     void EffectsOnHalo1Gone();
+
+    // ---- Halo 2 (F3a, ADR-006 3/7; the H2 detours in h2_observe.cpp call these) ------------------------------------------------
+    // A campaign mission is live (true; `mapCode` = its cache-header name) or nothing is (false: complete, teardown, main menu, multiplayer).
+    // Starts the settle clock like a CE mission load. Takes the effects lock, so a post in flight finishes first and none starts after.
+    void EffectsSetH2InMission(bool inMission, const char* mapCode);
+    // Shell message 3 (revert to checkpoint) or 4 (restart) was seen: the undo of the H2 timed effects is re-posted (QA E0 M1). Lock-free.
+    void EffectsOnH2Revert();
+    // halo2.dll is gone or replaced (the observer forgot it): the H2 mission flag and the revert / tick state are cleared. Posts nothing.
+    void EffectsOnH2Gone();
 }

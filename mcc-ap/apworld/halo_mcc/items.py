@@ -55,9 +55,9 @@ CE_EFFECT_ITEMS: list[tuple[str, int, ItemClassification, int]] = [
 ]
 # Which games can apply each effect slot (ADR-006 4): a Python mirror of the DLL's cell table (hooks/effect_table.h kCells), tied to it
 # cell by cell by tests/test_effect_ids_agree.py. One line per slot (the test reads it with a regex). 81104 / 81105 are retired but the
-# DLL still has their cells, so they are listed. Add "H2" here only together with the H2 cell in the DLL.
+# DLL still has their cells, so they are listed. Add "H2" here only together with the H2 cell in the DLL (F3a: 81001, 81011, 81013, 81101).
 EFFECT_SUPPORT: dict[int, set[str]] = {
-    81001: {"CE"},
+    81001: {"CE", "H2"},
     81003: {"CE"},
     81004: {"CE"},
     81005: {"CE"},
@@ -66,11 +66,11 @@ EFFECT_SUPPORT: dict[int, set[str]] = {
     81008: {"CE"},
     81009: {"CE"},
     81010: {"CE"},
-    81011: {"CE"},
+    81011: {"CE", "H2"},
     81012: {"CE"},
-    81013: {"CE"},
+    81013: {"CE", "H2"},
     81014: {"CE"},
-    81101: {"CE"},
+    81101: {"CE", "H2"},
     81108: {"CE"},
     81109: {"CE"},
     81110: {"CE"},

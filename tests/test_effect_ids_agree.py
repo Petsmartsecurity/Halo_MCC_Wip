@@ -77,7 +77,7 @@ class TestEffectTable(unittest.TestCase):
         for r in self.rows:
             k = r['id'] - 81000
             self.assertTrue((101 <= k <= 199) if r['trap'] else (1 <= k <= 99), r['id'])
-        ids = [r['id'] for r in self.rows]
+        ids = [r['id'] for r in cec.parse_slots(TABLE.read_text(encoding='utf-8'))]   # slots are unique; a slot has one cell per game
         self.assertEqual(len(ids), len(set(ids)))
 
     def test_no_collision_with_other_item_blocks(self):
@@ -111,7 +111,7 @@ class TestEffectTable(unittest.TestCase):
         undo = {}
         for r in self.rows:
             if r['ms']:
-                self.assertEqual(undo.setdefault(r['group'], r['undo']), r['undo'], r['group'])
+                self.assertEqual(undo.setdefault((r['game'], r['group']), r['undo']), r['undo'], r['group'])   # per game: H2 undoes differ from CE's
 
 
 LOGIC_SKULL = ROOT / 'mcc-ap/HaloAP_DLL/hooks/skull_live_logic.h'

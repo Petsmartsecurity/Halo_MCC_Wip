@@ -1,5 +1,5 @@
 #pragma once
-// The tables of effect items (so far only Halo CE cells) (ADR-005, docs/research/item-effects.md 2.4 / 4.2). Pure data, no includes beyond
+// The tables of effect items (Halo CE cells; H2 HaloScript cells for four slots, F3a) (ADR-005, docs/research/item-effects.md 2.4 / 4.2). Pure data, no includes beyond
 // <cstddef>, so the native tests, tools/h1/check_effect_commands.py (gate `effect-commands`: every HaloScript name below must
 // exist in halo1.dll's script table) and tests/test_effect_ids_agree.py (ids/names/trap flags == apworld items.py) all read
 // this same file. Keep every row on ONE line: the Python readers parse them with a regex.
@@ -91,8 +91,35 @@ namespace fx {
         { 81112, Game::Ce, "skull:blind", "skull:blind:off" },
         { 81104, Game::Ce, "(physics_set_gravity 2.0)", "(physics_constants_reset)" },
         { 81105, Game::Ce, "(game_speed 0.5)", "(game_speed 1)" },
+        // H2 cells, HaloScript only (F3a; docs/research/h2-effects.md 2.3 + QA phase8-h2-E0-qa.md). The H2 `cheat_*` globals have no engine
+        // storage, so 81011 uses the object damage flag. Skulls / natives for H2 are F3b. Targets: `(players)` where the command takes an
+        // object_list; the vitality / shield commands take ONE object, so they hit player 0 only (solo; co-op is held by the queue, QA M3).
+        { 81001, Game::H2, "(unit_set_current_vitality (unit (list_get (players) 0)) 9999 9999)", "" },
+        // QA m4/m5: zero damage (stronger than CE deathless: no damage at all); a scenario that toggles the flag itself (23x / 19x in the
+        // campaign) can be undone by our undo inside the 20 s window; accepted and noted in the option text.
+        { 81011, Game::H2, "(object_cannot_take_damage (players))", "(object_can_take_damage (players))" },
+        // physics_constants_reset rewrites the whole 0x1C physics block, not only gravity (QA m8). 01b / 04b set gravity themselves: held there.
+        { 81013, Game::H2, "(physics_set_gravity 0.4)", "(physics_constants_reset)" },
+        // QA m9: the stun is part of the effect (CE: empty shield + 150-tick stun; without it H2 shields recharge in a couple of seconds).
+        // One line through `begin` (a compiler special form); whether the console accepts it is runtime check 3.
+        { 81101, Game::H2, "(begin (object_set_shield (list_get (players) 0) 0) (object_set_shield_stun (list_get (players) 0) 5))", "" },
     };
     constexpr size_t kCellCount = sizeof(kCells) / sizeof(kCells[0]);
+
+    // Scenario scripts set gravity themselves in these two H2 maps (research 2.4), and physics_constants_reset would override it: no gravity
+    // effect, undo, cleanup or re-assert there (QA m8). Codes are the cache-header names.
+    constexpr const char* kH2GravityConflictMaps[] = { "01b_spacestation", "04b_floodlab" };
+    inline bool GroupBlockedOnMap(Game game, const char* group, const char* map) {
+        if (game != Game::H2 || !group || !map || !map[0]) return false;
+        const char* g = "gravity";
+        for (size_t i = 0; group[i] || g[i]; i++) if (group[i] != g[i]) return false;
+        for (const char* m : kH2GravityConflictMaps) {
+            size_t i = 0;
+            while (m[i] && map[i] == m[i]) i++;
+            if (!m[i] && !map[i]) return true;
+        }
+        return false;
+    }
 
     inline const SlotDef* FindSlot(int id) {
         for (const auto& s : kSlots) if (s.id == id) return &s;

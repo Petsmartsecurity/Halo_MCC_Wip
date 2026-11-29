@@ -1,5 +1,6 @@
 #include "h2_observe.h"
 #include "h2_observe_logic.h"
+#include "effects.h"
 #include "module_observer.h"
 #include <intrin.h>
 #include <atomic>
@@ -69,6 +70,13 @@ namespace haloap {
         const char* kDifficultyPattern =
             "48 8B 05 ? ? ? ? 83 78 08 01 75 ? 0F B7 80 C6 02 00 00 C3 B8 01 00 00 00 C3";
 
+        // shell_string_cmd(this, const char*) (QA E0, research h2-effects 1): pushes a copy of the string on the work list the frame pump
+        // runs through the dev-console evaluator ("HS: " prefix). Never hooked and called with this = nullptr (it never reads it). Its first
+        // `lea rcx` (+0xA) is the free list the node is popped from (32 static nodes, shared with MCC's own shell messages).
+        const char* kShellStringCmdPattern =
+            "48 89 5C 24 08 57 48 83 EC 20 48 8D 0D ? ? ? ? 48 8B FA FF 15 ? ? ? ? 48 8B D8 48 85 C0 74 ? 48 8B CF C7 40 08 FF FF FF "
+            "FF C6 40 0C 01 FF 15 ? ? ? ? 48 8B D3 48 8D 0D ? ? ? ?";
+
         // RIP-relative loads inside the matched functions: (offset from function start, first 3 opcode bytes).
         struct RipLoad { size_t offset; uint8_t op[3]; };
         constexpr RipLoad kHdrFromCache         = { 0x11, { 0x48, 0x8B, 0x1D } };  // mov rbx,[cache header ptr]
@@ -76,6 +84,8 @@ namespace haloap {
         constexpr RipLoad kActorsFromDied       = { 0xD, { 0x48, 0x8B, 0x05 } };   // mov rax,[actor data array]
         // game_time_get (reached from unit_die, no signature): mov rax,[time globals]; mov eax,[rax+8]; ret
         constexpr RipLoad kTimeFromGameTime     = { 0x0, { 0x48, 0x8B, 0x05 } };
+        // shell_string_cmd: lea rcx,[free list] (the SList the pop reads; QueryDepthSList takes its address)
+        constexpr RipLoad kFreeListFromShellStringCmd = { 0xA, { 0x48, 0x8D, 0x0D } };
         constexpr uint8_t kTimeTail[4] = { 0x8B, 0x40, 0x08, 0xC3 };  // at offset 7; the 0x08 is kTimeTickOffset
 
         // Call-site facts (checked at install, fail closed; re-verified offline by the gate).
@@ -103,6 +113,8 @@ namespace haloap {
         constexpr int kOptsMode = 0x00, kOptsMapId = 0xA4, kOptsPath = 0xA8, kOptsDifficulty = 0x2BE, kOptsPathChars = 260;
         constexpr int kHdrName = 0xB0;
         constexpr int kGMode = 0x08, kGMapId = 0xAC, kGDifficulty = 0x2C6, kGRunning = 0x1808, kGWon = 0x1818;
+        // QA E0 M3 / research h2-effects 5: G+0xC = game-simulation type (logged only), G+0x2C8 = co-op flag (the hold). 0x6a6320 reads both.
+        constexpr int kGSim = 0x0C, kGCoop = 0x2C8;
         constexpr int kTimeTickOffset = 0x08;
         constexpr int kActorUnit = 0x18, kActorTeam = 0x24, kActorSquad = 0x30, kActorPrevSquad = 0x34,
                       kActorStartLoc = 0x38, kActorChar = 0x54, kActorB7 = 0x07, kActorBd = 0x0D;
@@ -110,15 +122,16 @@ namespace haloap {
 
         // ---- hook table (order of enum, kPatName, kPatText and kDetours must agree: the gate checks the source) -----
         enum Pat { P_GAME_START, P_START_FOR_MAP, P_COMPLETE, P_TITLE, P_SHELL, P_DIED, P_SKULL_CLAIM, P_CLAIM_NOTIFY, P_SKULL_APPLY,
-                   P_UNIT_DIE, P_CACHE, P_DIFF, P_SKULL_QUERY, P_COUNT };
+                   P_UNIT_DIE, P_CACHE, P_DIFF, P_SKULL_QUERY, P_SHELL_CMD, P_COUNT };
         constexpr int kHookCount = P_UNIT_DIE;  // the first nine patterns are hook targets
         const char* const kPatName[P_COUNT] = { "game_start", "game_start_for_map", "level_complete", "cinematic_title",
                                                 "shell_message", "actor_died", "skull_claim", "claim_notify", "skull_apply_opts",
-                                                "unit_die", "cache_finish", "difficulty", "skull_active_query" };
+                                                "unit_die", "cache_finish", "difficulty", "skull_active_query",
+                                                "shell_string_cmd" };
         const char** const kPatText[P_COUNT] = { &kGameStartPattern, &kStartForMapPattern, &kCompletePattern, &kTitlePattern,
                                                  &kShellPattern, &kDiedPattern, &kSkullClaimPattern, &kClaimNotifyPattern,
                                                  &kSkullApplyPattern, &kUnitDiePattern, &kCachePattern, &kDifficultyPattern,
-                                                 &kSkullQueryPattern };
+                                                 &kSkullQueryPattern, &kShellStringCmdPattern };
 
         // ---- state ---------------------------------------------------------------------------------------------
         // Anchors written by the worker thread (obs::ModuleObserver commits them before a hook is enabled), read by detours.
@@ -127,6 +140,8 @@ namespace haloap {
         std::atomic<uintptr_t> g_loadRet{ 0 }, g_resetRet{ 0 }, g_killRet{ 0 };  // absolute return addresses (0 = unknown)
         std::atomic<uintptr_t> g_claimRet{ 0 };   // return address inside skull_claim after its claim_notify call (script path)
         std::atomic<uintptr_t> g_skullArr{ 0 };   // address of the engine's skull-active byte array (35 bytes), 0 = unknown
+        // effect post (F3a): the function, its free list, and the module they were resolved in (identity re-checked before every call)
+        std::atomic<uintptr_t> g_postFn{ 0 }, g_freeList{ 0 }, g_postMod{ 0 };
         // shell coalescing (exactness not required: atomics only)
         std::atomic<int32_t> g_lastShell{ INT32_MIN };
         std::atomic<uint32_t> g_shellRep{ 0 };
@@ -231,7 +246,7 @@ namespace haloap {
 
         struct GInfo {
             bool ok = false;
-            int mode = -1, mapid = -1, diff = -1, running = -1, won = -1;
+            int mode = -1, mapid = -1, diff = -1, running = -1, won = -1, sim = -1, coop = -1;
         };
         void ReadGlobals(GInfo* out) {
             uintptr_t var = g_gVar.load(std::memory_order_relaxed);
@@ -244,6 +259,8 @@ namespace haloap {
                 out->diff = *reinterpret_cast<const int16_t*>(g + kGDifficulty);
                 out->running = *(g + kGRunning);
                 out->won = *(g + kGWon);
+                out->sim = *reinterpret_cast<const int32_t*>(g + kGSim);  // 0x6a6420 compares an int (QA F3a m6)
+                out->coop = *(g + kGCoop);
                 out->ok = true;
             }
             __except (EXCEPTION_EXECUTE_HANDLER) {
@@ -319,6 +336,31 @@ namespace haloap {
             }
         }
 
+        // ---- effect post (F3a). Plain C functions: no object with a destructor may share a function with __try -------------
+        // Free-list depth, -1 when unreadable. QueryDepthSList reads the 16-byte SLIST_HEADER.
+        int ReadFreeDepth(uintptr_t list) {
+            if (!list || (list & 0xF)) return -1;
+            __try {
+                return static_cast<int>(QueryDepthSList(reinterpret_cast<PSLIST_HEADER>(list)));
+            }
+            __except (EXCEPTION_EXECUTE_HANDLER) {
+                return -1;
+            }
+        }
+
+        typedef void (*ShellStringCmdFn)(void*, const char*);
+        // The depth check and the call, under SEH, with the module pinned by the caller. this = nullptr: the function never reads it.
+        bool CallShellStringCmd(uintptr_t fn, uintptr_t list, const char* line) {
+            __try {
+                if (!h2::DepthOk(static_cast<int>(QueryDepthSList(reinterpret_cast<PSLIST_HEADER>(list))))) return false;
+                reinterpret_cast<ShellStringCmdFn>(fn)(nullptr, line);
+                return true;
+            }
+            __except (EXCEPTION_EXECUTE_HANDLER) {
+                return false;
+            }
+        }
+
         // ---- message plumbing (game threads: a bounded snprintf and SendAsync, nothing else) --------------------
         obs::Msg NewMsg(const char* ev) { return g_obs.NewMsg(ev); }
         void Send(obs::Msg& m) { g_obs.Send(m); }
@@ -358,7 +400,15 @@ namespace haloap {
             else m.Add("mode=- map=- diff=-");
             AddCode(m);
             m.Add("wpath=%s", s.wpath[0] ? s.wpath : "-");
+            GInfo g;
+            ReadGlobals(&g);  // valid after the original (research h2-base-hooks m3)
+            m.Add("sim=%d coop=%d", g.ok ? g.sim : -1, g.ok ? g.coop : -1);  // QA E0 M3: the co-op decision log
             Send(m);
+            // Effects: a campaign mission is live now (never the main menu / multiplayer), or nothing is (QA E0: the one place H2 sets it).
+            char code[32];
+            const bool codeOk = ReadCode(code) == CODE_OK;
+            if (h2::IsMissionStart(s.ok ? s.mode : -1, codeOk ? code : "")) EffectsSetH2InMission(true, code);
+            else EffectsSetH2InMission(false, "");
         }
 
         bool DetourStartForMap(void* opts) {
@@ -378,8 +428,10 @@ namespace haloap {
             AddCode(m);
             if (g.ok) m.Add("mode=%d mapid=%d diff=%d run=%d won=%d", g.mode, g.mapid, g.diff, g.running, g.won);
             else m.Add("mode=- mapid=- diff=- run=- won=-");
+            m.Add("sim=%d coop=%d", g.ok ? g.sim : -1, g.ok ? g.coop : -1);  // QA E0 M3
             AddRet(m, "ret", ret);
             Send(m);
+            EffectsSetH2InMission(false, "");  // before the original, like the CE teardown: no post starts after it (idempotent: can fire twice)
             Orig<CompleteFn>(P_COMPLETE)();
         }
 
@@ -420,6 +472,9 @@ namespace haloap {
                 uint32_t c = g_shellRep.fetch_add(1, std::memory_order_relaxed) + 1;
                 if (h2::ShellRepeatDue(c)) SendShell(msg, ret, c, false);
             }
+            // Effects: 2 / 0xD set the engine's exit request (no post may follow); 3 = revert to checkpoint, 4 = restart (QA E0 M1).
+            if (msg == 2 || msg == 0xD) EffectsSetH2InMission(false, "");
+            else if (msg == 3 || msg == 4) EffectsOnH2Revert();
             Orig<ShellFn>(P_SHELL)(msg, ctx);
         }
 
@@ -507,6 +562,7 @@ namespace haloap {
         // pinned and before any jump exists.
         struct Derived {
             uintptr_t hdrVar = 0, gVar = 0, actVar = 0, tickVar = 0, killRet = 0, loadRet = 0, resetRet = 0, claimRet = 0, skullArr = 0;
+            uintptr_t postFn = 0, freeList = 0, postMod = 0;
         };
 
         // Fills only the fields that are still 0, from the resolved signature addresses (installed targets included:
@@ -527,6 +583,15 @@ namespace haloap {
                 d->claimRet = reinterpret_cast<uintptr_t>(a[P_SKULL_CLAIM]) + kSkullNotifyRetOffset;
             }
             if (!d->skullArr) d->skullArr = ResolveImageRel(a[P_SKULL_QUERY], id.base, id.size);
+            // Effect post: the function (anchor only, never hooked) and the free list its first `lea rcx` loads (16-aligned SLIST_HEADER).
+            if (!d->freeList) {
+                const uintptr_t fl = ResolveRip(a[P_SHELL_CMD], kFreeListFromShellStringCmd, id.base, id.size);
+                if (fl && !(fl & 0xF)) {
+                    d->freeList = fl;
+                    d->postFn = reinterpret_cast<uintptr_t>(a[P_SHELL_CMD]);
+                    d->postMod = reinterpret_cast<uintptr_t>(h);
+                }
+            }
             // Load return address: game_start_for_map's first call is game_start. Reset = the other caller of game_start.
             if (!d->loadRet && a[P_START_FOR_MAP] && a[P_GAME_START] &&
                 obs::CallAtTargets(a[P_START_FOR_MAP] + kStartCallOffset, a[P_GAME_START])) {
@@ -557,6 +622,7 @@ namespace haloap {
             Derived& d = g_pending;
             d.hdrVar = g_hdrVar; d.gVar = g_gVar; d.actVar = g_actVar; d.tickVar = g_tickVar;
             d.killRet = g_killRet; d.loadRet = g_loadRet; d.resetRet = g_resetRet; d.claimRet = g_claimRet; d.skullArr = g_skullArr;
+            d.postFn = g_postFn; d.freeList = g_freeList; d.postMod = g_postMod;
             ComputeDerived(c.h, c.id, c.addr, &d, c.notes, c.noteCap);
         }
 
@@ -565,16 +631,23 @@ namespace haloap {
             g_hdrVar = d.hdrVar; g_gVar = d.gVar; g_actVar = d.actVar; g_tickVar = d.tickVar;
             g_killRet = d.killRet; g_loadRet = d.loadRet; g_resetRet = d.resetRet;
             g_claimRet = d.claimRet; g_skullArr = d.skullArr;
+            g_postFn = d.postFn; g_freeList = d.freeList; g_postMod = d.postMod;
         }
 
+        // Runs whenever the module is forgotten (unload, replace, re-attach, shutdown): BEFORE any hook of the next module exists, so the
+        // effects reset below can never wipe a mission flag a new hook just set (lesson 2026-11-29: MCC reloads game DLLs on every
+        // return to its menu, so an install-time reset must come before the hooks that can arm it).
         void ClearAnchors() {
             g_hdrVar = 0; g_gVar = 0; g_actVar = 0; g_tickVar = 0;
             g_loadRet = 0; g_resetRet = 0; g_killRet = 0; g_claimRet = 0; g_skullArr = 0;
+            g_postFn = 0; g_freeList = 0; g_postMod = 0;
+            EffectsOnH2Gone();
         }
 
         bool AnchorsMissing() {
             return !g_hdrVar.load() || !g_gVar.load() || !g_actVar.load() || !g_tickVar.load() || !g_killRet.load() ||
-                   !g_loadRet.load() || !g_resetRet.load() || !g_claimRet.load() || !g_skullArr.load();
+                   !g_loadRet.load() || !g_resetRet.load() || !g_claimRet.load() || !g_skullArr.load() || !g_postFn.load() ||
+                   !g_freeList.load();
         }
 
         void Report() {
@@ -583,13 +656,14 @@ namespace haloap {
             if (!g_tickVar.load()) printf("[h2] game_time_get not verified: events carry tick=-\n");
             if (!g_claimRet.load()) printf("[h2] skull_claim -> claim_notify link not verified: claim_notify lines are path=notify_unknown\n");
             if (!g_skullArr.load()) printf("[h2] skull active array not verified: skull_apply lines carry pre=- act=-\n");
+            if (!g_postFn.load() || !g_freeList.load()) printf("[h2] shell_string_cmd / its free list not verified: Halo 2 effect items are held\n");
         }
 
         void InstallFields(obs::Msg& ins) {
             ins.Add("hdr=%d g=%d act=%d tick=%d kill=%d load=%d reset=%d", g_hdrVar.load() ? 1 : 0, g_gVar.load() ? 1 : 0,
                     g_actVar.load() ? 1 : 0, g_tickVar.load() ? 1 : 0, g_killRet.load() ? 1 : 0, g_loadRet.load() ? 1 : 0,
                     g_resetRet.load() ? 1 : 0);
-            ins.Add("claim=%d skarr=%d", g_claimRet.load() ? 1 : 0, g_skullArr.load() ? 1 : 0);
+            ins.Add("claim=%d skarr=%d post=%d", g_claimRet.load() ? 1 : 0, g_skullArr.load() ? 1 : 0, g_postFn.load() && g_freeList.load() ? 1 : 0);
         }
 
         const obs::ObserverSpec kSpec = { h2::kTag, "h2", "halo2.dll", P_COUNT, kHookCount, kPatName, kPatText, kDetours,
@@ -603,6 +677,37 @@ namespace haloap {
 
     void UninstallH2Observe() {
         g_obs.Uninstall();
+    }
+
+    // ---- effect items ---------------------------------------------------------------------------------------------
+    bool H2EngineReady() {
+        const uintptr_t mod = g_postMod.load(std::memory_order_acquire);
+        return mod && g_postFn.load() && g_freeList.load() && reinterpret_cast<uintptr_t>(GetModuleHandleA("halo2.dll")) == mod;
+    }
+
+    bool H2CanPost() {
+        return H2EngineReady() && h2::DepthOk(ReadFreeDepth(g_freeList.load()));
+    }
+
+    bool H2PostHaloScript(const char* command) {
+        const uintptr_t fn = g_postFn.load(), list = g_freeList.load(), mod = g_postMod.load();
+        char line[h2::kHsLineMax];
+        if (!fn || !list || !mod || !h2::FormatHsLine(command, line, sizeof(line))) return false;
+        obs::Pin pin;  // QA E0 m7: the module cannot unload between the identity check and the end of the call
+        if (!pin.Acquire("halo2.dll", reinterpret_cast<HMODULE>(mod))) return false;
+        return CallShellStringCmd(fn, list, line);
+    }
+
+    bool H2TickAnchored() { return g_tickVar.load() != 0; }
+
+    bool H2ReadTick(int* tick) {
+        return tick && ReadTick(tick);
+    }
+
+    bool H2CoopHold() {
+        GInfo g;
+        ReadGlobals(&g);
+        return h2::CoopHold(g.ok, g.ok ? g.coop : -1);
     }
 
 }  // namespace haloap

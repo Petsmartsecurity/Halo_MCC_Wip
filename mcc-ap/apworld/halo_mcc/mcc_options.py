@@ -244,7 +244,13 @@ class EffectItems(Toggle):
     trap Shields Down (your shield drops to zero and does not recharge for 5 seconds; health is untouched). A weapon drop gives a
     similar weapon on a map that lacks the wanted one (no sniper rifle in that map: a rocket launcher, shotgun, ...). Traps are not
     meant to kill you, but you are weaker for a moment. Only filler is replaced,
-    so no check, mission or skull item changes; only Halo CE (it does nothing if ce_enabled is off).
+    so no check, mission or skull item changes. Works in Halo CE and Halo 2 campaign missions; with both games on, only the effects
+    both can do are used (Medkit, Invulnerable, Moon Gravity, Shields Down), and an item waits until you are in a game that can apply
+    it. Halo 2 notes: Invulnerable blocks ALL damage (stronger than CE) and a mission script that toggles protection itself can end it
+    early; Moon Gravity is held in Cairo Station and The Oracle (their scripts set gravity); Medkit and Shields
+    Down act on player 1 only; every effect is held in Halo 2 co-op. After a checkpoint revert or a Resume the effects' undo is posted again once (this can end a
+    protection a mission script set itself); if MCC is restarted with a save taken during an effect, the effect can stay on. observe_logging=0
+    also disables Halo 2 effects.
 
     An effect waits until you are in a mission, alive, on foot (drops, ammo) and out of cutscenes, and is applied at most one per
     10 seconds; effects do not survive a checkpoint revert; they are never repeated when you reconnect. Off by default: not yet

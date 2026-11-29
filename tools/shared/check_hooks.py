@@ -53,7 +53,8 @@ SPECS = {
                ('P_SKULL_APPLY', 'kSkullApplyPattern', 'skull_apply_opts', 'DetourSkullApply'),
                ('P_UNIT_DIE', 'kUnitDiePattern', 'unit_die', None), ('P_CACHE', 'kCachePattern', 'cache_finish', None),
                ('P_DIFF', 'kDifficultyPattern', 'difficulty', None),
-               ('P_SKULL_QUERY', 'kSkullQueryPattern', 'skull_active_query', None)]),
+               ('P_SKULL_QUERY', 'kSkullQueryPattern', 'skull_active_query', None),
+               ('P_SHELL_CMD', 'kShellStringCmdPattern', 'shell_string_cmd', None)]),
     'h3_observe.cpp': dict(
         module='halo3', baseline='halo3/h3_symbols.json', facts_json='halo3/h3_base_hooks.json',
         rip_src={'kTlsIndexOp': 'Diff', 'kScnPtrOp': 'Start'},

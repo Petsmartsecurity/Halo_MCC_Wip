@@ -44,3 +44,11 @@ QA `docs/stage-reports/phase8-h2-E0-qa.md`.
   signal), M2 (free-list depth >= 16 before a post), M3 (co-op hold). T2.
 - F4 user playtest: local server `/send <slot> <item>`; runtime checks from h2-effects.md (2, 6 with a death revert, 7, 10).
 - Later: H2 natives (drops, overshield, camo, grenades, ammo; 81012 CE-style), Disarmed / Plasma Pistol Swap / Live Grenade per game.
+
+## Amendment 2026-11-29 (F3a, H2 HaloScript cells built)
+H2 cells for 81001, 81011, 81013, 81101 (HaloScript through shell_string_cmd 0x3ae20; free list depth >= 16, at most 2 posts per worker tick,
+module pinned + SEH). H2 in-mission comes from the h2_observe detours (campaign mode + one of the 15 codes). Co-op HOLD is on whenever
+`G+0x2C8` is set or unreadable (`sim` is logged only). Checkpoint reverts: game tick going backwards, or shell msg 3/4, re-posts the undo of
+every H2 timed effect applied in this mission instance; gravity keeps CE's periodic re-assert and deferred reset, none of it in 01b / 04b;
+an H2 mission change defers the undo of every H2 timed effect applied in that instance to the next H2 mission (QA F3a M1: a save taken during the effect comes back on Resume). Residual: after an MCC restart with such a save nothing remembers the effect (both groups). Medkit and Shields Down hit player 0 only (their commands take one object).
+Shields Down includes the 5 s stun (`begin` form; runtime check 3).

@@ -19,6 +19,27 @@ namespace obs {
     constexpr int kMaxPatterns = 24;
     constexpr int kMaxHooks = 16;
 
+    // Holds a loader reference on the game DLL for the scope. Used ONLY around MinHook create/enable/remove (MinHook
+    // reads and patches without SEH) and the H2 effect post (one short call, SEH inside). Scans and prints run unpinned under SEH (QA 8.H2.7b m4). MCC's own FreeLibrary
+    // during the pin only drops its count; the real unload then happens in our destructor, on the worker thread,
+    // outside MinHook's freeze window. (The H2 effect post holds the effects lock while pinned: a normal unload is preceded by a
+    // teardown message that takes the same lock, so only an unload with no teardown inside the call can reach it, QA F3a m2.)
+    struct Pin {
+        HMODULE h = nullptr;
+        bool Acquire(const char* dll, HMODULE expect) {
+            if (!GetModuleHandleExA(0, dll, &h) || h != expect) {
+                Release();
+                return false;
+            }
+            return true;
+        }
+        void Release() {
+            if (h) { FreeLibrary(h); h = nullptr; }
+        }
+        ~Pin() { Release(); }
+    };
+    // (moved here from module_observer.cpp in F3a: the H2 effect post pins the module around its call too, QA E0 m7)
+
     // The switch for the whole feature (launcher config `observe_logging`, default on). Off = no observer installs a hook,
     // and a running one removes its hooks at the next tick.
     void SetObserveLogging(bool on);

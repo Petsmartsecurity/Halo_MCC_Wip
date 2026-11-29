@@ -35,24 +35,6 @@ namespace obs {
             }
         }
 
-        // Holds a loader reference on the game DLL for the scope. Used ONLY around MinHook create/enable/remove (MinHook
-        // reads and patches without SEH). Scans and prints run unpinned under SEH (QA 8.H2.7b m4). MCC's own FreeLibrary
-        // during the pin only drops its count; the real unload then happens in our destructor, on the worker thread,
-        // with no lock of ours held and outside MinHook's freeze window.
-        struct Pin {
-            HMODULE h = nullptr;
-            bool Acquire(const char* dll, HMODULE expect) {
-                if (!GetModuleHandleExA(0, dll, &h) || h != expect) {
-                    Release();
-                    return false;
-                }
-                return true;
-            }
-            void Release() {
-                if (h) { FreeLibrary(h); h = nullptr; }
-            }
-            ~Pin() { Release(); }
-        };
     }  // namespace
 
     void SetObserveLogging(bool on) { g_observeLogging.store(on, std::memory_order_relaxed); }

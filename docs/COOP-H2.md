@@ -57,5 +57,5 @@ Plus the `HaloAP-release` folder (the launcher and mod), the same for both.
   `ws://localhost:38281`.
 - **MCC won't start normally later:** Steam, Halo MCC, Properties, Installed Files, **Verify integrity of game files**.
 - **Turn the logging off** (if you ever want to play with the mod but no logs): add a line `observe_logging=0` below the
-  folder path in `haloap_config.txt` next to the launcher.
+  folder path in `haloap_config.txt` next to the launcher. This also turns off Halo 2 effect items (same hooks).
 - Stay in Halo 2 (or Halo 3) for this. CE co-op isn't supported by the mod.

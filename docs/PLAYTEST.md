@@ -55,7 +55,7 @@ death per kill, vehicle drivers, Flood, co-op.
 
 ## Switching the Halo 2 / Halo 3 observe logging off
 The Halo 2 and Halo 3 observe hooks are on by default (that is what writes the `H2:` / `H3:` telemetry lines). To turn both off, add a
-line `observe_logging=0` below the MCC folder path in `haloap_config.txt` (next to the launcher; `1`, `on` or no line = on). The launcher
+line `observe_logging=0` below the MCC folder path in `haloap_config.txt` (next to the launcher; `1`, `on` or no line = on). Off also disables Halo 2 effect items (they need the same hooks; items just wait). The launcher
 prints `Halo 2 / Halo 3 observe logging: on|off` after the DLL connects and tells the DLL; when off, the Halo 2 / Halo 3 hooks are removed
 within a tick of the DLL hearing it (a game loaded before the launcher connects may have them, and log a line or two, for that moment) and are not installed again (the DLL console shows `[pipe] Observe logging ...: off`). The CE hooks are not affected.
 

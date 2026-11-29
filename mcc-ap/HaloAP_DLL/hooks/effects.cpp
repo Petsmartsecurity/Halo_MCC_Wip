@@ -3,8 +3,12 @@
 #include "effect_native.h"
 #include "skull_live.h"
 #include "shell_level_load.h"
+#include "h2_observe.h"
+#include "h2_observe_logic.h"
 #include <windows.h>
 #include <cstdio>
+#include <atomic>
+#include <cstring>
 #include <map>
 #include <mutex>
 
@@ -15,8 +19,14 @@ namespace haloap {
         // (QA M3). Only SendAsync (a queue push) runs under it.
         std::mutex g_mutex;
         fx::EffectQueue g_queue;
-        bool g_inMission = false;
+        // The game whose hooks last reported "in mission" (None = no mission). CE and H2 each clear only their own report, so a late CE
+        // unload can never end a Halo 2 mission (ADR-006 3).
+        fx::Game g_game = fx::Game::None;
         bool g_loadPending = false;  // a mission load happened since the last tick: restart the queue's settle clock
+        char g_h2Map[32] = {};       // mission code of the live H2 mission (GroupBlockedOnMap)
+        h2::TickWatch g_h2Tick;      // checkpoint-revert detector (QA E0 M1); reset at every H2 mission boundary
+        bool g_coopLogged = false;   // the co-op hold line was printed for this mission
+        std::atomic<bool> g_h2Revert{ false };  // shell msg 3 / 4 seen (set lock-free by the shell detour)
 
         // Native items (phase B): at most one op in flight (request slot -> gateway detour -> result), polled every tick.
         struct Inflight { bool active = false; fx::Action action; uint64_t startMs = 0; fx::Op op = fx::Op::None; };
@@ -55,8 +65,38 @@ namespace haloap {
         RestoreSkulls(inMission ? "mission load" : "mission end");
         if (inMission) {
             g_loadPending = true;
+            g_game = fx::Game::Ce;
+        } else if (g_game == fx::Game::Ce) {
+            g_game = fx::Game::None;
         }
-        g_inMission = inMission;
+    }
+
+    void EffectsSetH2InMission(bool inMission, const char* mapCode) {
+        std::lock_guard<std::mutex> lock(g_mutex);
+        g_h2Tick.Reset();
+        g_coopLogged = false;
+        g_h2Revert.store(false, std::memory_order_relaxed);
+        if (inMission) {
+            g_loadPending = true;
+            g_game = fx::Game::H2;
+            snprintf(g_h2Map, sizeof(g_h2Map), "%s", mapCode ? mapCode : "");
+            printf("[effects] Halo 2 mission live: %s\n", g_h2Map);
+        } else if (g_game == fx::Game::H2) {
+            g_game = fx::Game::None;
+            g_h2Map[0] = 0;
+        }
+    }
+
+    void EffectsOnH2Revert() {
+        g_h2Revert.store(true, std::memory_order_relaxed);
+    }
+
+    void EffectsOnH2Gone() {
+        std::lock_guard<std::mutex> lock(g_mutex);
+        g_h2Tick.Reset();
+        g_h2Revert.store(false, std::memory_order_relaxed);
+        if (g_game == fx::Game::H2) g_game = fx::Game::None;
+        g_h2Map[0] = 0;
     }
 
     void EffectsOnHalo1Gone() {
@@ -203,11 +243,45 @@ namespace haloap {
         PollNative(pipe, now);
         for (auto [id, index] : g_queue.TakeFoldedAcks()) Ack(pipe, id, index);  // folded by a failed apply (QA F1 m1)
         fx::Gate gate;
-        gate.inMission = g_inMission;
-        gate.engineReady = CanPostHaloScript();
-        // gate.coopHold stays false: nothing reads a co-op state yet (QA F2a M4). CE co-op is unsupported by the mod; F3 wires H2.
-        gate.game = fx::Game::Ce;  // only the CE hooks report "in mission" for effects so far (ADR-006 3)
+        gate.game = g_game;
+        gate.inMission = g_game != fx::Game::None;
+        if (g_game == fx::Game::H2) {
+            gate.engineReady = H2EngineReady();
+            gate.coopHold = H2CoopHold();  // QA E0 M3: held on both machines while co-op (or unreadable)
+            gate.map = g_h2Map;
+            gate.noTick = !H2TickAnchored();
+            if (gate.coopHold && !g_coopLogged && g_queue.Pending() > 0) {  // QA F3a m5: say once per mission that the hold is why nothing happens
+                g_coopLogged = true;
+                printf("[effects] held: Halo 2 co-op (or game state unreadable); %zu item(s) wait\n", g_queue.Pending());
+            }
+            int tick;  // QA E0 M1: game time going backwards = a checkpoint revert (also shell msg 3 / 4)
+            const bool backwards = H2ReadTick(&tick) && g_h2Tick.Update(tick);
+            if (backwards || g_h2Revert.exchange(false, std::memory_order_relaxed)) {
+                printf("[effects] Halo 2 checkpoint revert seen (%s): undo of this mission's timed effects follows\n", backwards ? "tick went back" : "shell message");
+                g_queue.OnRevert(now, fx::Game::H2);
+            }
+        } else {
+            gate.engineReady = CanPostHaloScript();  // CE (or no mission: the queue holds anyway)
+        }
+        int h2Posts = 0;
         for (const auto& a : g_queue.Tick(now, gate)) {
+            if (a.kind != fx::Action::Apply && a.game != gate.game) {  // an undo of the other game: waits for its game (QA F1 M1)
+                if (a.kind != fx::Action::Reassert) g_queue.Failed(a, now);
+                continue;
+            }
+            if (a.game == fx::Game::H2) {
+                // HaloScript only (F3a): no native / skull cell for H2 exists yet. Budget and free-list depth BEFORE the trap ack (QA E0 M2).
+                if (fx::IsNativeCommand(a.command) || fx::IsSkullCommand(a.command)) { Skipped(pipe, a.id, a.index, "no Halo 2 native / skull support yet"); continue; }
+                if (!h2::PostBudgetLeft(h2Posts) || !H2CanPost()) {
+                    if (now - g_lastDeferLogMs >= kDeferLogMs || g_lastDeferLogMs == 0) {
+                        printf("[effects] H2 post held (%s)\n", h2::PostBudgetLeft(h2Posts) ? "free list low or engine not ready" : "2 posts this tick");
+                        g_lastDeferLogMs = now;
+                    }
+                    g_queue.Failed(a, now);
+                    continue;
+                }
+                h2Posts++;
+            }
             if (a.kind == fx::Action::Apply && fx::IsNativeCommand(a.command)) {  // acked by PollNative once the op really ran
                 StartNative(pipe, a, now);
                 continue;
@@ -220,7 +294,7 @@ namespace haloap {
             // At most once for traps (QA M4): the launcher marks it applied before the post, so a lost ack or a restart can never
             // repeat a trap. Good effects are acked after a successful post (at least once).
             if (d && d->trap) Ack(pipe, a.id, a.index);
-            bool ok = PostHaloScript(a.command.c_str());
+            bool ok = a.game == fx::Game::H2 ? H2PostHaloScript(a.command.c_str()) : PostHaloScript(a.command.c_str());
             if (!ok) {
                 printf("[effects] POST FAILED %d (retry in %d ms): HS: %s\n", a.id, static_cast<int>(fx::kRetryMs), a.command.c_str());
                 g_queue.Failed(a, now);

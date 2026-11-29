@@ -17,6 +17,11 @@
 // the base; the merged index counts as applied and the caller acks it), and Gate::coopHold holds everything.
 // Undo/cleanup/re-assert commands belong to the game whose cell produced them and are only posted while that game is live
 // (QA F1 M1): the neutral CE gravity command never goes into an H2 mission; it waits for the next CE mission.
+// H2 (F3a, QA E0 + F3a M1): a mission change defers the undo of every H2 timed effect applied in that instance (running or over) to
+// the next H2 mission, once: a checkpoint / save taken during the effect comes back on Resume with no revert signal. The cost is one
+// `object_can_take_damage` that can clear a scenario's own protection at mission start. Gravity effects, their undo, cleanup
+// and re-assert never run in the two maps whose scenario sets gravity itself (GroupBlockedOnMap). A checkpoint revert (OnRevert) restores
+// state captured earlier, so every H2 timed effect applied in this mission instance gets its undo re-posted once after a short settle.
 #include <algorithm>
 #include <cstdint>
 #include <cstdlib>
@@ -25,6 +30,7 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <tuple>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -40,6 +46,7 @@ namespace fx {
     constexpr size_t kQueueMax = 64;               // research 3.2 (a full queue is not an error: the launcher keeps the item in flight)
     constexpr uint64_t kReassertMs = 10000;        // QA M1: neutral gravity / speed re-asserted while nothing of that group runs
     constexpr uint64_t kRetryMs = 2000;            // after a failed post
+    constexpr uint64_t kRevertSettleMs = 2000;     // after a checkpoint revert is seen: the restored state must be in place before the undo
     constexpr const char* kStateGroups[] = { "gravity", "speed" };
 
     struct Gate {
@@ -48,8 +55,10 @@ namespace fx {
         bool alive = true;          // phase A cannot read it (see header): callers leave it true
         bool cutscene = false;      // phase A cannot read it: callers leave it false
         Game game = Game::None;     // the game whose hooks report "in mission" (ADR-006 3)
-        bool coopHold = false;      // ADR-006 7 placeholder: holds everything while true. STILL UNSET (QA F2a M4): CE co-op is unsupported by the mod anyway, and the
-                                    // H2 co-op / sim read that must set it for `skull:` and HaloScript cells is F3 (an H2 cell needs it first)
+        bool coopHold = false;      // ADR-006 7 / QA E0 M3: holds everything while true. Set by the effects layer while the H2 game is co-op (or its state is
+                                    // unreadable); CE co-op is unsupported by the mod and leaves it unset (QA F2a M4)
+        bool noTick = false;        // H2: the game-tick anchor is missing, so a death revert cannot be seen: timed H2 cells are held (QA F3a m3)
+        const char* map = "";       // mission code of the live H2 mission ("" = unknown / CE): GroupBlockedOnMap
     };
 
     struct Action {
@@ -59,6 +68,7 @@ namespace fx {
         int durationMs = 0;         // Apply: the (merged) duration this application runs for
         std::string command;        // HaloScript, without "HS: "
         Game game = Game::None;     // the game this command belongs to (its cell's game)
+        std::string group;          // the slot's undo group ("" = none)
     };
 
     enum class Enqueue { Queued, Merged, Duplicate, AlreadyApplied, UnknownId, Full };  // Merged: the caller acks it like an applied item
@@ -114,6 +124,21 @@ namespace fx {
             m_enteredMs = nowMs;
         }
 
+        // A checkpoint revert (or restart) was seen in `game`'s mission (QA E0 M1): the engine state is back to an earlier moment, which can
+        // contain an effect whose window is over (or whose timer we hold). Every timed effect of that game applied in THIS mission instance
+        // gets its undo posted once, kRevertSettleMs from now; a still-running timer ends with it. Only H2 is wired (CE re-asserts).
+        void OnRevert(uint64_t nowMs, Game game) {
+            for (const auto& [key, undo] : m_touched) {
+                if (key.first != game) continue;
+                m_revert.insert({ game, undo, key.second });
+                auto act = m_active.find(key.second);
+                if (act != m_active.end() && act->second.game == game) m_active.erase(act);
+                auto st = m_state.find(key);  // the undo below is the neutral post: the periodic re-assert starts after it
+                if (st != m_state.end()) st->second.nextMs = nowMs + kRevertSettleMs + kReassertMs;
+            }
+            if (!m_revert.empty()) m_revertAtMs = nowMs + kRevertSettleMs;
+        }
+
         // The post of `a` failed (engine/module not ready, free pool empty ...): nothing happened, so undo the bookkeeping and
         // try again after kRetryMs. An apply goes back to the FRONT of the queue; a failed undo/cleanup is kept (QA m1/m2).
         void Failed(const Action& a, uint64_t nowMs) {
@@ -139,7 +164,7 @@ namespace fx {
                 m_hasApplied = m_hadApplied;
                 m_lastApplyMs = m_prevApplyMs;
             } else if (a.kind == Action::Undo || a.kind == Action::Cleanup) {
-                m_cleanup.insert({ a.game, a.command });
+                m_cleanup.insert({ a.game, a.command, a.group });
             }
         }
 
@@ -153,7 +178,7 @@ namespace fx {
 
             for (auto it = m_active.begin(); it != m_active.end();) {  // expiry first: an undo is never delayed by the gap
                 if (nowMs >= it->second.expireMs) {
-                    out.push_back({ Action::Undo, it->second.id, -1, 0, it->second.undo, it->second.game });
+                    out.push_back({ Action::Undo, it->second.id, -1, 0, it->second.undo, it->second.game, it->first });
                     auto st = m_state.find({ it->second.game, it->first });
                     if (st != m_state.end()) st->second.nextMs = nowMs + kReassertMs;  // the undo itself is the first neutral post
                     it = m_active.erase(it);
@@ -162,14 +187,24 @@ namespace fx {
             if (Since(nowMs, m_enteredMs) < kSettleMs) return out;
             if (nowMs >= m_retryAtMs) {
                 for (auto c = m_cleanup.begin(); c != m_cleanup.end();) {  // only the live game's; the rest waits for its game
-                    if (c->first != g.game) { ++c; continue; }
-                    out.push_back({ Action::Cleanup, 0, -1, 0, c->second, c->first });
+                    const auto& [game, cmd, group] = *c;
+                    if (game != g.game || GroupBlockedOnMap(game, group.c_str(), g.map)) { ++c; continue; }
+                    out.push_back({ Action::Cleanup, 0, -1, 0, cmd, game, group });
                     c = m_cleanup.erase(c);
+                }
+                if (nowMs >= m_revertAtMs) {  // after a checkpoint revert: the undo of every timed effect applied in this mission instance
+                    for (auto c = m_revert.begin(); c != m_revert.end();) {
+                        const auto& [game, cmd, group] = *c;
+                        if (game != g.game) { ++c; continue; }
+                        if (!GroupBlockedOnMap(game, group.c_str(), g.map)) out.push_back({ Action::Cleanup, 0, -1, 0, cmd, game, group });
+                        c = m_revert.erase(c);
+                    }
                 }
             }
             for (auto& [key, st] : m_state) {  // QA M1: keep neutral while no effect of the group runs
                 if (key.first != g.game || !st.touched || m_active.count(key.second) || nowMs < st.nextMs || nowMs < m_retryAtMs) continue;
-                out.push_back({ Action::Reassert, 0, -1, 0, st.undo, key.first });
+                if (GroupBlockedOnMap(key.first, key.second.c_str(), g.map)) continue;
+                out.push_back({ Action::Reassert, 0, -1, 0, st.undo, key.first, key.second });
                 st.nextMs = nowMs + kReassertMs;
             }
 
@@ -179,11 +214,14 @@ namespace fx {
                 const SlotDef* d = FindSlot(it->id);
                 const CellDef* c = FindCell(it->id, g.game);
                 if (!c) continue;  // no cell for the live game: held (ADR-006 3)
+                if (g.noTick && g.game == Game::H2 && d->durationMs > 0) continue;  // QA F3a m3
+                if (GroupBlockedOnMap(g.game, d->group, g.map)) continue;  // the scenario owns gravity here: held until another mission
                 if (d->trap && Since(nowMs, m_enteredMs) < kTrapSettleMs) continue;
-                out.push_back({ Action::Apply, it->id, it->index, it->durationMs, c->apply, g.game });
+                out.push_back({ Action::Apply, it->id, it->index, it->durationMs, c->apply, g.game, d->group });
                 if (it->durationMs > 0 && c->undo[0]) {
                     // same group: the new effect replaces the old timer (its undo would end the new one early)
                     m_active[d->group] = { it->id, nowMs + static_cast<uint64_t>(it->durationMs), c->undo, g.game };
+                    if (g.game == Game::H2) m_touched[{ g.game, d->group }] = c->undo;  // revert rule: applied in this mission instance
                 }
                 if (IsStateGroup(d->group)) {
                     auto& st = m_state[{ g.game, d->group }];
@@ -220,12 +258,17 @@ namespace fx {
         // Mission change: running timers end (their undo is deferred to the next playable window), the per-mission re-assert
         // stops, and every state group that was ever used gets its neutral command once in the next mission.
         void VoidTimers() {
-            for (auto& [group, a] : m_active) m_cleanup.insert({ a.game, a.undo });
+            for (auto& [group, a] : m_active) m_cleanup.insert({ a.game, a.undo, group });
             m_active.clear();
+            // QA F3a M1: an H2 effect applied in this instance may sit in a checkpoint / save (running or ended), and MCC "Resume" loads it back
+            // as a fresh game_start with no revert signal: its undo runs once in the next H2 mission (idempotent, like gravity)
+            for (auto& [key, undo] : m_touched) m_cleanup.insert({ key.first, undo, key.second });
             for (auto& [key, st] : m_state) {
-                if (st.everTouched) m_cleanup.insert({ key.first, st.undo });
+                if (st.everTouched) m_cleanup.insert({ key.first, st.undo, key.second });
                 st.touched = false;
             }
+            m_touched.clear();  // a new mission instance: nothing of the old one can come back
+            m_revert.clear();
         }
         struct Item { int id; long index; int durationMs; };
         struct State { bool touched = false, everTouched = false; uint64_t nextMs = 0; std::string undo; };
@@ -239,7 +282,11 @@ namespace fx {
         std::deque<Item> m_pending;
         std::set<long> m_seen;
         std::map<std::string, Active> m_active;
-        std::set<std::pair<Game, std::string>> m_cleanup;  // (game, command)
+        using Undo = std::tuple<Game, std::string, std::string>;  // (game, command, group)
+        std::set<Undo> m_cleanup;
+        std::set<Undo> m_revert;                                  // posted once at m_revertAtMs (OnRevert)
+        std::map<std::pair<Game, std::string>, std::string> m_touched;  // H2 timed groups applied in this mission instance -> their undo
+        uint64_t m_revertAtMs = 0;
         uint64_t m_enteredMs = 0;
         uint64_t m_lastApplyMs = 0;
         bool m_hasApplied = false;

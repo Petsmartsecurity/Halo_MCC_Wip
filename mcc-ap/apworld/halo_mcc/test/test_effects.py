@@ -90,7 +90,7 @@ class TestTimedSkulls(unittest.TestCase):
         rows = {i[1]: (i[0], i[2]) for i in items.CE_EFFECT_ITEMS}
         for item_id, want in self.NEW.items():
             self.assertEqual(rows[item_id], want)
-            self.assertEqual(items.EFFECT_SUPPORT[item_id], {"CE"})   # CE cells only: H2 waits for F3
+            self.assertEqual(items.EFFECT_SUPPORT[item_id], {"CE"})   # CE cells only: the H2 skull cells are F3b
             self.assertEqual(items.EFFECT_BY_NAME[want[0]], (item_id, want[1]))
         self.assertNotIn(81111, rows)                                 # Tilt exists in neither CE nor H2
         self.assertNotIn(81111, items.EFFECT_SUPPORT)
@@ -125,6 +125,9 @@ class TestTimedSkulls(unittest.TestCase):
             def enabled_games(self):
                 return ["CE"]
         self.assertEqual(items.get_filler_item_name(W()), "filler")
+
+
+H2_SLOTS = {"Effect: Medkit", "Effect: Invulnerable (20 s)", "Effect: Moon Gravity (30 s)", "Trap: Shields Down"}
 
 
 class TestEffectPool(unittest.TestCase):
@@ -166,9 +169,10 @@ class TestEffectPool(unittest.TestCase):
     def test_never_progression_and_ce_off_means_none(self):
         _, items = pool({"effect_items": True, "kill_milestone_interval": 10})
         self.assertTrue(all(i.classification != ItemClassification.progression for i in items if i.name.startswith(("Effect:", "Trap:"))))
-        mw, items = pool({"effect_items": True, "ce_enabled": False, "h2_enabled": True})
-        self.assertEqual([i for i in items if i.name.startswith(("Effect:", "Trap:"))], [])
-        self.assertEqual(mw.worlds[1].fill_slot_data()["effect_items"], 0)
+        mw, items = pool({"effect_items": True, "ce_enabled": False, "h2_enabled": True, "trap_percentage": 50, "kill_milestone_interval": 10})
+        got = {i.name for i in items if i.name.startswith(("Effect:", "Trap:"))}
+        self.assertTrue(got and got <= H2_SLOTS)                       # F3a: an H2-only seed gets the four HaloScript slots only
+        self.assertEqual(mw.worlds[1].fill_slot_data()["effect_items"], 1)
 
 
 class TestCompletenessRule(unittest.TestCase):
@@ -195,10 +199,13 @@ class TestCompletenessRule(unittest.TestCase):
 
     def test_a_game_without_cells_empties_the_pool(self):
         from .. import items
-        for games in (["H2"], ["CE", "H2"], []):  # no H2 cells until F3
+        w = self.FakeWorld([])                                       # no game: nothing
+        self.assertEqual(items.effect_pool(w), [])
+        self.assertFalse(items.effects_enabled(w))
+        for games in (["H2"], ["CE", "H2"]):                         # F3a: exactly the slots the DLL has an H2 cell for
             w = self.FakeWorld(games)
-            self.assertEqual(items.effect_pool(w), [], games)
-            self.assertFalse(items.effects_enabled(w), games)
+            self.assertEqual({i[1] for i in items.effect_pool(w)}, {81001, 81011, 81013, 81101}, games)
+            self.assertTrue(items.effects_enabled(w), games)
 
     def test_support_of_both_games_keeps_only_shared_slots(self):
         from .. import items
@@ -206,6 +213,8 @@ class TestCompletenessRule(unittest.TestCase):
         try:
             items.EFFECT_SUPPORT[81001] = {"CE", "H2"}
             items.EFFECT_SUPPORT[81011] = {"CE", "H2"}
+            items.EFFECT_SUPPORT[81013] = {"CE"}
+            items.EFFECT_SUPPORT[81101] = {"CE"}
             w = self.FakeWorld(["CE", "H2"])
             self.assertEqual({i[1] for i in items.effect_pool(w)}, {81001, 81011})
             self.assertTrue(items.effects_enabled(w))
