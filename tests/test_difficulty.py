@@ -51,11 +51,11 @@ class TestBasis(unittest.TestCase):
         teams = json.loads((ROOT / 'data' / 'h1' / 'variant_teams.json').read_text(encoding='utf-8'))
         base = kb.build(list(kb.load_events(ROOT / 'data' / 'h1' / 'telemetry')), teams)
         # the Normal logs carry no difficulty field; the 2026-11-28 Legendary logs only add by_difficulty
-        self.assertEqual({m for m, v in base.items() if 'by_difficulty' in v}, {'a30', 'c10', 'c20'})
+        self.assertEqual({m for m, v in base.items() if 'by_difficulty' in v}, {'a30', 'c10', 'c20', 'd20'})
         self.assertTrue(all(set(v['by_difficulty']) == {'legendary'} for v in base.values() if 'by_difficulty' in v))
         self.assertTrue(all(x.get('difficulty') in (None, 'legendary') for v in base.values() for x in v['runs']))
-        self.assertEqual({m: base[m]['basis'] for m in ('a30', 'c10', 'c20', 'b40')},
-                         {'a30': 166, 'c10': 169, 'c20': 484, 'b40': 384})  # Normal basis unchanged
+        self.assertEqual({m: base[m]['basis'] for m in ('a30', 'c10', 'c20', 'b40', 'd20')},
+                         {'a30': 166, 'c10': 169, 'c20': 484, 'b40': 384, 'd20': 356})  # Normal basis unchanged
 
     def test_legendary_run_never_touches_normal_basis(self):
         hostile = {'a10': {10}}

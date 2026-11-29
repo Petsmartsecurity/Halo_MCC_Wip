@@ -92,6 +92,6 @@ CE_KILL_BASIS_LEGENDARY: Dict[str, int] = {
     '343 Guilty Spark': 235,
     'The Library': 871,
     'Two Betrayals': 0,
-    'Keyes': 0,
+    'Keyes': 543,
     'The Maw': 0,
 }

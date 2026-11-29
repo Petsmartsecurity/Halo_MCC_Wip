@@ -78,16 +78,18 @@ class KillMilestoneProgressionPercent(Range):
 class KillDifficulty(Choice):
     """
     Which difficulty the milestone cap is calibrated for. Normal is measured (one complete playthrough of each
-    mission); Legendary is measured for Halo (CE), 343 Guilty Spark and The Library (one complete run each, many
+    mission); Legendary is measured for Halo (CE), 343 Guilty Spark, The Library and Keyes (one complete run each, many
     more kills than Normal in the Flood missions) and provisional elsewhere; Heroic is provisional. Milestones above
     kill_milestone_progression_percent never hold progression whatever you choose.
 
     normal:    The measured Normal count of each mission. Other difficulties spawn a similar number of enemies, but
                a few squads are smaller on Legendary, so a Legendary player may end a run below it.
     heroic:    Provisional: the same measured Normal count.
-    legendary: The measured Legendary count where one exists (Halo 158, 343 Guilty Spark 235, The Library 871).
-               Elsewhere provisional: the measured Normal count, scaled down by (Legendary / Normal enemies placed
-               on the map) in the two missions where Legendary has fewer (Halo CE, The Truth and Reconciliation).
+    legendary: The measured Legendary count where one exists (Halo 158, 343 Guilty Spark 235, The Library 871,
+               Keyes 543). Elsewhere provisional: the larger of the measured Normal count (scaled down by Legendary /
+               Normal enemies placed in the two missions where Legendary has fewer, Halo CE and The Truth and
+               Reconciliation) and 70 percent of the hostile enemies placed on Legendary (every run measured so far
+               produced at least 59 percent of what is placed).
     """
     display_name = "Kill Difficulty"
     option_normal = 0

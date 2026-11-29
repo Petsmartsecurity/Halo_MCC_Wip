@@ -30,7 +30,7 @@ Review tiers: T1 = gates + orchestrator diff read; T2 = T1 + Opus QA (rules in t
   options) need 4.3 and spawn-squad origin tracking (death-time squad is the destination).
 - 6.1 apworld WorldTestBase across every option combo + seeded smoke tests; 6.2 local end-to-end with a scripted pipe client;
   6.3 in-game soak by the user (regression list `docs/qa/regression.md`); 6.4 Opus review of the full fork diff vs upstream (T2).
-- 6.R not done: Heroic/Legendary telemetry to replace the provisional basis rules; a Flood run of 343 Guilty Spark with swarm
+- 6.R not done: (Heroic/Legendary telemetry optional since 2026-11-28: scan fallback, see Decisions); a Flood run of 343 Guilty Spark with swarm
   logging (c10 has no infection checks); in-game soak of a multiworld seed with kill + infection checks; archipelago.gg hosting
   of a custom apworld (unverified); publishing.
 - 6.E effects: phase A and B1-B3 are statically verified only; need the game (PLAYTEST "Effects test", "phase B items").
@@ -59,5 +59,10 @@ H2/H3 base support is ours (ADR-004), the order is H2 -> H3 -> ODST -> Reach -> 
 - 2026-11-24: all hostile erases count (#11); `goal_mode` per_game / one_final (#13); Legendary-only H2 skulls are a YAML
   option, off by default, separate per-game skull items (#16). 2026-11-25: Heavy Gravity + Slow Motion retired (#15).
 - 2026-11-28: co-op = one shared slot, both launchers connect (#18).
+- 2026-11-28: no more kill-count measuring runs needed. A mission/difficulty with no complete run takes basis
+  `kill_ids.scan_basis` = 70% of the hostile enemies the map scan places (max milestone 56%, progression <=35% of the scan);
+  every run measured so far (CE Normal 10, CE Legendary 4, H2 Legendary 4: Cairo 115%, Outskirts 92%, Metropolis 102%,
+  Arbiter 67%) produced >=59%. CE Legendary provisional = max(Normal proxy, scan); H2 kill checks use it when they ship.
+  Measured runs that happen anyway still replace it (Keyes Legendary 543 added).
 - Open: at Phase 7, publish as our own fork or contribute upstream?
 - Rules for agents: `.claude/skills/halo-ap-orchestrator/SKILL.md`; hard safety rules there and in `CLAUDE.md`.

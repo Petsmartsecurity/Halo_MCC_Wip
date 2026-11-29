@@ -220,6 +220,12 @@
  },
  "d20": {
   "basis": 356,
+  "by_difficulty": {
+   "legendary": {
+    "basis": 543,
+    "swarm_basis": 879
+   }
+  },
   "runs": [
    {
     "complete": false,
@@ -234,6 +240,22 @@
     "file": "haloap_telemetry_20261123-215643.jsonl",
     "gen": 5,
     "swarm": 270
+   },
+   {
+    "complete": false,
+    "counted": 53,
+    "difficulty": "legendary",
+    "file": "haloap_telemetry_20261128-174219.jsonl",
+    "gen": 1,
+    "swarm": 14
+   },
+   {
+    "complete": true,
+    "counted": 543,
+    "difficulty": "legendary",
+    "file": "haloap_telemetry_20261128-174803.jsonl",
+    "gen": 1,
+    "swarm": 879
    }
   ],
   "swarm_basis": 270

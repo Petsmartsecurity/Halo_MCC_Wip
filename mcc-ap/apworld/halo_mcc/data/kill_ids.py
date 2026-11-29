@@ -53,24 +53,39 @@ def milestone_ks(count: int, interval: int, percent: int):
     return range(interval, milestone_cap(count, percent) + 1, interval)
 
 
+# Scan fallback (user 2026-11-28): a mission/difficulty with no measured complete run may take its basis from the static
+# map scan (hostile enemies placed on that difficulty). Every complete run measured so far (CE Normal 10, CE Legendary 4,
+# H2 Legendary 4; one run each) produced at least 59% of the scan (The Maw Normal 185/312), Flood missions far more
+# (The Library Legendary 197%). Basis = 70% of the scan, so the highest milestone (MAX_PERCENT 80 of it) asks for 56% of
+# the scan and progression (at most 50 of it) for 35%: below every measured run.
+SCAN_BASIS_PERCENT = 70
+
+
+def scan_basis(placed: int) -> int:
+    """Basis taken from the map scan alone: floor(placed * SCAN_BASIS_PERCENT / 100)."""
+    return placed * SCAN_BASIS_PERCENT // 100
+
+
 def basis_for(difficulty: str, normal_map: int, legendary_map: int, measured: int, legendary_measured: int = 0) -> int:
     """Enemy count the milestone cap is taken from, for one mission (PLAN 6.R). `measured` = counted kills in one complete
     Normal run (data/h1/kill_basis.json). normal: that. heroic: that too (no Heroic telemetry yet; Heroic spawns between
     Normal and Legendary, so the Normal figure is reachable). legendary: the measured complete Legendary run
-    (`legendary_measured`, kill_basis.json by_difficulty; user 2026-11-28) where one exists; otherwise the Normal figure,
-    scaled down by Legendary/Normal map count where Legendary has FEWER enemies (a30, a50); never scaled up."""
+    (`legendary_measured`, kill_basis.json by_difficulty; user 2026-11-28) where one exists; otherwise the larger of the
+    Normal figure (scaled down by Legendary/Normal map count where Legendary has FEWER enemies, a30 / a50; never scaled up)
+    and the scan fallback scan_basis(legendary_map) (user 2026-11-28)."""
     if difficulty == "legendary":
         if legendary_measured > 0:
             return legendary_measured
-        if legendary_map < normal_map:
-            return measured * legendary_map // normal_map
+        proxy = measured * legendary_map // normal_map if legendary_map < normal_map else measured
+        return max(proxy, scan_basis(legendary_map))
     return measured
 
 
 def datapackage_milestone_max_k(normal_map: int, legendary_map: int, measured: int, legendary_measured: int = 0) -> int:
     """Highest k kept in the data package: everything Amendment A already published, plus MAX_PERCENT of the measured basis
     (the larger of the Normal and the measured Legendary run). The data package only grows."""
-    return max(datapackage_max_k(normal_map, legendary_map), milestone_cap(max(measured, legendary_measured), MAX_PERCENT))
+    return max(datapackage_max_k(normal_map, legendary_map),
+               milestone_cap(max(measured, legendary_measured, scan_basis(legendary_map)), MAX_PERCENT))
 
 
 def infection_ks(swarm_basis: int, interval: int):

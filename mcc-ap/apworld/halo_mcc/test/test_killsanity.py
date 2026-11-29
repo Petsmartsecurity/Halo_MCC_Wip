@@ -2,7 +2,7 @@ from BaseClasses import CollectionState, LocationProgressType
 from .bases import MCCTestBase
 from ..data.halo_ce_kill_data import CE_KILL_DATA, CE_KILL_COUNTS, CE_KILL_BASIS, CE_KILL_BASIS_LEGENDARY
 from ..data.kill_ids import (basis_for, datapackage_max_k, datapackage_milestone_max_k, infection_id, infection_ks,
-                             infection_name, milestone_cap, milestone_id, milestone_ks, milestone_name)
+                             infection_name, milestone_cap, milestone_id, milestone_ks, milestone_name, scan_basis)
 
 INT32_MAX = 2**31 - 1
 
@@ -146,20 +146,25 @@ class TestProgressionPercentOption(KillTestBase):
 class TestMilestonesLegendaryProvisional(KillTestBase):
     options = {"kill_milestone_interval": 25, "kill_milestone_max_percent": 50, "kill_difficulty": "legendary"}
 
-    def test_exact_and_never_above_normal(self):
+    def test_exact_and_provisional_rule(self):
         got = self.milestone_locations()
         self.assertEqual({n: l.address for n, l in got.items()}, expected_milestones(25, 50, "legendary"))
-        normal = expected_milestones(25, 50, "normal")
         measured = {lvl for lvl, v in CE_KILL_BASIS_LEGENDARY.items() if v > 0}
-        # provisional missions: never more than the measured Normal basis
-        self.assertLessEqual({n for n in got if n.split(" - ")[0] not in measured}, set(normal))
+        # provisional missions: the larger of the (down-scaled) Normal basis and the scan fallback (user 2026-11-28)
         for level, (_, n, l) in CE_KILL_COUNTS.items():
+            m = CE_KILL_BASIS[level][1]
             if level in measured:
                 self.assertEqual(count_for(level, "legendary"), CE_KILL_BASIS_LEGENDARY[level])
-            elif l >= n:
-                self.assertEqual(count_for(level, "legendary"), CE_KILL_BASIS[level][1])
             else:
-                self.assertLess(count_for(level, "legendary"), CE_KILL_BASIS[level][1])
+                proxy = m if l >= n else m * l // n
+                self.assertEqual(count_for(level, "legendary"), max(proxy, scan_basis(l)))
+
+    def test_scan_fallback_below_every_measured_run(self):
+        # the highest milestone the scan fallback could ask for stays below every complete run measured so far
+        for level, (_, n, l) in CE_KILL_COUNTS.items():
+            self.assertLessEqual(milestone_cap(scan_basis(n), 80), CE_KILL_BASIS[level][1], level)
+            if CE_KILL_BASIS_LEGENDARY[level]:
+                self.assertLessEqual(milestone_cap(scan_basis(l), 80), CE_KILL_BASIS_LEGENDARY[level], level)
 
 
 class TestMilestonesHeroicProvisional(KillTestBase):
