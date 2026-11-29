@@ -1,5 +1,5 @@
 #pragma once
-// CE effect items on the launcher side (ADR-005, research 3.5). AP replays EVERY received item on each connect; mission and
+// Effect items (any game) on the launcher side (ADR-005, research 3.5). AP replays EVERY received item on each connect; mission and
 // skull items are idempotent, effects are not. This keeps, per seed + slot (file haloap_effects_<hash>.txt next to the
 // pending file):
 //   - the cursor: the highest AP item index already taken over. An effect item with index <= cursor is never forwarded again.
@@ -14,7 +14,7 @@
 
 namespace haloap {
 
-    // CE effect item ids: 80000 + game*1000 + k (apworld items.py); only the CE block is handled.
+    // Effect item ids: 80000 + game*1000 + k (apworld items.py); the block is shared by all games (ADR-006 1).
     constexpr int64_t kEffectIdFirst = 81000;
     constexpr int64_t kEffectIdLast = 81999;
     inline bool IsEffectItemId(int64_t id) { return id >= kEffectIdFirst && id <= kEffectIdLast; }

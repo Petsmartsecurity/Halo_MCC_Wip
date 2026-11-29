@@ -116,3 +116,67 @@ class TestEffectPool(unittest.TestCase):
         mw, items = pool({"effect_items": True, "ce_enabled": False, "h2_enabled": True})
         self.assertEqual([i for i in items if i.name.startswith(("Effect:", "Trap:"))], [])
         self.assertEqual(mw.worlds[1].fill_slot_data()["effect_items"], 0)
+
+
+class TestCompletenessRule(unittest.TestCase):
+    """ADR-006 4: a slot is generated only if every enabled game supports it; effects are on only when that set is non-empty."""
+
+    class FakeWorld:
+        def __init__(self, games, effect_items=1):
+            self._games = games
+            self.options = type("O", (), {"effect_items": effect_items})()
+
+        def enabled_games(self):
+            return self._games
+
+    def test_ce_only_pool_is_the_whole_ce_table(self):
+        from .. import items
+        w = self.FakeWorld(["CE"])
+        self.assertEqual(items.effect_pool(w), items.CE_EFFECT_ITEMS)
+        self.assertTrue(items.effects_enabled(w))
+        self.assertFalse(items.effects_enabled(self.FakeWorld(["CE"], effect_items=0)))
+
+    def test_every_pooled_slot_has_a_support_entry(self):
+        from .. import items
+        self.assertLessEqual({i[1] for i in items.CE_EFFECT_ITEMS}, set(items.EFFECT_SUPPORT))
+
+    def test_a_game_without_cells_empties_the_pool(self):
+        from .. import items
+        for games in (["H2"], ["CE", "H2"], []):  # no H2 cells until F3
+            w = self.FakeWorld(games)
+            self.assertEqual(items.effect_pool(w), [], games)
+            self.assertFalse(items.effects_enabled(w), games)
+
+    def test_support_of_both_games_keeps_only_shared_slots(self):
+        from .. import items
+        saved = dict(items.EFFECT_SUPPORT)
+        try:
+            items.EFFECT_SUPPORT[81001] = {"CE", "H2"}
+            items.EFFECT_SUPPORT[81011] = {"CE", "H2"}
+            w = self.FakeWorld(["CE", "H2"])
+            self.assertEqual({i[1] for i in items.effect_pool(w)}, {81001, 81011})
+            self.assertTrue(items.effects_enabled(w))
+            self.assertEqual({i[1] for i in items.effect_pool(self.FakeWorld(["CE"]))}, {i[1] for i in items.CE_EFFECT_ITEMS})
+        finally:
+            items.EFFECT_SUPPORT.clear()
+            items.EFFECT_SUPPORT.update(saved)
+
+    def test_filler_draw_never_swaps_kinds(self):
+        # QA F1 m2: the chosen kind (by trap_percentage) is empty for the enabled games -> plain "filler", never the other kind
+        import random
+        from .. import items
+        saved = dict(items.EFFECT_SUPPORT)
+        try:
+            for traps_supported, pct, want in ((False, 100, {"filler"}), (False, 0, {"Effect: Medkit", "Effect: Sniper Rifle Drop"}),
+                                               (True, 0, {"filler"}), (True, 100, {"Trap: Shields Down"})):
+                for k in list(items.EFFECT_SUPPORT):
+                    both = k in (81001, 81003) if not traps_supported else k == 81101
+                    items.EFFECT_SUPPORT[k] = {"CE", "H2"} if both else {"CE"}
+                w = self.FakeWorld(["CE", "H2"])
+                w.random = random.Random(1)
+                w.options.trap_percentage = type("T", (), {"value": pct})()
+                for _ in range(20):
+                    self.assertIn(items.get_filler_item_name(w), want, (traps_supported, pct))
+        finally:
+            items.EFFECT_SUPPORT.clear()
+            items.EFFECT_SUPPORT.update(saved)

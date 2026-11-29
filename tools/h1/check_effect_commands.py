@@ -9,12 +9,24 @@ hooks/effect_native_logic.h and the row a one-shot. The baseline pins the resolv
 import json, pathlib, re, struct, sys
 
 LITERALS = {'true', 'false'}
-ROW = re.compile(r'\{\s*(\d+),\s*"([^"]*)",\s*"([^"]*)",\s*"([^"]*)",\s*(\d+),\s*"([^"]*)",\s*(true|false)\s*\}')
+# ADR-006: slot rows { id, "name", trap, durationMs, "group" } and cell rows { id, Game::Ce, "apply", "undo" }
+SLOT = re.compile(r'\{\s*(\d+),\s*"([^"]*)",\s*(true|false),\s*(\d+),\s*"([^"]*)"\s*\}')
+CELL = re.compile(r'\{\s*(\d+),\s*Game::(\w+),\s*"([^"]*)",\s*"([^"]*)"\s*\}')
+
+
+def parse_slots(text):
+    return [dict(id=int(a), name=b, trap=c == 'true', ms=int(d), group=e) for a, b, c, d, e in SLOT.findall(text)]
+
+
+def parse_cells(text):
+    return [dict(id=int(a), game=b.lower(), apply=c, undo=d) for a, b, c, d in CELL.findall(text)]
 
 
 def parse_table(text):
-    rows = [dict(id=int(a), name=b, apply=c, undo=d, ms=int(e), group=f, trap=g == 'true') for a, b, c, d, e, f, g in ROW.findall(text)]
-    return rows
+    """one merged row per cell: the cell's own fields (game, apply, undo) plus its slot's (name, trap, ms, group); a cell whose
+    slot is missing is left out (main() then sees fewer rows than cells)"""
+    slots = {r['id']: r for r in parse_slots(text)}
+    return [{**slots[c['id']], **c} for c in parse_cells(text) if c['id'] in slots]
 
 
 def tokens(cmd):
@@ -191,10 +203,13 @@ def native_ops(logic_text):
 
 
 def check(rows, dll, ops=None):
-    """ops: the set of native op names (None = the table must not use native rows)"""
+    """ops: the set of native op names (None = the table must not use native rows). Only CE cells are checked against halo1.dll
+    (a row without a 'game' key is CE); other games' cells are ignored until their own gate exists."""
     img = Image(dll)
     errors, resolved = [], {}
     for r in rows:
+        if r.get('game', 'ce') != 'ce':
+            continue
         if r['apply'].startswith('native:'):
             # phase B (ADR-005): no HaloScript text; the op must exist in the DLL's op table, be a one-shot with no undo
             op = r['apply'][len('native:'):]
@@ -239,10 +254,10 @@ def main(argv):
     flags = [a for a in argv if a.startswith('--')]
     args = [a for a in argv if not a.startswith('--')]
     text = pathlib.Path(args[0]).read_text(encoding='utf-8')
-    rows = parse_table(text)
+    slots, cells, rows = parse_slots(text), parse_cells(text), parse_table(text)
     declared = len(re.findall(r'^\s*\{\s*\d{5},', text, re.M))
-    if not rows or declared != len(rows):
-        print(f'effect-commands: parsed {len(rows)} rows but the table has {declared}')
+    if not rows or declared != len(slots) + len(cells) or len(rows) != len(cells):
+        print(f'effect-commands: parsed {len(slots)} slots + {len(cells)} cells ({len(rows)} joined) but the table has {declared} rows')
         return 1
     logic = pathlib.Path(args[0]).with_name('effect_native_logic.h')
     ops = native_ops(logic.read_text(encoding='utf-8')) if logic.exists() else None
@@ -258,7 +273,7 @@ def main(argv):
     for e in errors:
         print('FAIL', e)
     natives = sum(1 for r in rows if r['apply'].startswith('native:'))
-    print(f'effect-commands: {len(rows)} effects ({natives} native), {len(resolved)} script names checked, {len(errors)} problems')
+    print(f'effect-commands: {len(rows)} cells ({natives} native), {len(resolved)} script names checked, {len(errors)} problems')
     return 1 if errors else 0
 
 

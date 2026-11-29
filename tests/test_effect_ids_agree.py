@@ -16,6 +16,13 @@ def apworld_effects():
     return {int(i): (n, c, int(w)) for n, i, c, w in re.findall(r'\("([^"]+)", (\d+), ItemClassification\.(\w+), (\d+)\)', block)}
 
 
+def apworld_support():
+    """{slot id: set of game codes} from items.py EFFECT_SUPPORT (one `id: {"CE"},` line per slot)."""
+    src = (ROOT / 'mcc-ap/apworld/halo_mcc/items.py').read_text(encoding='utf-8')
+    block = src[src.index('EFFECT_SUPPORT'):src.index('EFFECT_BY_NAME')]
+    return {int(i): set(re.findall(r'"(\w+)"', g)) for i, g in re.findall(r'(\d+): \{([^}]*)\}', block)}
+
+
 def apworld_retired():
     """{id: (name, classification word)} from items.py CE_EFFECT_RETIRED."""
     src = (ROOT / 'mcc-ap/apworld/halo_mcc/items.py').read_text(encoding='utf-8')
@@ -28,8 +35,21 @@ class TestEffectTable(unittest.TestCase):
         self.rows = cec.parse_table(TABLE.read_text(encoding='utf-8'))
 
     def test_rows_parsed(self):
-        self.assertEqual(len(self.rows), len(re.findall(r'^\s*\{\s*\d{5},', TABLE.read_text(encoding='utf-8'), re.M)))
+        text = TABLE.read_text(encoding='utf-8')
+        slots, cells = cec.parse_slots(text), cec.parse_cells(text)
+        self.assertEqual(len(slots) + len(cells), len(re.findall(r'^\s*\{\s*\d{5},', text, re.M)))
+        self.assertEqual(len(self.rows), len(cells))                       # every cell has its slot
+        self.assertEqual(len({s['id'] for s in slots}), len(slots))
+        self.assertEqual(len({(c['id'], c['game']) for c in cells}), len(cells))
         self.assertGreaterEqual(len(self.rows), 7)
+
+    def test_effect_support_equals_dll_cells(self):
+        # ADR-006 4: the apworld's completeness rule reads EFFECT_SUPPORT; it must be exactly the games that have a cell
+        cells = {}
+        for c in cec.parse_cells(TABLE.read_text(encoding='utf-8')):
+            cells.setdefault(c['id'], set()).add(c['game'].upper())
+        self.assertEqual(apworld_support(), cells)
+        self.assertLessEqual(set(apworld_effects()), set(cells))          # every generated item has a cell somewhere
 
     def test_dll_table_matches_apworld(self):
         ap = apworld_effects()
@@ -103,8 +123,8 @@ class TestChecker(unittest.TestCase):
 
     def test_synthetic_image(self):
         # a minimal PE-like blob is overkill: check the row parser and error paths with a crafted table instead
-        rows = cec.parse_table('{ 81001, "A", "(f 1)", "(g)", 0, "", false },')
-        self.assertEqual(rows[0]['undo'], '(g)')
+        rows = cec.parse_table('{ 81001, "A", false, 0, "" },\n{ 81001, Game::Ce, "(f 1)", "(g)" },')
+        self.assertEqual((rows[0]['undo'], rows[0]['game'], rows[0]['name']), ('(g)', 'ce', 'A'))
         _, errors = cec.check(rows, self._tiny_pe())
         self.assertTrue(any('not a function' in e for e in errors))
         self.assertTrue(any('one-shot must not' in e for e in errors))
@@ -134,6 +154,14 @@ class TestTypeCheck(unittest.TestCase):
         for bad in ('(a', 'a)', '(a))', '(a) b', ''):
             with self.assertRaises(ValueError, msg=bad):
                 cec.parse_sexpr(bad)
+
+    def test_other_games_cells_are_ignored(self):
+        pe = TestChecker._tiny_pe()
+        text = '{ 81001, "A", false, 0, "" },\n{ 81001, Game::H2, "(no_such_function 1)", "" },'
+        rows = cec.parse_table(text)
+        self.assertEqual(rows[0]['game'], 'h2')
+        self.assertEqual(cec.check(rows, pe)[1], [])                              # not checked against halo1.dll
+        self.assertTrue(cec.check([dict(rows[0], game='ce')], pe)[1])             # the same cell as CE is
 
     def test_native_rows_checked_without_the_dll(self):
         pe = TestChecker._tiny_pe()

@@ -1,5 +1,5 @@
 #pragma once
-// Pure logic of the CE effect queue (ADR-005). No game memory, no Windows, no clock of its own (the caller passes
+// Pure logic of the effect queue (ADR-005, ADR-006). No game memory, no Windows, no clock of its own (the caller passes
 // `nowMs`), so mcc-ap/tests/test_effects.cpp can drive it with a fake clock. NOT thread-safe: the owner (effects.cpp) locks.
 //
 // Rules (QUESTIONS #15 defaults, research 3.1/3.2): an effect is HELD, never dropped, until it can apply; at most one
@@ -12,6 +12,12 @@
 // Gravity and game speed live in checkpointed game state (QA M1): a checkpoint taken while one is active brings it back after a
 // revert with no timer left. So once an effect of such a group (kStateGroups) has run, its neutral command is re-posted every
 // kReassertMs whenever no effect of that group is active, and once in every following mission (idempotent).
+// ADR-006: the queue holds game-neutral slots; Tick picks the cell of the game the Gate reports (an item with no cell for it
+// stays held), a new index for a slot that is already pending MERGES into it (one-shots collapse, timed durations add up to 3x
+// the base; the merged index counts as applied and the caller acks it), and Gate::coopHold holds everything.
+// Undo/cleanup/re-assert commands belong to the game whose cell produced them and are only posted while that game is live
+// (QA F1 M1): the neutral CE gravity command never goes into an H2 mission; it waits for the next CE mission.
+#include <algorithm>
 #include <cstdint>
 #include <cstdlib>
 #include <deque>
@@ -20,6 +26,7 @@
 #include <set>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "effect_table.h"
@@ -40,16 +47,20 @@ namespace fx {
         bool engineReady = false;   // engine object + original slot-9 function resolved
         bool alive = true;          // phase A cannot read it (see header): callers leave it true
         bool cutscene = false;      // phase A cannot read it: callers leave it false
+        Game game = Game::None;     // the game whose hooks report "in mission" (ADR-006 3)
+        bool coopHold = false;      // ADR-006 7 placeholder: holds everything while true (nothing sets it yet)
     };
 
     struct Action {
         enum Kind { Apply, Undo, Cleanup, Reassert } kind;
         int id = 0;                 // item id (Apply) or the id whose undo this is
         long index = -1;            // AP item index (Apply only)
+        int durationMs = 0;         // Apply: the (merged) duration this application runs for
         std::string command;        // HaloScript, without "HS: "
+        Game game = Game::None;     // the game this command belongs to (its cell's game)
     };
 
-    enum class Enqueue { Queued, Duplicate, AlreadyApplied, UnknownId, Full };
+    enum class Enqueue { Queued, Merged, Duplicate, AlreadyApplied, UnknownId, Full };  // Merged: the caller acks it like an applied item
 
     // "EFFECT: <id> <index>" -> (id, index). Strict: two non-negative decimal integers, nothing else.
     inline std::optional<std::pair<int, long>> ParseEffectMessage(std::string_view m) {
@@ -78,12 +89,20 @@ namespace fx {
         // The launcher re-sends everything it has not seen applied after each (re)connect, so an index already queued or
         // applied in this process is a Duplicate (ignored; the first copy is still in flight or done).
         Enqueue Add(int id, long index) {
-            if (!FindEffect(id)) return Enqueue::UnknownId;
+            const SlotDef* slot = FindSlot(id);
+            if (!slot) return Enqueue::UnknownId;
             if (m_applied.count(index)) return Enqueue::AlreadyApplied;  // its ack may have been lost: the caller re-acks
             if (m_seen.count(index)) return Enqueue::Duplicate;
+            for (auto& p : m_pending) {  // ADR-006 5: the slot is already waiting: fold this one into it (no backlog flood)
+                if (p.id != id) continue;
+                if (slot->durationMs > 0) p.durationMs = (std::min)(p.durationMs + slot->durationMs, 3 * slot->durationMs);  // (parens: windows.h defines min)
+                m_seen.insert(index);
+                m_applied.insert(index);  // accounted for: a re-send is AlreadyApplied (re-acked), never queued again
+                return Enqueue::Merged;
+            }
             if (m_pending.size() >= kQueueMax) return Enqueue::Full;
             m_seen.insert(index);
-            m_pending.push_back({ id, index });
+            m_pending.push_back({ id, index, slot->durationMs });
             return Enqueue::Queued;
         }
 
@@ -99,17 +118,27 @@ namespace fx {
         void Failed(const Action& a, uint64_t nowMs) {
             m_retryAtMs = nowMs + kRetryMs;
             if (a.kind == Action::Apply) {
-                const EffectDef* d = FindEffect(a.id);
-                if (d && d->durationMs > 0 && d->undo[0]) {
+                const SlotDef* d = FindSlot(a.id);
+                if (d && d->durationMs > 0) {
                     auto it = m_active.find(d->group);
                     if (it != m_active.end() && it->second.id == a.id) m_active.erase(it);
                 }
-                m_applied.erase(a.index);
-                m_pending.push_front({ a.id, a.index });
+                bool folded = false;
+                for (auto& p : m_pending) {  // QA F1 m1: a same-slot index queued while this one was in flight: one entry, not two
+                    if (p.id != a.id) continue;
+                    if (d && d->durationMs > 0) p.durationMs = (std::min)(p.durationMs + a.durationMs, 3 * d->durationMs);
+                    m_foldedAcks.push_back({ a.id, a.index });  // accounted for (stays in m_applied): the caller acks it
+                    folded = true;
+                    break;
+                }
+                if (!folded) {
+                    m_applied.erase(a.index);
+                    m_pending.push_front({ a.id, a.index, a.durationMs });
+                }
                 m_hasApplied = m_hadApplied;
                 m_lastApplyMs = m_prevApplyMs;
             } else if (a.kind == Action::Undo || a.kind == Action::Cleanup) {
-                m_cleanup.insert(a.command);
+                m_cleanup.insert({ a.game, a.command });
             }
         }
 
@@ -119,39 +148,45 @@ namespace fx {
             if (g.inMission && !m_wasIn) m_enteredMs = nowMs;  // entered a mission: settle clock
             if (!g.inMission && m_wasIn) VoidTimers();  // left it: this mission's timers are void
             m_wasIn = g.inMission;
-            if (!g.inMission || !g.engineReady) return out;  // hold everything (timers cannot run: they are void outside)
+            if (!g.inMission || !g.engineReady || g.coopHold) return out;  // hold everything (timers cannot run: they are void outside)
 
             for (auto it = m_active.begin(); it != m_active.end();) {  // expiry first: an undo is never delayed by the gap
                 if (nowMs >= it->second.expireMs) {
-                    out.push_back({ Action::Undo, it->second.id, -1, it->second.undo });
-                    auto st = m_state.find(it->first);
+                    out.push_back({ Action::Undo, it->second.id, -1, 0, it->second.undo, it->second.game });
+                    auto st = m_state.find({ it->second.game, it->first });
                     if (st != m_state.end()) st->second.nextMs = nowMs + kReassertMs;  // the undo itself is the first neutral post
                     it = m_active.erase(it);
                 } else ++it;
             }
             if (Since(nowMs, m_enteredMs) < kSettleMs) return out;
             if (nowMs >= m_retryAtMs) {
-                for (const auto& u : m_cleanup) out.push_back({ Action::Cleanup, 0, -1, u });
-                m_cleanup.clear();
+                for (auto c = m_cleanup.begin(); c != m_cleanup.end();) {  // only the live game's; the rest waits for its game
+                    if (c->first != g.game) { ++c; continue; }
+                    out.push_back({ Action::Cleanup, 0, -1, 0, c->second, c->first });
+                    c = m_cleanup.erase(c);
+                }
             }
-            for (auto& [group, st] : m_state) {  // QA M1: keep neutral while no effect of the group runs
-                if (!st.touched || m_active.count(group) || nowMs < st.nextMs || nowMs < m_retryAtMs) continue;
-                out.push_back({ Action::Reassert, 0, -1, GroupUndo(group) });
+            for (auto& [key, st] : m_state) {  // QA M1: keep neutral while no effect of the group runs
+                if (key.first != g.game || !st.touched || m_active.count(key.second) || nowMs < st.nextMs || nowMs < m_retryAtMs) continue;
+                out.push_back({ Action::Reassert, 0, -1, 0, st.undo, key.first });
                 st.nextMs = nowMs + kReassertMs;
             }
 
             if (nowMs < m_retryAtMs) return out;
             if (!g.alive || g.cutscene || (m_hasApplied && Since(nowMs, m_lastApplyMs) < kMinGapMs)) return out;
             for (auto it = m_pending.begin(); it != m_pending.end(); ++it) {  // first item that may go now; order otherwise kept
-                const EffectDef* d = FindEffect(it->id);
+                const SlotDef* d = FindSlot(it->id);
+                const CellDef* c = FindCell(it->id, g.game);
+                if (!c) continue;  // no cell for the live game: held (ADR-006 3)
                 if (d->trap && Since(nowMs, m_enteredMs) < kTrapSettleMs) continue;
-                out.push_back({ Action::Apply, it->id, it->index, d->apply });
-                if (d->durationMs > 0 && d->undo[0]) {
+                out.push_back({ Action::Apply, it->id, it->index, it->durationMs, c->apply, g.game });
+                if (it->durationMs > 0 && c->undo[0]) {
                     // same group: the new effect replaces the old timer (its undo would end the new one early)
-                    m_active[d->group] = { it->id, nowMs + static_cast<uint64_t>(d->durationMs), d->undo };
+                    m_active[d->group] = { it->id, nowMs + static_cast<uint64_t>(it->durationMs), c->undo, g.game };
                 }
                 if (IsStateGroup(d->group)) {
-                    auto& st = m_state[d->group];
+                    auto& st = m_state[{ g.game, d->group }];
+                    st.undo = c->undo;
                     st.touched = true;
                     st.everTouched = true;
                     st.nextMs = nowMs + kReassertMs;
@@ -170,6 +205,8 @@ namespace fx {
         size_t Pending() const { return m_pending.size(); }
         size_t ActiveTimers() const { return m_active.size(); }
         size_t DeferredUndos() const { return m_cleanup.size(); }
+        // Indexes folded into a pending entry by Failed() (QA F1 m1): the caller acks them like applied ones, once.
+        std::vector<std::pair<int, long>> TakeFoldedAcks() { return std::exchange(m_foldedAcks, {}); }
         bool Applied(long index) const { return m_applied.count(index) != 0; }
 
     private:
@@ -179,33 +216,29 @@ namespace fx {
             for (const char* s : kStateGroups) if (g == s) return true;
             return false;
         }
-        static std::string GroupUndo(const std::string& group) {
-            for (size_t i = 0; i < kEffectCount; i++)
-                if (group == kEffects[i].group && kEffects[i].undo[0]) return kEffects[i].undo;
-            return {};
-        }
         // Mission change: running timers end (their undo is deferred to the next playable window), the per-mission re-assert
         // stops, and every state group that was ever used gets its neutral command once in the next mission.
         void VoidTimers() {
-            for (auto& [group, a] : m_active) m_cleanup.insert(a.undo);
+            for (auto& [group, a] : m_active) m_cleanup.insert({ a.game, a.undo });
             m_active.clear();
-            for (auto& [group, st] : m_state) {
-                if (st.everTouched) m_cleanup.insert(GroupUndo(group));
+            for (auto& [key, st] : m_state) {
+                if (st.everTouched) m_cleanup.insert({ key.first, st.undo });
                 st.touched = false;
             }
         }
-        struct Item { int id; long index; };
-        struct State { bool touched = false, everTouched = false; uint64_t nextMs = 0; };
-        std::map<std::string, State> m_state;
+        struct Item { int id; long index; int durationMs; };
+        struct State { bool touched = false, everTouched = false; uint64_t nextMs = 0; std::string undo; };
+        std::map<std::pair<Game, std::string>, State> m_state;  // (game, group)
+        std::vector<std::pair<int, long>> m_foldedAcks;
         std::set<long> m_applied;
         uint64_t m_retryAtMs = 0;
         uint64_t m_prevApplyMs = 0;
         bool m_hadApplied = false;
-        struct Active { int id; uint64_t expireMs; std::string undo; };
+        struct Active { int id; uint64_t expireMs; std::string undo; Game game; };
         std::deque<Item> m_pending;
         std::set<long> m_seen;
         std::map<std::string, Active> m_active;
-        std::set<std::string> m_cleanup;
+        std::set<std::pair<Game, std::string>> m_cleanup;  // (game, command)
         uint64_t m_enteredMs = 0;
         uint64_t m_lastApplyMs = 0;
         bool m_hasApplied = false;

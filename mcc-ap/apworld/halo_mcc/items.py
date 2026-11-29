@@ -46,12 +46,39 @@ CE_EFFECT_ITEMS: list[tuple[str, int, ItemClassification, int]] = [
     ("Effect: Ammo Refill", 81010, ItemClassification.filler, 3),
     ("Trap: Shields Down", 81101, ItemClassification.trap, 3),
 ]
+# Which games can apply each effect slot (ADR-006 4): a Python mirror of the DLL's cell table (hooks/effect_table.h kCells), tied to it
+# cell by cell by tests/test_effect_ids_agree.py. One line per slot (the test reads it with a regex). 81104 / 81105 are retired but the
+# DLL still has their cells, so they are listed. Add "H2" here only together with the H2 cell in the DLL.
+EFFECT_SUPPORT: dict[int, set[str]] = {
+    81001: {"CE"},
+    81003: {"CE"},
+    81004: {"CE"},
+    81005: {"CE"},
+    81006: {"CE"},
+    81007: {"CE"},
+    81008: {"CE"},
+    81009: {"CE"},
+    81010: {"CE"},
+    81011: {"CE"},
+    81012: {"CE"},
+    81013: {"CE"},
+    81101: {"CE"},
+    81104: {"CE"},
+    81105: {"CE"},
+}
 EFFECT_BY_NAME = {**CE_EFFECT_RETIRED, **{name: (item_id, cls) for name, item_id, cls, _ in CE_EFFECT_ITEMS}}
 
 
+def effect_pool(world) -> list[tuple[str, int, ItemClassification, int]]:
+    # ADR-006 4: a slot is generated only if EVERY enabled game can apply it, so a held item always has a game that can apply it
+    games = set(world.enabled_games())
+    if not games:
+        return []
+    return [i for i in CE_EFFECT_ITEMS if games <= EFFECT_SUPPORT.get(i[1], set())]
+
+
 def effects_enabled(world) -> bool:
-    # CE-only: the DLL effects exist for Halo CE; without CE nothing could apply them
-    return bool(world.options.effect_items) and bool(world.options.ce_enabled)
+    return bool(world.options.effect_items) and bool(effect_pool(world))
 
 
 # create our own item object that has the game set correctly, everything else is the same as the base item object
@@ -75,9 +102,12 @@ def get_item_name_to_id():
 def get_filler_item_name(world):
     if not effects_enabled(world):
         return "filler"  # no random draw: a seed without effect_items keeps its exact RNG stream (ce_golden)
-    traps = [i for i in CE_EFFECT_ITEMS if i[2] == ItemClassification.trap]
-    good = [i for i in CE_EFFECT_ITEMS if i[2] != ItemClassification.trap]
+    avail = effect_pool(world)
+    traps = [i for i in avail if i[2] == ItemClassification.trap]
+    good = [i for i in avail if i[2] != ItemClassification.trap]
     pool = traps if world.random.random() * 100 < world.options.trap_percentage.value else good
+    if not pool:
+        return "filler"  # the chosen kind is not supported by every enabled game: never swap kinds (trap_percentage 0 = no traps)
     return world.random.choices([i[0] for i in pool], weights=[i[3] for i in pool])[0]
 
 

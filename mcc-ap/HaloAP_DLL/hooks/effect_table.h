@@ -1,10 +1,11 @@
 #pragma once
-// The one table of Halo CE effect items (ADR-005, docs/research/item-effects.md 2.4 / 4.2). Pure data, no includes beyond
+// The tables of effect items (so far only Halo CE cells) (ADR-005, docs/research/item-effects.md 2.4 / 4.2). Pure data, no includes beyond
 // <cstddef>, so the native tests, tools/h1/check_effect_commands.py (gate `effect-commands`: every HaloScript name below must
 // exist in halo1.dll's script table) and tests/test_effect_ids_agree.py (ids/names/trap flags == apworld items.py) all read
 // this same file. Keep every row on ONE line: the Python readers parse them with a regex.
 //
-// Row = { AP item id, name, apply command, undo command ("" = none), duration in ms (0 = one-shot), undo group, trap }.
+// ADR-006: two tables. Slot row = { AP item id, name, trap, duration in ms (0 = one-shot), undo group }; cell row = { AP item id, game
+// (Game::Ce | Game::H2), apply command, undo command ("" = none) }. The queue picks the cell of the game in the mission.
 // Commands are HaloScript expressions without the "HS: " prefix (PostHaloScript adds it), or "native:<op>" (phase B, ADR-005: the op
 // runs inside the gateway detour, hooks/effect_native.*; <op> must be one of kOpNames in effect_native_logic.h, the gate checks it
 // and native rows are always one-shots). Timed effects of the same group
@@ -19,38 +20,73 @@
 namespace haloap {
 namespace fx {
 
-    struct EffectDef {
+    enum class Game { None, Ce, H2 };  // None = no mission running (or a game with no effect hooks)
+
+    // One game-neutral effect item (ADR-006 1): id, name, trap flag, duration in ms (0 = one-shot), undo group.
+    struct SlotDef {
         int id;
         const char* name;
-        const char* apply;
-        const char* undo;
+        bool trap;
         int durationMs;
         const char* group;
-        bool trap;
     };
 
-    // player 0's unit; "(unit (list_get (players) 0))" is the research doc's spelling (2.1: `unit` is the object -> unit cast)
-    constexpr EffectDef kEffects[] = {
-        { 81001, "Medkit", "(unit_set_current_vitality (unit (list_get (players) 0)) 9999 9999)", "", 0, "", false },
-        { 81003, "Sniper Rifle Drop", "native:sniper_drop", "", 0, "", false },
-        { 81004, "Shotgun Drop", "native:shotgun_drop", "", 0, "", false },
-        { 81005, "Magnum Drop", "native:magnum_drop", "", 0, "", false },
-        { 81006, "Rocket Launcher Drop", "native:rocket_drop", "", 0, "", false },
-        { 81007, "Overshield", "native:overshield", "", 0, "", false },
-        { 81008, "Active Camo", "native:active_camo", "", 0, "", false },
-        { 81009, "Grenade Pack", "native:grenade_pack", "", 0, "", false },
-        { 81010, "Ammo Refill", "native:ammo_refill", "", 0, "", false },
-        { 81011, "Invulnerable", "(set cheat_deathless_player true)", "(set cheat_deathless_player false)", 20000, "deathless", false },
-        { 81012, "Infinite Ammo", "(set cheat_infinite_ammo true)", "(set cheat_infinite_ammo false)", 30000, "ammo", false },
-        { 81013, "Moon Gravity", "(physics_set_gravity 0.4)", "(physics_constants_reset)", 30000, "gravity", false },
-        { 81101, "Shields Down", "native:shields_down", "", 0, "", true },
-        { 81104, "Heavy Gravity", "(physics_set_gravity 2.0)", "(physics_constants_reset)", 20000, "gravity", true },
-        { 81105, "Slow Motion", "(game_speed 0.5)", "(game_speed 1)", 15000, "speed", true },
+    // How one game applies a slot (ADR-006 2): a HaloScript line, or "native:<op>" (one-shot). `undo` "" = none; a timed slot
+    // (durationMs > 0) needs an undo in every cell.
+    struct CellDef {
+        int id;
+        Game game;
+        const char* apply;
+        const char* undo;
     };
-    constexpr size_t kEffectCount = sizeof(kEffects) / sizeof(kEffects[0]);
 
-    inline const EffectDef* FindEffect(int id) {
-        for (const auto& e : kEffects) if (e.id == id) return &e;
+    constexpr SlotDef kSlots[] = {
+        { 81001, "Medkit", false, 0, "" },
+        { 81003, "Sniper Rifle Drop", false, 0, "" },
+        { 81004, "Shotgun Drop", false, 0, "" },
+        { 81005, "Magnum Drop", false, 0, "" },
+        { 81006, "Rocket Launcher Drop", false, 0, "" },
+        { 81007, "Overshield", false, 0, "" },
+        { 81008, "Active Camo", false, 0, "" },
+        { 81009, "Grenade Pack", false, 0, "" },
+        { 81010, "Ammo Refill", false, 0, "" },
+        { 81011, "Invulnerable", false, 20000, "deathless" },
+        { 81012, "Infinite Ammo", false, 30000, "ammo" },
+        { 81013, "Moon Gravity", false, 30000, "gravity" },
+        { 81101, "Shields Down", true, 0, "" },
+        { 81104, "Heavy Gravity", true, 20000, "gravity" },
+        { 81105, "Slow Motion", true, 15000, "speed" },
+    };
+    constexpr size_t kSlotCount = sizeof(kSlots) / sizeof(kSlots[0]);
+
+    // CE cells (today's rows). player 0's unit: "(unit (list_get (players) 0))" is the research doc's spelling (2.1: `unit` is the object -> unit cast)
+    constexpr CellDef kCells[] = {
+        { 81001, Game::Ce, "(unit_set_current_vitality (unit (list_get (players) 0)) 9999 9999)", "" },
+        { 81003, Game::Ce, "native:sniper_drop", "" },
+        { 81004, Game::Ce, "native:shotgun_drop", "" },
+        { 81005, Game::Ce, "native:magnum_drop", "" },
+        { 81006, Game::Ce, "native:rocket_drop", "" },
+        { 81007, Game::Ce, "native:overshield", "" },
+        { 81008, Game::Ce, "native:active_camo", "" },
+        { 81009, Game::Ce, "native:grenade_pack", "" },
+        { 81010, Game::Ce, "native:ammo_refill", "" },
+        { 81011, Game::Ce, "(set cheat_deathless_player true)", "(set cheat_deathless_player false)" },
+        { 81012, Game::Ce, "(set cheat_infinite_ammo true)", "(set cheat_infinite_ammo false)" },
+        { 81013, Game::Ce, "(physics_set_gravity 0.4)", "(physics_constants_reset)" },
+        { 81101, Game::Ce, "native:shields_down", "" },
+        { 81104, Game::Ce, "(physics_set_gravity 2.0)", "(physics_constants_reset)" },
+        { 81105, Game::Ce, "(game_speed 0.5)", "(game_speed 1)" },
+    };
+    constexpr size_t kCellCount = sizeof(kCells) / sizeof(kCells[0]);
+
+    inline const SlotDef* FindSlot(int id) {
+        for (const auto& s : kSlots) if (s.id == id) return &s;
+        return nullptr;
+    }
+
+    // nullptr: this game has no cell for the slot (the item stays held there)
+    inline const CellDef* FindCell(int id, Game game) {
+        for (const auto& c : kCells) if (c.id == id && c.game == game) return &c;
         return nullptr;
     }
 

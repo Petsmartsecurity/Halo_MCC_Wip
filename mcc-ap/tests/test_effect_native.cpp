@@ -15,7 +15,7 @@ static int g_failures = 0;
 #define CHECK(cond) do { ++g_checks; if (!(cond)) { ++g_failures; \
     std::printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond); } } while (0)
 
-static Gate Playing() { Gate g; g.inMission = true; g.engineReady = true; return g; }
+static Gate Playing() { Gate g; g.inMission = true; g.engineReady = true; g.game = Game::Ce; return g; }
 
 int main() {
     // op names: every row "native:<x>" maps to exactly one op, unknown names map to None
@@ -38,13 +38,14 @@ int main() {
     // every native row of the table names a real op, is a one-shot, and traps are exactly the trap op
     {
         int natives = 0;
-        for (size_t i = 0; i < kEffectCount; i++) {
-            const Op op = OpFromCommand(kEffects[i].apply);
-            if (!IsNativeCommand(kEffects[i].apply)) continue;
+        for (size_t i = 0; i < kCellCount; i++) {
+            const Op op = OpFromCommand(kCells[i].apply);
+            if (!IsNativeCommand(kCells[i].apply)) continue;
             natives++;
+            const SlotDef* slot = FindSlot(kCells[i].id);
             CHECK(op != Op::None);
-            CHECK(kEffects[i].durationMs == 0 && !kEffects[i].undo[0]);
-            CHECK(kEffects[i].trap == IsTrapOp(op));
+            CHECK(slot && slot->durationMs == 0 && !kCells[i].undo[0]);
+            CHECK(slot && slot->trap == IsTrapOp(op));
         }
         CHECK(natives == 9);
     }

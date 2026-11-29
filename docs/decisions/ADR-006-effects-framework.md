@@ -1,0 +1,40 @@
+# ADR-006: Cross-game effects framework
+
+Status: accepted (user 2026-11-28). Extends ADR-005 (CE effects) and replaces its "CE only" scope. Research: `docs/research/h2-effects.md`,
+QA `docs/stage-reports/phase8-h2-E0-qa.md`.
+
+## Decisions
+1. **Slots, not per-game items.** An effect item is a game-neutral SLOT ("Medkit", "Infinite Ammo"): one AP item id, one name, applied in
+   whichever game is in a mission when it is due. The ids stay `81xxx` (ADR-005 numbering; the "1" is historical, the block is now
+   shared): good k 1..99, traps k 101..199, append-only, never renumbered. No per-game copies of an item.
+2. **One table, a column per game.** `HaloAP_DLL/hooks/effect_table.h` splits into slot rows `{id, name, trap, durationMs, group}` and
+   implementation cells `{id, game, apply, undo}` (game = `ce` | `h2` | later `h3` ...). A cell is a HaloScript line, `native:<op>` of
+   that game's native layer, or `skull:<name>` (decision 6). Same outcome, game-appropriate means: e.g. Medkit = CE health pack /
+   vitality, H2 = shields + health. Weapon drop cells use that game's per-map fallback chain (CE: ADR-005 phase B 6).
+3. **Dispatch in the DLL.** When an effect is due, the DLL picks the cell of the game whose hooks report "in mission". No cell for
+   that game: the item stays held (it never applies in the wrong game). The launcher does not route by game.
+4. **Completeness rule (generation).** A slot is put in a seed only if every game enabled in that slot has a cell for it. The apworld
+   reads support from a Python mirror (`EFFECT_SUPPORT`), and a test ties it to the DLL table cell by cell. So a held item always has a
+   game in the slot that can apply it. `effect_items` stops being CE-only: it is effective when the support set for the enabled games
+   is non-empty. A CE-only seed (and every `ce_golden` case) stays byte-identical.
+5. **No backlog flood.** While held, an effect whose slot is already pending MERGES into it: one-shots collapse (5 Grenade Packs held
+   = 1 applied), timed effects add their duration to the pending one (capped at 3x the base duration). A merged index is acked as
+   applied at merge time (it is accounted for), so it is never re-sent. Accepted consequence (QA F1 m3): if the primary
+   index is later skipped (unsupported / repeated native failure) or the process restarts, the merged ones are lost, not re-sent. The ADR-005 10 s gap, settle delays and the 64 limit stay.
+6. **Timed skulls** (`skull:<name>`) switch a skull on for the slot's duration in the live game, then restore the skull to the
+   player's own state (skullsanity / forced skulls): an owned skull is never switched off. New slots: 81014 Grunt Birthday Party
+   (good, harmless), traps 81108 Famine, 81109 Black Eye, 81110 Catch, 81111 Tilt, 81112 Blind. 81012 Infinite Ammo gets an H2 cell
+   `skull:bandana` (CE keeps `cheat_infinite_ammo`). Whether a skull toggled mid-mission takes effect at once is R (playtest).
+7. **Co-op: every player benefits** (user). Cells target all players where the command allows (`(players)` as an object_list). Because
+   H2 co-op runs a lockstep sim on both PCs and HaloScript does not replicate (QA M3), the DLL HOLDS every effect while the game is a
+   co-op/network game until the co-op runtime check shows a safe way (likely: both launchers apply the same effect to all players);
+   `sim=` / `coop=` are logged at game_start and complete. Solo is unaffected.
+
+## Build steps (PLAN 8.FX)
+- F1 framework: table split, dispatch by live game, merge rule, completeness test + apworld support mirror; CE column = today's rows
+  (CE behaviour unchanged except merging). T2 (launcher/DLL protocol + item/slot logic).
+- F2 timed skulls: `skull:` cells for CE (skull_hook mask) and H2 (`skull_set_active`), restore rule, new slots 81014, 81108-81112. T2.
+- F3 H2 phase A cells (HaloScript: 81001, 81011 via `object_cannot_take_damage`, 81013, 81101) with QA E0 fixes M1 (death-revert
+  signal), M2 (free-list depth >= 16 before a post), M3 (co-op hold). T2.
+- F4 user playtest: local server `/send <slot> <item>`; runtime checks from h2-effects.md (2, 6 with a death revert, 7, 10).
+- Later: H2 natives (drops, overshield, camo, grenades, ammo; 81012 CE-style), Disarmed / Plasma Pistol Swap / Live Grenade per game.

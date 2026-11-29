@@ -11,7 +11,7 @@ static int g_failures = 0;
 #define CHECK(cond) do { ++g_checks; if (!(cond)) { ++g_failures; \
     std::printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond); } } while (0)
 
-static Gate Playing() { Gate g; g.inMission = true; g.engineReady = true; return g; }
+static Gate Playing() { Gate g; g.inMission = true; g.engineReady = true; g.game = Game::Ce; return g; }
 
 int main() {
     // message parser
@@ -25,14 +25,25 @@ int main() {
     CHECK(!ParseEffectMessage("EFFECT: 99999999999 1"));
     CHECK(!ParseEffectMessage("ITEM_RECIVED: 81001 1"));
 
-    // table sanity: unique ids, timed effects have undo + group, one-shots have neither
-    for (size_t i = 0; i < kEffectCount; i++) {
-        for (size_t j = i + 1; j < kEffectCount; j++) CHECK(kEffects[i].id != kEffects[j].id);
-        CHECK(kEffects[i].id >= 81000 && kEffects[i].id < 82000);
-        CHECK(kEffects[i].apply[0] == '(' || std::string_view(kEffects[i].apply).substr(0, 7) == "native:");  // phase B rows run native ops
-        if (kEffects[i].apply[0] == 'n') CHECK(kEffects[i].durationMs == 0 && !kEffects[i].undo[0]);  // native rows are one-shots
-        if (kEffects[i].durationMs > 0) CHECK(kEffects[i].undo[0] == '(' && kEffects[i].group[0]);
-        else CHECK(!kEffects[i].undo[0]);
+    // table sanity (ADR-006): unique slots, one cell per (slot, game), every slot has a CE cell for now, timed slots have undo + group
+    // in every cell, one-shots have neither
+    for (size_t i = 0; i < kSlotCount; i++) {
+        const SlotDef& sl = kSlots[i];
+        for (size_t j = i + 1; j < kSlotCount; j++) CHECK(sl.id != kSlots[j].id);
+        CHECK(sl.id >= 81000 && sl.id < 82000);
+        CHECK(sl.durationMs == 0 || sl.group[0]);
+        CHECK(FindCell(sl.id, Game::Ce) != nullptr);
+        CHECK(FindCell(sl.id, Game::H2) == nullptr);                  // F3 adds the H2 cells
+    }
+    for (size_t i = 0; i < kCellCount; i++) {
+        const CellDef& c = kCells[i];
+        const SlotDef* sl = FindSlot(c.id);
+        CHECK(sl != nullptr && c.game != Game::None);
+        for (size_t j = i + 1; j < kCellCount; j++) CHECK(!(c.id == kCells[j].id && c.game == kCells[j].game));
+        CHECK(c.apply[0] == '(' || std::string_view(c.apply).substr(0, 7) == "native:");  // phase B rows run native ops
+        if (c.apply[0] == 'n') CHECK(sl && sl->durationMs == 0 && !c.undo[0]);  // native cells are one-shots
+        if (sl && sl->durationMs > 0) CHECK(c.undo[0] == '(');
+        else CHECK(!c.undo[0]);
     }
 
     // add: duplicates, unknown ids, capacity
@@ -43,9 +54,9 @@ int main() {
         CHECK(q.Add(81011, 1) == Enqueue::Duplicate);  // the index identifies the item
         CHECK(q.Add(12345, 2) == Enqueue::UnknownId);
         CHECK(q.Add(81002, 3) == Enqueue::UnknownId);                  // retired (QA M2): no command, never generated
-        for (int i = 10; i < 10 + 63; i++) CHECK(q.Add(81001, i) == Enqueue::Queued);
-        CHECK(q.Pending() == 64);
-        CHECK(q.Add(81001, 999) == Enqueue::Full);
+        // (the 64 limit can no longer be reached with 15 slots: a second index of a pending slot merges, see below)
+        for (int i = 10; i < 10 + 63; i++) CHECK(q.Add(81001, i) == Enqueue::Merged);
+        CHECK(q.Pending() == 1);
     }
 
     // held while not in a mission or engine not ready; applied after the settle delay; never twice
@@ -60,7 +71,7 @@ int main() {
         CHECK(q.Tick(2000 + kSettleMs - 1, Playing()).empty());
         auto a = q.Tick(2000 + kSettleMs, Playing());
         CHECK(a.size() == 1 && a[0].kind == Action::Apply && a[0].id == 81001 && a[0].index == 1);
-        CHECK(!a.empty() && a[0].command == FindEffect(81001)->apply);
+        CHECK(!a.empty() && a[0].command == FindCell(81001, Game::Ce)->apply);
         CHECK(q.Tick(2000 + kSettleMs + 100, Playing()).empty());
         CHECK(q.Pending() == 0);
         CHECK(q.Add(81001, 1) == Enqueue::AlreadyApplied);            // applied once, never again after a re-send (caller re-acks)
@@ -83,7 +94,7 @@ int main() {
     {
         EffectQueue q;
         q.Tick(0, Playing());
-        q.Add(81001, 1); q.Add(81011, 2); q.Add(81001, 3);
+        q.Add(81001, 1); q.Add(81011, 2); q.Add(81013, 3);
         uint64_t t = kSettleMs;
         CHECK(q.Tick(t, Playing()).size() == 1);
         CHECK(q.Tick(t + kMinGapMs - 1, Playing()).empty());
@@ -230,6 +241,112 @@ int main() {
         q.OnMissionLoad(5000);
         q.Add(81001, 1);
         CHECK(q.Tick(4990, Playing()).empty());
+    }
+
+    // ADR-006 5 merge: a pending slot absorbs new indexes; one-shots collapse, the merged index is accounted for (acked by the caller)
+    {
+        EffectQueue q;
+        q.Tick(0, Playing());
+        CHECK(q.Add(81001, 1) == Enqueue::Queued);
+        CHECK(q.Add(81001, 2) == Enqueue::Merged);
+        CHECK(q.Add(81001, 3) == Enqueue::Merged);
+        CHECK(q.Add(81011, 4) == Enqueue::Queued);                     // another slot does not merge
+        CHECK(q.Pending() == 2 && q.Applied(2) && q.Applied(3) && !q.Applied(1));
+        CHECK(q.Add(81001, 2) == Enqueue::AlreadyApplied);             // a re-send of a merged index is re-acked, never queued
+        auto a = q.Tick(kSettleMs, Playing());
+        CHECK(a.size() == 1 && a[0].index == 1 && a[0].id == 81001);
+        CHECK(q.Tick(kSettleMs + kMinGapMs, Playing())[0].id == 81011);
+        CHECK(q.Tick(kSettleMs + 2 * kMinGapMs, Playing()).empty() && q.Pending() == 0);  // 81001 applied once for three items
+        CHECK(q.Add(81001, 5) == Enqueue::Queued);                     // applied, no longer pending: a new one queues again
+    }
+    // merge of timed effects: durations add, capped at 3x the base (81012 = 30 s -> 90 s)
+    {
+        EffectQueue q;
+        q.Tick(0, Playing());
+        q.Add(81012, 1);
+        CHECK(q.Add(81012, 2) == Enqueue::Merged);                     // 60 s
+        CHECK(q.Add(81012, 3) == Enqueue::Merged);                     // 90 s
+        CHECK(q.Add(81012, 4) == Enqueue::Merged);                     // capped at 90 s
+        auto a = q.Tick(kSettleMs, Playing());
+        CHECK(a.size() == 1 && a[0].durationMs == 90000 && q.ActiveTimers() == 1);
+        CHECK(q.Tick(kSettleMs + 89999, Playing()).empty());
+        auto u = q.Tick(kSettleMs + 90000, Playing());
+        CHECK(u.size() == 1 && u[0].kind == Action::Undo);
+        EffectQueue r;                                                 // a failed post keeps the merged duration
+        r.Tick(0, Playing());
+        r.Add(81012, 1); r.Add(81012, 2);
+        auto f = r.Tick(kSettleMs, Playing());
+        r.Failed(f[0], kSettleMs);
+        auto g = r.Tick(kSettleMs + kRetryMs, Playing());
+        CHECK(g.size() == 1 && g[0].durationMs == 60000);
+        EffectQueue one;                                               // a single one keeps the base duration
+        one.Tick(0, Playing());
+        one.Add(81012, 1);
+        CHECK(one.Tick(kSettleMs, Playing())[0].durationMs == 30000);
+    }
+
+    // ADR-006 3: the cell of the live game; no cell = held, never applied in another game, never dropped
+    {
+        EffectQueue q;
+        q.Tick(0, Playing());
+        q.Add(81001, 1);
+        Gate h2 = Playing(); h2.game = Game::H2;                       // no H2 cells yet
+        Gate none = Playing(); none.game = Game::None;
+        CHECK(q.Tick(kSettleMs, h2).empty() && q.Tick(kSettleMs + 1000, none).empty());
+        CHECK(q.Pending() == 1 && !q.Applied(1));
+        CHECK(q.Tick(kSettleMs + 2000, Playing()).size() == 1);        // back in CE: applied
+    }
+
+    // ADR-006 7 placeholder: coopHold holds everything, including expiry; released, it all resumes
+    {
+        EffectQueue q;
+        q.Tick(0, Playing());
+        q.Add(81012, 1);
+        Gate coop = Playing(); coop.coopHold = true;
+        CHECK(q.Tick(kSettleMs, coop).empty() && q.Pending() == 1);
+        CHECK(q.Tick(kSettleMs + 1, Playing()).size() == 1);
+        CHECK(q.Tick(kSettleMs + 1 + 30000, coop).empty() && q.ActiveTimers() == 1);  // the undo waits too
+        CHECK(q.Tick(kSettleMs + 1 + 30001, Playing())[0].kind == Action::Undo);
+        CHECK(!Gate().coopHold && Gate().game == Game::None);        // defaults
+    }
+
+    // QA F1 M1: a deferred undo / re-assert belongs to the game that applied it: never posted in another game's mission
+    {
+        EffectQueue q;
+        q.Tick(0, Playing());
+        q.Add(81013, 1);                                               // moon gravity (CE)
+        CHECK(q.Tick(kSettleMs, Playing()).size() == 1);
+        q.OnMissionLoad(kSettleMs + 1000);                             // mission change: timer void, CE reset deferred
+        Gate h2 = Playing(); h2.game = Game::H2;
+        for (uint64_t t = kSettleMs + 1000; t < kSettleMs + 1000 + 3 * kSettleMs; t += 1000) CHECK(q.Tick(t, h2).empty());
+        CHECK(q.DeferredUndos() == 1);                                 // still held
+        Gate none = Playing(); none.game = Game::None;
+        CHECK(q.Tick(kSettleMs + 1000 + 4 * kSettleMs, none).empty());
+        auto c = q.Tick(kSettleMs + 1000 + 4 * kSettleMs + 1, Playing());  // CE again: the reset goes out
+        CHECK(c.size() == 1 && c[0].kind == Action::Cleanup && c[0].command == "(physics_constants_reset)" && c[0].game == Game::Ce);
+    }
+    // a trap merges like any slot (the merged index is accounted for)
+    {
+        EffectQueue q;
+        q.Tick(0, Playing());
+        CHECK(q.Add(81101, 1) == Enqueue::Queued && q.Add(81101, 2) == Enqueue::Merged && q.Pending() == 1);
+        CHECK(q.Add(81101, 2) == Enqueue::AlreadyApplied);
+    }
+    // QA F1 m1: an index queued while its slot's op is in flight, then the op is deferred: one entry, both indexes accounted for
+    {
+        EffectQueue q;
+        q.Tick(0, Playing());
+        q.Add(81009, 1);
+        auto a = q.Tick(kSettleMs, Playing());                         // grenade pack, native, in flight
+        CHECK(a.size() == 1 && q.Pending() == 0);
+        CHECK(q.Add(81009, 2) == Enqueue::Queued);                     // arrives meanwhile
+        q.Failed(a[0], kSettleMs + 100);                               // deferred
+        CHECK(q.Pending() == 1 && q.Applied(1) && !q.Applied(2));
+        auto acks = q.TakeFoldedAcks();
+        CHECK(acks.size() == 1 && acks[0].first == 81009 && acks[0].second == 1 && q.TakeFoldedAcks().empty());
+        auto b = q.Tick(kSettleMs + 100 + kRetryMs, Playing());
+        CHECK(b.size() == 1 && b[0].index == 2);
+        CHECK(q.Tick(kSettleMs + 100 + kRetryMs + kMinGapMs, Playing()).empty());  // one Grenade Pack, not two
     }
 
     std::printf("effects tests: %d checks, %d failed\n", g_checks, g_failures);
