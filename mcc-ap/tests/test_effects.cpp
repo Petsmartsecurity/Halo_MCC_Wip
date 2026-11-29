@@ -33,7 +33,8 @@ int main() {
         CHECK(sl.id >= 81000 && sl.id < 82000);
         CHECK(sl.durationMs == 0 || sl.group[0]);
         CHECK(FindCell(sl.id, Game::Ce) != nullptr);
-        const bool h2Slot = sl.id == 81001 || sl.id == 81011 || sl.id == 81013 || sl.id == 81101;   // F3a: the four HaloScript H2 cells
+        const bool h2Slot = sl.id == 81001 || sl.id == 81011 || sl.id == 81013 || sl.id == 81101 ||   // F3a: the four HaloScript H2 cells
+                            sl.id == 81012 || sl.id == 81014 || sl.id == 81108 || sl.id == 81109 || sl.id == 81110 || sl.id == 81112;  // F3b: the six skull cells
         CHECK((FindCell(sl.id, Game::H2) != nullptr) == h2Slot);
     }
     for (size_t i = 0; i < kCellCount; i++) {
@@ -355,7 +356,7 @@ int main() {
     auto H2Playing = [](const char* map = "03a_oldmombasa") { Gate g; g.inMission = true; g.engineReady = true; g.game = Game::H2; g.map = map; return g; };
     // every H2 cell is HaloScript, ends in the table's own text, and a timed one has an undo
     for (size_t i = 0; i < kCellCount; i++) {
-        if (kCells[i].game != Game::H2) continue;
+        if (kCells[i].game != Game::H2 || std::string_view(kCells[i].apply).substr(0, 6) == "skull:") continue;  // skull cells: test_skull_live.cpp
         CHECK(kCells[i].apply[0] == '(' && std::string_view(kCells[i].apply).find(';') == std::string_view::npos);
         const SlotDef* sl = FindSlot(kCells[i].id);
         CHECK(sl && ((sl->durationMs > 0) == (kCells[i].undo[0] == '(')));

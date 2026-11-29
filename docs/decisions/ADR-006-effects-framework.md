@@ -31,6 +31,15 @@ QA `docs/stage-reports/phase8-h2-E0-qa.md`.
    already-set byte is the player's own and is never switched off; `:off` writes only for a record we made; teardown / complete /
    quit / next load restore; module unload drops the records and writes nothing. CE co-op `coopHold` stays unset (CE co-op is
    unsupported by the mod; the H2 hold is F3, QA M4).
+   Amendment 2026-11-29 (F3b, H2 built): the six slots (81012, 81014, 81108-81110, 81112) have H2 cells `skull:<name>` = a 1-byte write
+   into halo2.dll's 35-byte active array (ids: bandana 15, grunt party 1, famine 4, black eye 8, catch 9, blind 6; Tilt absent). Same
+   restore rules, one shared pure book (`SkullBookT<N>`). The H2 start gate is NOT the CE one: `skull_apply_opts` 0x38a00 runs once per
+   engine launch (session telemetry: one `ev=skull_apply` before the first `game_start`, none at a mission start / restart), so the
+   gate counts applies of 0x38a00 AND `SetActiveSkulls` 0x523a0 (MCC's per-selection call, observed since F3b) after a campaign
+   `game_start`, and falls back to "5 s after the campaign start with no apply in flight". The queue waits 8 s after a load before it
+   applies anything, so the effective rule is "8 s after the load, no apply in flight"; an owned skull is additionally recognised from MCC's
+   saved skull mask (settings blob + 0x48, F3b QA m1) so a late SetActiveSkulls can never lead us to switch it off. R: whether
+   MCC calls SetActiveSkulls before or after `game_start` (the `skull_set` lines answer it). H2 co-op: the queue's hold covers skull cells.
 7. **Co-op: every player benefits** (user). Cells target all players where the command allows (`(players)` as an object_list). Because
    H2 co-op runs a lockstep sim on both PCs and HaloScript does not replicate (QA M3), the DLL HOLDS every effect while the game is a
    co-op/network game until the co-op runtime check shows a safe way (likely: both launchers apply the same effect to all players);

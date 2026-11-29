@@ -128,6 +128,9 @@ namespace haloap {
         return true;
     }
 
+    bool SkullReadByte(const volatile uint8_t* p, uint8_t* out) { return ReadByteSeh(p, out); }
+    bool SkullWriteByte(volatile uint8_t* p, uint8_t value) { return WriteByteSeh(p, value); }
+
     bool InstallSkullLive() {  // idempotent: a live same-module install is kept (InstallImpl returns at once)
         const bool ok = InstallImpl();
         g_attempted.store(true, std::memory_order_release);

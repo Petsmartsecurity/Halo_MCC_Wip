@@ -92,7 +92,7 @@ namespace fx {
         { 81104, Game::Ce, "(physics_set_gravity 2.0)", "(physics_constants_reset)" },
         { 81105, Game::Ce, "(game_speed 0.5)", "(game_speed 1)" },
         // H2 cells, HaloScript only (F3a; docs/research/h2-effects.md 2.3 + QA phase8-h2-E0-qa.md). The H2 `cheat_*` globals have no engine
-        // storage, so 81011 uses the object damage flag. Skulls / natives for H2 are F3b. Targets: `(players)` where the command takes an
+        // storage, so 81011 uses the object damage flag. Skulls for H2 are F3b (below); H2 natives are not built. Targets: `(players)` where the command takes an
         // object_list; the vitality / shield commands take ONE object, so they hit player 0 only (solo; co-op is held by the queue, QA M3).
         { 81001, Game::H2, "(unit_set_current_vitality (unit (list_get (players) 0)) 9999 9999)", "" },
         // QA m4/m5: zero damage (stronger than CE deathless: no damage at all); a scenario that toggles the flag itself (23x / 19x in the
@@ -103,6 +103,14 @@ namespace fx {
         // QA m9: the stun is part of the effect (CE: empty shield + 150-tick stun; without it H2 shields recharge in a couple of seconds).
         // One line through `begin` (a compiler special form); whether the console accepts it is runtime check 3.
         { 81101, Game::H2, "(begin (object_set_shield (list_get (players) 0) 0) (object_set_shield_stun (list_get (players) 0) 5))", "" },
+        // F3b timed skulls (ADR-006 6): a byte write into halo2.dll's 35-byte active-skull array (hooks/h2_skull_live.*); <name> is in kH2Skulls
+        // of skull_live_logic.h. Tilt does not exist in H2. The co-op hold applies (the queue holds every H2 item while co-op).
+        { 81012, Game::H2, "skull:bandana", "skull:bandana:off" },
+        { 81014, Game::H2, "skull:grunt_birthday_party", "skull:grunt_birthday_party:off" },
+        { 81108, Game::H2, "skull:famine", "skull:famine:off" },
+        { 81109, Game::H2, "skull:black_eye", "skull:black_eye:off" },
+        { 81110, Game::H2, "skull:catch", "skull:catch:off" },
+        { 81112, Game::H2, "skull:blind", "skull:blind:off" },
     };
     constexpr size_t kCellCount = sizeof(kCells) / sizeof(kCells[0]);
 

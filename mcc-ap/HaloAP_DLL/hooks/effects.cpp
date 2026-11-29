@@ -2,6 +2,7 @@
 #include "effect_queue.h"
 #include "effect_native.h"
 #include "skull_live.h"
+#include "h2_skull_live.h"
 #include "shell_level_load.h"
 #include "h2_observe.h"
 #include "h2_observe_logic.h"
@@ -37,6 +38,8 @@ namespace haloap {
         // Timed skulls (ADR-006 6): the restore records. Guarded by g_mutex like the queue. A record dies with its module instance.
         fx::SkullBook g_skulls;
         SkullLiveMem g_skullMem;
+        fx::H2SkullBook g_h2Skulls;  // Halo 2 (F3b): same rules, its own array and records (a record dies with its module instance)
+        H2SkullMem g_h2SkullMem;
         constexpr int kMaxHardFailures = 5;     // a native op that keeps failing is given up (EFFECT_SKIPPED) instead of retried forever
         constexpr uint64_t kDeferLogMs = 15000; // the queue retries a deferred op every 2 s: log it rarely
 
@@ -58,6 +61,13 @@ namespace haloap {
             if (n) printf("[effects] %s: %d skull(s) restored\n", why, n);
             g_skulls.DropAll();
         }
+        // The same for Halo 2. Called at every H2 mission load / end: an H2 restart reaches game_start again without a teardown, so the
+        // skulls we switched on are put back there too (a prior-0 skull is not in the mission's own mask, so the write is safe).
+        void RestoreH2Skulls(const char* why) {
+            const int n = g_h2Skulls.RestoreAll(g_h2SkullMem);
+            if (n) printf("[effects] %s: %d Halo 2 skull(s) restored\n", why, n);
+            g_h2Skulls.DropAll();
+        }
     }
 
     void EffectsSetInMission(bool inMission) {
@@ -73,6 +83,7 @@ namespace haloap {
 
     void EffectsSetH2InMission(bool inMission, const char* mapCode) {
         std::lock_guard<std::mutex> lock(g_mutex);
+        RestoreH2Skulls(inMission ? "Halo 2 mission load" : "Halo 2 mission end");
         g_h2Tick.Reset();
         g_coopLogged = false;
         g_h2Revert.store(false, std::memory_order_relaxed);
@@ -93,6 +104,7 @@ namespace haloap {
 
     void EffectsOnH2Gone() {
         std::lock_guard<std::mutex> lock(g_mutex);
+        g_h2Skulls.DropAll();  // M1: the module (and its array) is gone: drop the records, write nothing (its identity is already 0)
         g_h2Tick.Reset();
         g_h2Revert.store(false, std::memory_order_relaxed);
         if (g_game == fx::Game::H2) g_game = fx::Game::None;
@@ -195,19 +207,21 @@ namespace haloap {
     }
 
     namespace {
-        // g_mutex held. A `skull:<name>` apply or its `skull:<name>:off` (QA M2/M3: the book decides what is ours to restore).
-        void HandleSkull(PipeClient* pipe, const fx::Action& a, uint64_t now) {
-            const fx::SkullCmd c = fx::ParseSkullCommand(a.command);
+        // g_mutex held. A `skull:<name>` apply or its `skull:<name>:off` (QA M2/M3: the book decides what is ours to restore). Same code
+        // for both games; `game` only picks the table, the log text and the "start apply" wording.
+        template <class Book, class Mem>
+        void HandleSkull(PipeClient* pipe, const fx::Action& a, uint64_t now, Book& book, Mem& mem, bool h2) {
+            const fx::SkullCmd c = fx::ParseSkullCommandFor(a.command, h2);
             if (!c.valid) {
                 if (a.kind == fx::Action::Apply) Skipped(pipe, a.id, a.index, "unknown skull (DLL older than the seed?)");
                 return;
             }
             if (a.kind != fx::Action::Apply) {  // expiry, or the deferred next-mission undo: restores only what we set, else nothing
-                const auto u = g_skulls.Undo(g_skullMem, c.index);
+                const auto u = book.Undo(mem, c.index);
                 if (u != fx::SkullUndo::NoRecord) printf("[effects] undo %d: skull %s (%s)\n", a.id, a.command.c_str(), u == fx::SkullUndo::Restored ? "restored" : u == fx::SkullUndo::WriteFailed ? "WRITE FAILED (skull may stay on)" : "dropped");
                 return;
             }
-            switch (g_skulls.Apply(g_skullMem, c.index)) {
+            switch (book.Apply(mem, c.index)) {
             case fx::SkullApply::Applied:
                 printf("[effects] applied %d: %s\n", a.id, a.command.c_str());
                 g_failCount.erase(a.index);
@@ -270,8 +284,10 @@ namespace haloap {
                 continue;
             }
             if (a.game == fx::Game::H2) {
-                // HaloScript only (F3a): no native / skull cell for H2 exists yet. Budget and free-list depth BEFORE the trap ack (QA E0 M2).
-                if (fx::IsNativeCommand(a.command) || fx::IsSkullCommand(a.command)) { Skipped(pipe, a.id, a.index, "no Halo 2 native / skull support yet"); continue; }
+                // Native ops: none for H2 yet. A skull cell is a byte write, never a post: no budget, no free list (F3b).
+                if (fx::IsNativeCommand(a.command)) { Skipped(pipe, a.id, a.index, "no Halo 2 native support yet"); continue; }
+                if (fx::IsSkullCommand(a.command)) { HandleSkull(pipe, a, now, g_h2Skulls, g_h2SkullMem, true); continue; }
+                // Budget and free-list depth BEFORE the trap ack (QA E0 M2).
                 if (!h2::PostBudgetLeft(h2Posts) || !H2CanPost()) {
                     if (now - g_lastDeferLogMs >= kDeferLogMs || g_lastDeferLogMs == 0) {
                         printf("[effects] H2 post held (%s)\n", h2::PostBudgetLeft(h2Posts) ? "free list low or engine not ready" : "2 posts this tick");
@@ -287,7 +303,7 @@ namespace haloap {
                 continue;
             }
             if (fx::IsSkullCommand(a.command)) {  // never HaloScript: a byte write (Apply) or the restore (Undo / Cleanup)
-                HandleSkull(pipe, a, now);
+                HandleSkull(pipe, a, now, g_skulls, g_skullMem, false);
                 continue;
             }
             const fx::SlotDef* d = a.kind == fx::Action::Apply ? fx::FindSlot(a.id) : nullptr;

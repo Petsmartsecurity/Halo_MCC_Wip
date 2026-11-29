@@ -25,6 +25,7 @@ namespace haloap {
 namespace fx {
 
     constexpr int kCeSkullArraySize = 0x20;  // CE engine skull ids (research 0.1): reset 0xb22438 zeroes 0x20 bytes
+    constexpr int kH2SkullArraySize = 0x23;  // H2 engine skull ids 0..34 (research 0.1): skull_active_query refuses id >= 0x23
 
     // name = the cell text after "skull:", ceIndex = byte offset in the CE active array (= storage RVA - array RVA), hsSuffix = the
     // engine's own global `debug_ice_cream_flavor_status_<hsSuffix>` (the gate ties it to the array). One row per line: the gate
@@ -40,6 +41,36 @@ namespace fx {
     };
     constexpr size_t kSkullCount = sizeof(kSkulls) / sizeof(kSkulls[0]);
 
+    // Halo 2 (F3b): same names, the second field is the H2 engine skull id = byte offset in the H2 active array (storage RVA - array RVA of
+    // the engine's own `debug_ice_cream_flavor_status_<suffix>` global; the gate h2-effect-commands ties each row to it). Tilt is absent in
+    // both games. Same one-row-per-line shape as kSkulls (the gate parses it with the same regex).
+    constexpr SkullDef kH2Skulls[] = {
+        { "bandana", 15, "bandanna" },
+        { "grunt_birthday_party", 1, "grunt_birthday_party" },
+        { "famine", 4, "famine" },
+        { "black_eye", 8, "black_eye" },
+        { "catch", 9, "catch" },
+        { "blind", 6, "blind" },
+    };
+    constexpr size_t kH2SkullCount = sizeof(kH2Skulls) / sizeof(kH2Skulls[0]);
+
+    // The MCC skull mask bit that 0x38a00 (skull_apply_opts) maps to each H2 engine id above: { engine id, mask bit }. Tied to
+    // data/halo2/skulls.json (the frozen catalog) by tests/test_h2_effect_commands.py. One row per line.
+    struct SkullBit { int id; int bit; };
+    constexpr SkullBit kH2SkullBits[] = {
+        { 15, 2 },
+        { 1, 16 },
+        { 4, 11 },
+        { 8, 3 },
+        { 9, 7 },
+        { 6, 4 },
+    };
+    // true = the player's saved MCC selection (settings+0x48) contains this engine skull: it is theirs, whatever the array says now.
+    inline bool H2MaskOwns(uint64_t mask, int engineId) {
+        for (const auto& b : kH2SkullBits) if (b.id == engineId) return ((mask >> b.bit) & 1) != 0;
+        return false;
+    }
+
     constexpr std::string_view kSkullPrefix = "skull:";
     constexpr std::string_view kSkullOffSuffix = ":off";
 
@@ -50,7 +81,8 @@ namespace fx {
         bool off = false;     // "skull:<name>:off"
         int index = -1;       // CE array index
     };
-    inline SkullCmd ParseSkullCommand(std::string_view cmd) {
+    // `h2` picks the table and the array bound (the CE call sites keep the one-argument form).
+    inline SkullCmd ParseSkullCommandFor(std::string_view cmd, bool h2) {
         SkullCmd r;
         if (!IsSkullCommand(cmd)) return r;
         cmd.remove_prefix(kSkullPrefix.size());
@@ -58,16 +90,20 @@ namespace fx {
             r.off = true;
             cmd.remove_suffix(kSkullOffSuffix.size());
         }
-        for (const auto& s : kSkulls) {
-            if (cmd == s.name) {
-                if (s.ceIndex < 0 || s.ceIndex >= kCeSkullArraySize) return r;  // never an index outside the array
+        const SkullDef* rows = h2 ? kH2Skulls : kSkulls;
+        const size_t n = h2 ? kH2SkullCount : kSkullCount;
+        const int bound = h2 ? kH2SkullArraySize : kCeSkullArraySize;
+        for (size_t i = 0; i < n; i++) {
+            if (cmd == rows[i].name) {
+                if (rows[i].ceIndex < 0 || rows[i].ceIndex >= bound) return r;  // never an index outside the array
                 r.valid = true;
-                r.index = s.ceIndex;
+                r.index = rows[i].ceIndex;
                 return r;
             }
         }
         return r;
     }
+    inline SkullCmd ParseSkullCommand(std::string_view cmd) { return ParseSkullCommandFor(cmd, false); }
 
     // ---- environment the book works against (the real one: skull_live.cpp; the tests: a fake array) -----------------------
     enum class SkullAvail { NotYet, Unsupported, Ready };  // NotYet: the install pass has not run; Unsupported: array unresolved
@@ -83,15 +119,24 @@ namespace fx {
 
     // Mem: Avail() -> SkullAvail, Instance() -> uint64_t (0 = none; changes whenever the module changes), StartSeen() -> bool,
     // Read(int index, uint8_t* out) -> bool, Write(int index, uint8_t value) -> bool (the real one re-checks the module identity).
-    class SkullBook {
+    // N = the game's array size: the CE book is `SkullBook`, the Halo 2 one `H2SkullBook` (same rules, a different bound).
+    template <int N> class SkullBookT {
     public:
+        // Optional Mem::MaskOwns(index): the game's saved skull selection contains the skull (H2, F3b QA m1). A late SetActiveSkulls can
+        // set an owned skull after our prior read, so an owned skull is never touched, whatever the byte said when we looked.
+        template <class Mem> static bool MaskOwns(Mem& m, int index) {
+            if constexpr (requires { m.MaskOwns(index); }) return m.MaskOwns(index);
+            else return false;
+        }
+
         template <class Mem> SkullApply Apply(Mem& m, int index) {
-            if (index < 0 || index >= kCeSkullArraySize) return SkullApply::Unsupported;
+            if (index < 0 || index >= N) return SkullApply::Unsupported;
             const SkullAvail av = m.Avail();
             if (av == SkullAvail::Unsupported) return SkullApply::Unsupported;
             if (av != SkullAvail::Ready || m.Instance() == 0) return SkullApply::NotReady;
             Rec& r = m_rec[index];
             if (r.weSet && r.instance != m.Instance()) r = Rec{};  // a record of another module instance is dead (M1)
+            if (!r.weSet && MaskOwns(m, index)) return SkullApply::Owned;  // the saved selection has it: ack, no record, nothing to restore
             if (!m.StartSeen()) return SkullApply::NotReady;       // M2: the game-start apply has not run for this start yet
             if (r.weSet) return m.Write(index, 1) ? SkullApply::Applied : SkullApply::Failed;  // no re-read (m2)
             uint8_t cur = 0;
@@ -106,11 +151,12 @@ namespace fx {
 
         // `skull:<name>:off`: restore our own change; nothing when we did not make one (M3).
         template <class Mem> SkullUndo Undo(Mem& m, int index) {
-            if (index < 0 || index >= kCeSkullArraySize) return SkullUndo::NoRecord;
+            if (index < 0 || index >= N) return SkullUndo::NoRecord;
             Rec r = m_rec[index];
             m_rec[index] = Rec{};
             if (!r.weSet) return SkullUndo::NoRecord;
             if (m.Avail() != SkullAvail::Ready || r.instance != m.Instance()) return SkullUndo::Dropped;
+            if (MaskOwns(m, index)) return SkullUndo::Dropped;  // it turned out to be the player's own: never switch it off
             return m.Write(index, r.prior) ? SkullUndo::Restored : SkullUndo::WriteFailed;
         }
 
@@ -118,7 +164,7 @@ namespace fx {
         // instance are dropped without a write). Returns how many bytes were written.
         template <class Mem> int RestoreAll(Mem& m) {
             int n = 0;
-            for (int i = 0; i < kCeSkullArraySize; i++) {
+            for (int i = 0; i < N; i++) {
                 if (!m_rec[i].weSet) continue;
                 if (Undo(m, i) == SkullUndo::Restored) n++;
             }
@@ -128,13 +174,15 @@ namespace fx {
         // The module is gone (unload / reload): forget everything, write nothing (M1).
         void DropAll() { m_rec.fill(Rec{}); }
 
-        bool Has(int index) const { return index >= 0 && index < kCeSkullArraySize && m_rec[index].weSet; }
+        bool Has(int index) const { return index >= 0 && index < N && m_rec[index].weSet; }
         int Records() const { int n = 0; for (const auto& r : m_rec) n += r.weSet ? 1 : 0; return n; }
 
     private:
         struct Rec { bool weSet = false; uint8_t prior = 0; uint64_t instance = 0; };
-        std::array<Rec, kCeSkullArraySize> m_rec{};
+        std::array<Rec, N> m_rec{};
     };
+    using SkullBook = SkullBookT<kCeSkullArraySize>;
+    using H2SkullBook = SkullBookT<kH2SkullArraySize>;
 
     // "Has the game-start skull apply fired for THIS campaign mission start?" (QA F2a M2, F2b m2). The apply function also runs for the
     // main-menu start (`levels\ui\ui`), which must not count: OnLoad(campaign) is called at every mission load (campaign = the path is a
@@ -151,6 +199,7 @@ namespace fx {
             else m_ignored.fetch_add(1, std::memory_order_relaxed);
         }
         bool Seen() const { return m_count.load(std::memory_order_acquire) > 0; }
+        bool Armed() const { return m_armed.load(std::memory_order_acquire); }  // a campaign start is the current one (H2 settle fallback)
         uint64_t Count() const { return m_count.load(std::memory_order_acquire); }      // applies since the last campaign load (log: >1 = suspicious)
         uint64_t Ignored() const { return m_ignored.load(std::memory_order_relaxed); }  // applies outside a campaign load (the menu start)
     private:
@@ -161,8 +210,68 @@ namespace fx {
 
     // A signature-resolved byte address must lie inside the active array that the module's own code names; the pure part of that
     // check (skull_live.cpp does the memory part): the array has to fit inside the image and lie in a data section.
-    inline bool ArrayFitsImage(uint64_t arrayRva, uint64_t imageSize) {
-        return arrayRva != 0 && arrayRva + kCeSkullArraySize <= imageSize;
+    inline bool ArrayFitsImage(uint64_t arrayRva, uint64_t imageSize, int arraySize = kCeSkullArraySize) {
+        return arrayRva != 0 && arrayRva + static_cast<uint64_t>(arraySize) <= imageSize;
+    }
+
+    // Halo 2 start gate (F3b). 0x38a00 (the skull apply the CE rules were written for) runs ONCE per engine launch in H2 (session telemetry:
+    // one `ev=skull_apply` before the first `game_start`, none at a mission start or restart), and MCC's per-mission selection, if it comes
+    // at all, reaches the engine through `SetActiveSkulls` 0x523a0, whose timing against `game_start` is not known (R). So the rule is the
+    // StartGate's (an apply after a campaign start arm counts, the main menu never) plus the settle fallback: armed and kH2StartSettleMs
+    // passed with no apply in flight. The queue waits kSettleMs (8 s) after a mission load before it applies anything, which is longer,
+    // so the EFFECTIVE rule is "8 s after the load, and no apply in flight"; the apply-seen path only matters before that. Ownership is
+    // additionally protected by the saved-mask check (H2MaskOwns, F3b QA m1).
+    constexpr uint64_t kH2StartSettleMs = 5000;
+    inline bool StartSettled(bool armed, uint64_t armedMs, uint64_t nowMs, uint64_t settleMs = kH2StartSettleMs) {
+        return armed && nowMs >= armedMs && nowMs - armedMs >= settleMs;
+    }
+
+    // Applies in flight (0x38a00 / SetActiveSkulls between Begin and End). Exception-safe through Guard, and stale-proof: a count that is
+    // somehow stuck above 0 stops holding the gate shut kStaleMs after the last Begin (F3b QA m2).
+    constexpr uint64_t kInflightStaleMs = 10000;
+    class InflightCounter {
+    public:
+        void Begin(uint64_t nowMs) { m_lastBeginMs.store(nowMs, std::memory_order_relaxed); m_n.fetch_add(1, std::memory_order_acq_rel); }
+        void End() { m_n.fetch_sub(1, std::memory_order_acq_rel); }
+        void Reset() { m_n.store(0, std::memory_order_relaxed); }
+        int Count() const { return m_n.load(std::memory_order_acquire); }
+        bool Busy(uint64_t nowMs) const {
+            return Count() > 0 && nowMs - m_lastBeginMs.load(std::memory_order_relaxed) < kInflightStaleMs;
+        }
+        struct Guard {  // RAII: End runs on every way out of the scope (return, C++ exception unwinding)
+            Guard(InflightCounter& c, uint64_t nowMs, StartGate* g = nullptr) : m_c(c), m_g(g) { c.Begin(nowMs); }
+            ~Guard() { if (m_g) m_g->OnApply(); m_c.End(); }
+            Guard(const Guard&) = delete;
+            Guard& operator=(const Guard&) = delete;
+        private:
+            InflightCounter& m_c;
+            StartGate* m_g;
+        };
+    private:
+        std::atomic<int> m_n{ 0 };
+        std::atomic<uint64_t> m_lastBeginMs{ 0 };
+    };
+
+    // The module's identity for writes: a counter bumped on every publish (a new or reloaded module, even at the same base address, gets a
+    // new value) and zeroed on every observed unload (F3b QA m5). A snapshot taken before a write must still match right before the store.
+    class InstanceCounter {
+    public:
+        uint64_t Publish() { const uint64_t v = ++m_counter; m_now.store(v, std::memory_order_release); return v; }
+        void Forget() { m_now.store(0, std::memory_order_release); }
+        uint64_t Now() const { return m_now.load(std::memory_order_acquire); }
+        bool Matches(uint64_t snap) const { return snap != 0 && snap == Now(); }
+    private:
+        uint64_t m_counter = 0;  // worker thread only (Publish)
+        std::atomic<uint64_t> m_now{ 0 };
+    };
+
+    // Availability while the observer is still installing (F3b QA m4): a Commit without the array does not mean "unsupported" until the
+    // observer's retry passes (about 2 s and 10 s after attach) have had their chance; until then the item waits.
+    constexpr uint64_t kUnsupportedGraceMs = 30000;
+    inline SkullAvail AvailFor(bool ready, bool attempted, uint64_t attemptMs, uint64_t nowMs) {
+        if (ready) return SkullAvail::Ready;
+        if (!attempted) return SkullAvail::NotYet;
+        return nowMs >= attemptMs && nowMs - attemptMs >= kUnsupportedGraceMs ? SkullAvail::Unsupported : SkullAvail::NotYet;
     }
 
 }  // namespace fx

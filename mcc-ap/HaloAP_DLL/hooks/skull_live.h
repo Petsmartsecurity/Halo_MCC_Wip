@@ -23,6 +23,10 @@ namespace haloap {
         bool Write(int index, uint8_t value) const;
     };
 
+    // The SEH-guarded single-byte access both games' Mem classes use (CE here, Halo 2 in h2_skull_live.cpp): plain C, false = fault.
+    bool SkullReadByte(const volatile uint8_t* p, uint8_t* out);
+    bool SkullWriteByte(volatile uint8_t* p, uint8_t value);  // InterlockedExchange8: one byte, cannot tear
+
     // A mission load begins (DetourBeginMissionLoad): the apply seen so far no longer counts; the next one is this start's, but only
     // when `campaign` (the path is a campaign mission): the main-menu start also runs the apply and is ignored (QA F2b m2).
     void SkullLiveMarkMissionLoad(bool campaign);

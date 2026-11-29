@@ -58,18 +58,20 @@ int main() {
 
     // ---- the table: every skull cell parses, has a non-empty undo that is its own ":off", and a per-skull group ------------
     {
-        int skullCells = 0;
+        int skullCells = 0, h2Cells = 0;
         for (size_t i = 0; i < kCellCount; i++) {
             const CellDef& c = kCells[i];
             if (!IsSkullCommand(c.apply)) continue;
-            skullCells++;
+            (c.game == Game::H2 ? h2Cells : skullCells)++;
             const SlotDef* sl = FindSlot(c.id);
-            auto ap = ParseSkullCommand(c.apply), un = ParseSkullCommand(c.undo);
-            CHECK(c.game == Game::Ce);                                   // no H2 cells until F3
+            const bool h2 = c.game == Game::H2;
+            auto ap = ParseSkullCommandFor(c.apply, h2), un = ParseSkullCommandFor(c.undo, h2);
+            CHECK(c.game == Game::Ce || c.game == Game::H2);
             CHECK(ap.valid && !ap.off && un.valid && un.off && ap.index == un.index);
             CHECK(sl && sl->durationMs > 0 && sl->group[0] && std::string(sl->group).rfind("skull_", 0) == 0);  // research finding 3
             CHECK(sl && std::string("skull:") + (sl->group + 6) == c.apply);  // group = skull_<name>: skulls never replace each other
         }
+        CHECK(h2Cells == 6);     // F3b: the same six slots (Tilt absent), each a valid H2 row
         CHECK(skullCells == 6);  // 81012 Infinite Ammo = Bandana since playtest R1 (2026-11-29)
         CHECK(FindSlot(81111) == nullptr);                               // Tilt: absent in CE and H2
         CHECK(FindCell(81012, Game::Ce) && IsSkullCommand(FindCell(81012, Game::Ce)->apply));   // Bandana since playtest R1 (2026-11-29)
@@ -239,6 +241,177 @@ int main() {
         q4.Add(81112, 2);
         q4.Tick(kTrapSettleMs + kMinGapMs, g);
         CHECK(q4.ActiveTimers() == 2);
+    }
+
+    // ---- Halo 2 (F3b) -------------------------------------------------------------------------------------------------------
+    {
+        // parse: the H2 table, ids from the research (bandana 15, grunt party 1, famine 4, black eye 8, catch 9, blind 6)
+        CHECK(ParseSkullCommandFor("skull:bandana", true).index == 15 && ParseSkullCommandFor("skull:bandana", false).index == 14);
+        CHECK(ParseSkullCommandFor("skull:grunt_birthday_party", true).index == 1 && ParseSkullCommandFor("skull:famine:off", true).off);
+        CHECK(ParseSkullCommandFor("skull:black_eye", true).index == 8 && ParseSkullCommandFor("skull:catch", true).index == 9);
+        CHECK(ParseSkullCommandFor("skull:blind", true).index == 6 && !ParseSkullCommandFor("skull:tilt", true).valid);
+        CHECK(ParseSkullCommand("skull:blind").index == 17);               // the one-argument CE form is unchanged
+        static_assert(kH2SkullCount == kSkullCount, "same six skulls in both games");
+        for (size_t i = 0; i < kH2SkullCount; i++) {
+            CHECK(kH2Skulls[i].ceIndex >= 0 && kH2Skulls[i].ceIndex < kH2SkullArraySize);
+            CHECK(std::strcmp(kH2Skulls[i].name, kSkulls[i].name) == 0 && std::strcmp(kH2Skulls[i].hsSuffix, kSkulls[i].hsSuffix) == 0);  // same names/globals
+            for (size_t j = i + 1; j < kH2SkullCount; j++) CHECK(kH2Skulls[i].ceIndex != kH2Skulls[j].ceIndex);
+        }
+        CHECK(ArrayFitsImage(0x15f25f0, 0x2000000, kH2SkullArraySize) && !ArrayFitsImage(0x1FFFFF0, 0x2000000, kH2SkullArraySize));
+        CHECK(ArrayFitsImage(0x1FFFFE0, 0x2000000) && !ArrayFitsImage(0x1FFFFE0, 0x2000000, kH2SkullArraySize));                       // the CE default (0x20) still fits where H2 (0x23) does not
+
+        // the book with a 0x23-byte fake array; an index >= 0x23 is refused, 0x20..0x22 are legal for H2 only
+        struct H2Mem : FakeMem { uint8_t arr2[kH2SkullArraySize] = {};
+            bool Read(int i, uint8_t* out) const { *out = arr2[i]; return true; }
+            bool Write(int i, uint8_t v) { if (avail != SkullAvail::Ready) return false; arr2[i] = v; writes++; return true; } } m;
+        H2SkullBook b;
+        CHECK(b.Apply(m, kH2SkullArraySize) == SkullApply::Unsupported && b.Apply(m, -1) == SkullApply::Unsupported);
+        CHECK(b.Apply(m, 0x22) == SkullApply::Applied && m.arr2[0x22] == 1 && b.Has(0x22));   // CE's book would refuse 0x22
+        CHECK(b.Undo(m, 0x22) == SkullUndo::Restored && m.arr2[0x22] == 0);
+        SkullBook ce;
+        CHECK(ce.Apply(m, 0x22) == SkullApply::Unsupported);
+        // owned skull never written / never switched off; apply, merge without re-read, off restores
+        m.arr2[6] = 1;
+        CHECK(b.Apply(m, 6) == SkullApply::Owned && m.writes == 2 && !b.Has(6));
+        CHECK(b.Undo(m, 6) == SkullUndo::NoRecord && m.arr2[6] == 1);
+        CHECK(b.Apply(m, 15) == SkullApply::Applied && b.Apply(m, 15) == SkullApply::Applied && b.Records() == 1);
+        m.arr2[15] = 0;                                                    // a SetActiveSkulls reset cleared it: re-stored, record kept (m2)
+        CHECK(b.Apply(m, 15) == SkullApply::Applied && m.arr2[15] == 1);
+        CHECK(b.RestoreAll(m) == 1 && m.arr2[15] == 0 && b.Records() == 0);
+        // unload: records dropped, nothing written; a new module instance kills an old record
+        CHECK(b.Apply(m, 4) == SkullApply::Applied);
+        const int w = m.writes;
+        b.DropAll();
+        CHECK(m.writes == w && m.arr2[4] == 1 && b.Undo(m, 4) == SkullUndo::NoRecord && m.writes == w);
+        m.arr2[4] = 0;
+        CHECK(b.Apply(m, 4) == SkullApply::Applied);
+        m.instance = 2;                                                    // halo2.dll reloaded: the record is dead, the next apply starts fresh
+        CHECK(b.Undo(m, 4) == SkullUndo::Dropped);
+        // prior byte read only after a start apply
+        H2SkullBook b2;
+        m.startSeen = false; m.arr2[8] = 1;
+        CHECK(b2.Apply(m, 8) == SkullApply::NotReady && m.arr2[8] == 1);
+        m.startSeen = true;
+        CHECK(b2.Apply(m, 8) == SkullApply::Owned);
+        m.avail = SkullAvail::Unsupported;
+        CHECK(b2.Apply(m, 8) == SkullApply::Unsupported);
+        m.avail = SkullAvail::NotYet;
+        CHECK(b2.Apply(m, 9) == SkullApply::NotReady);
+    }
+
+    // ---- the Halo 2 start gate: menu / engine-launch applies never count; settle fallback; arm resets ------------------------
+    {
+        StartGate g;
+        g.OnApply();                                                       // engine launch: 0x38a00 runs once before any game_start
+        CHECK(!g.Seen() && g.Ignored() == 1 && !g.Armed());
+        g.OnLoad(false);                                                   // main-menu start
+        g.OnApply();
+        CHECK(!g.Seen() && !g.Armed());
+        g.OnLoad(true);                                                    // campaign start arms
+        CHECK(g.Armed() && !g.Seen());
+        g.OnApply();
+        CHECK(g.Seen() && g.Count() == 1);
+        g.OnLoad(true);                                                    // restart: needs a new apply (or the settle)
+        CHECK(!g.Seen());
+        g.OnLoad(false);
+        CHECK(!g.Armed());
+        // the settle fallback: only an armed start, only after the delay, never with the clock going backwards
+        CHECK(!StartSettled(false, 1000, 100000) && !StartSettled(true, 1000, 5999) && StartSettled(true, 1000, 6000));
+        CHECK(!StartSettled(true, 10000, 9000) && StartSettled(true, 1000, 2000, 1000));
+        static_assert(kH2StartSettleMs < kSettleMs, "the queue waits longer than the settle fallback");
+    }
+
+    // ---- with the queue (H2): a skull cell is returned with game H2, never as HaloScript to post; undo after a revert ---------
+    {
+        EffectQueue q;
+        Gate g; g.inMission = true; g.engineReady = true; g.game = Game::H2; g.map = "03a_oldmombasa";
+        q.Tick(0, g);
+        q.Add(81012, 1);
+        auto a = q.Tick(kSettleMs, g);
+        CHECK(a.size() == 1 && a[0].game == Game::H2 && a[0].command == "skull:bandana" && a[0].durationMs == 30000);
+        auto u = q.Tick(kSettleMs + 30000, g);
+        CHECK(u.size() == 1 && u[0].kind == Action::Undo && u[0].game == Game::H2 && u[0].command == "skull:bandana:off");
+        g.coopHold = true;                                                 // co-op: nothing is applied (ADR-006 7), skulls included
+        EffectQueue qc;
+        qc.Tick(0, g);
+        qc.Add(81108, 1);
+        CHECK(qc.Tick(kTrapSettleMs + 1000, g).empty());
+        g.coopHold = false;
+        CHECK(qc.Tick(kTrapSettleMs + 2000, g).size() == 1);
+    }
+
+    // ---- F3b QA fixes: m1 saved-mask ownership, m2 in-flight guard, m4 availability grace, m5 instance counter -----------------
+    {
+        // m1: a Mem with MaskOwns; the book treats a masked skull as Owned in Apply and never writes in Undo
+        struct MaskMem : FakeMem {
+            uint8_t arr2[kH2SkullArraySize] = {};
+            uint64_t mask = 0;
+            bool Read(int i, uint8_t* out) const { *out = arr2[i]; return true; }
+            bool Write(int i, uint8_t v) { arr2[i] = v; writes++; return true; }
+            bool MaskOwns(int i) const { return H2MaskOwns(mask, i); }
+        } m;
+        CHECK(H2MaskOwns(1ull << 2, 15) && !H2MaskOwns(1ull << 2, 6) && H2MaskOwns(1ull << 16, 1) && H2MaskOwns(1ull << 11, 4));
+        CHECK(H2MaskOwns(1ull << 3, 8) && H2MaskOwns(1ull << 7, 9) && H2MaskOwns(1ull << 4, 6) && !H2MaskOwns(~0ull, 14));
+        for (const auto& s : kH2Skulls) {                                     // every cell skull has exactly one mask row, bits distinct
+            int rows = 0;
+            for (const auto& b : kH2SkullBits) rows += b.id == s.ceIndex;
+            CHECK(rows == 1);
+        }
+        H2SkullBook b;
+        m.mask = 1ull << 6;                                                    // MCC saved "Famine"? bit 6 is not one of ours: nothing owned
+        CHECK(b.Apply(m, 4) == SkullApply::Applied && b.Has(4));
+        m.mask = 1ull << 11;                                                   // a late SetActiveSkulls shows the skull is the player's own
+        const int w = m.writes;
+        CHECK(b.Undo(m, 4) == SkullUndo::Dropped && m.writes == w && m.arr2[4] == 1);   // never switched off
+        m.arr2[6] = 0; m.mask = 1ull << 4;                                     // Blind in the saved selection but the byte reads 0 (reset in flight)
+        CHECK(b.Apply(m, 6) == SkullApply::Owned && m.arr2[6] == 0 && !b.Has(6));
+        m.startSeen = false;                                                   // owned needs no start apply
+        CHECK(b.Apply(m, 6) == SkullApply::Owned);
+        SkullBook ce;                                                          // a Mem without MaskOwns (CE) is unchanged
+        FakeMem cm;
+        CHECK(ce.Apply(cm, 4) == SkullApply::Applied);
+
+        // m2: the in-flight counter is released on every way out, and a stuck count goes stale
+        InflightCounter c;
+        StartGate g;
+        g.OnLoad(true);
+        { InflightCounter::Guard a(c, 1000, &g); CHECK(c.Count() == 1 && c.Busy(1500)); }
+        CHECK(c.Count() == 0 && !c.Busy(1500) && g.Seen());
+        try { InflightCounter::Guard a(c, 2000, &g); throw 1; } catch (int) {}
+        CHECK(c.Count() == 0 && !c.Busy(2000));                                // unwound: released
+        c.Begin(5000);                                                         // leaked on purpose (an unwind the guard never saw)
+        CHECK(c.Busy(5000 + kInflightStaleMs - 1) && !c.Busy(5000 + kInflightStaleMs));
+        c.Reset();
+        CHECK(!c.Busy(5000));
+
+        // m4: not Unsupported until the observer's retries had their grace period
+        CHECK(AvailFor(true, true, 0, 0) == SkullAvail::Ready && AvailFor(false, false, 0, 99999) == SkullAvail::NotYet);
+        CHECK(AvailFor(false, true, 1000, 1000) == SkullAvail::NotYet && AvailFor(false, true, 1000, 1000 + kUnsupportedGraceMs - 1) == SkullAvail::NotYet);
+        CHECK(AvailFor(false, true, 1000, 1000 + kUnsupportedGraceMs) == SkullAvail::Unsupported);
+        static_assert(kUnsupportedGraceMs > 10000, "longer than the observer's 10 s retry");
+
+        // m5: a reload at the SAME base still gets a new identity; a snapshot of the old one never matches again
+        InstanceCounter id;
+        CHECK(id.Now() == 0 && !id.Matches(0));
+        const uint64_t first = id.Publish();
+        CHECK(first != 0 && id.Matches(first));
+        id.Forget();
+        CHECK(!id.Matches(first) && id.Now() == 0);
+        const uint64_t second = id.Publish();                                  // same base address, new module instance
+        CHECK(second != first && !id.Matches(first) && id.Matches(second));
+        // the book: a record made under the first instance is dead under the second
+        struct IdMem : FakeMem { InstanceCounter* c; uint8_t a2[kH2SkullArraySize] = {};
+            uint64_t Instance() const { return c->Now(); }
+            bool Read(int i, uint8_t* out) const { *out = a2[i]; return true; }
+            bool Write(int i, uint8_t v) { if (!c->Now()) return false; a2[i] = v; return true; } } im;
+        InstanceCounter ic;
+        im.c = &ic;
+        ic.Publish();
+        H2SkullBook ib;
+        CHECK(ib.Apply(im, 4) == SkullApply::Applied);
+        ic.Forget();
+        ic.Publish();
+        CHECK(ib.Undo(im, 4) == SkullUndo::Dropped && im.a2[4] == 1);          // never restored into the new module
     }
 
     std::printf("skull live tests: %d checks, %d failed\n", g_checks, g_failures);

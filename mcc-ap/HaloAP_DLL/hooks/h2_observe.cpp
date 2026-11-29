@@ -1,6 +1,7 @@
 #include "h2_observe.h"
 #include "h2_observe_logic.h"
 #include "effects.h"
+#include "h2_skull_live.h"
 #include "module_observer.h"
 #include <intrin.h>
 #include <atomic>
@@ -53,6 +54,13 @@ namespace haloap {
         const char* kSkullApplyPattern =
             "40 53 48 83 EC 20 48 8B 59 48 F6 C3 01 74 0C B2 01 B9 0D 00 00 00 E8 ? ? ? ? F6 C3 02 74 0C B2 01 B9 02 00 "
             "00 00 E8 ? ? ? ?";
+        // SetActiveSkulls(this, list<int>*) 0x523a0: MCC's managed HaloMng.SetActiveSkulls: skull_reset, then skull_set_active(id,1) per list
+        // element. Takes exactly two register arguments (rdx = the list reference is moved to rdi at once; r8 / r9 are never set before
+        // its calls, F3b Ghidra), returns nothing. Post-observer for the timed-skull start gate (h2_skull_live.h); the original runs
+        // exactly once with both arguments passed through.
+        const char* kSetSkullsPattern =
+            "40 57 48 83 EC 50 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 60 48 89 74 24 68 48 8B FA E8 ? ? ? ? 33 F6 8B DE 48 8B 07 48 8B "
+            "08 39 59 08 7E ? 8B D3 E8 ? ? ? ?";
         // skull_active_query(id): not hooked; only its image-relative `movzx eax,[rbx+rdi+disp32]` locates the active array.
         const char* kSkullQueryPattern =
             "48 89 5C 24 08 57 48 83 EC 20 48 63 D9 83 FB 22 77 54 E8 ? ? ? ? 84 C0 75 0F 48 8B 05 ? ? ? ?";
@@ -77,6 +85,11 @@ namespace haloap {
             "48 89 5C 24 08 57 48 83 EC 20 48 8D 0D ? ? ? ? 48 8B FA FF 15 ? ? ? ? 48 8B D8 48 85 C0 74 ? 48 8B CF C7 40 08 FF FF FF "
             "FF C6 40 0C 01 FF 15 ? ? ? ? 48 8B D3 48 8D 0D ? ? ? ?";
 
+        // The engine-start function 0x39ce0 (sole caller of skull_apply_opts): its first `lea rbx,[blob]` is MCC's saved settings blob, memcpy'd
+        // there (size pinned: mov r8d,0x2bf30); the saved skull mask is the u64 at blob + kApplyMaskOffset. Anchor only, never hooked.
+        const char* kSettingsPattern =
+            "40 53 48 81 EC 30 03 00 00 48 8B D1 48 8D 1D ? ? ? ? 48 8B CB 41 B8 30 BF 02 00 E8";
+
         // RIP-relative loads inside the matched functions: (offset from function start, first 3 opcode bytes).
         struct RipLoad { size_t offset; uint8_t op[3]; };
         constexpr RipLoad kHdrFromCache         = { 0x11, { 0x48, 0x8B, 0x1D } };  // mov rbx,[cache header ptr]
@@ -86,6 +99,8 @@ namespace haloap {
         constexpr RipLoad kTimeFromGameTime     = { 0x0, { 0x48, 0x8B, 0x05 } };
         // shell_string_cmd: lea rcx,[free list] (the SList the pop reads; QueryDepthSList takes its address)
         constexpr RipLoad kFreeListFromShellStringCmd = { 0xA, { 0x48, 0x8D, 0x0D } };
+        // settings start function: lea rbx,[saved settings blob]
+        constexpr RipLoad kBlobFromSettings = { 0xC, { 0x48, 0x8D, 0x1D } };
         constexpr uint8_t kTimeTail[4] = { 0x8B, 0x40, 0x08, 0xC3 };  // at offset 7; the 0x08 is kTimeTickOffset
 
         // Call-site facts (checked at install, fail closed; re-verified offline by the gate).
@@ -102,6 +117,7 @@ namespace haloap {
         constexpr size_t kClaimNotifyCallSites = 2;
         constexpr size_t kSkullClaimCallSites = 1;   // skull_claim: only the hs evaluator calls it, so it sees every script pickup
         constexpr size_t kSkullApplyCallSites = 1;   // skull_apply_opts: only the level-start path
+        constexpr size_t kSetSkullsCallSites = 1;    // SetActiveSkulls: only its managed-dispatch wrapper 0x5c2f0
         // skull_active_query+0x53: 0F B6 84 3B <disp32> = movzx eax,[rbx+rdi+disp32], rdi = image base: disp32 is the active array RVA.
         constexpr size_t kSkullArrOpOffset = 0x53;
         constexpr size_t kSkullArrDispOffset = 0x57;
@@ -121,17 +137,17 @@ namespace haloap {
         constexpr uint32_t kActorSize = 0x8A0;
 
         // ---- hook table (order of enum, kPatName, kPatText and kDetours must agree: the gate checks the source) -----
-        enum Pat { P_GAME_START, P_START_FOR_MAP, P_COMPLETE, P_TITLE, P_SHELL, P_DIED, P_SKULL_CLAIM, P_CLAIM_NOTIFY, P_SKULL_APPLY,
-                   P_UNIT_DIE, P_CACHE, P_DIFF, P_SKULL_QUERY, P_SHELL_CMD, P_COUNT };
-        constexpr int kHookCount = P_UNIT_DIE;  // the first nine patterns are hook targets
+        enum Pat { P_GAME_START, P_START_FOR_MAP, P_COMPLETE, P_TITLE, P_SHELL, P_DIED, P_SKULL_CLAIM, P_CLAIM_NOTIFY, P_SKULL_APPLY, P_SET_SKULLS,
+                   P_UNIT_DIE, P_CACHE, P_DIFF, P_SKULL_QUERY, P_SHELL_CMD, P_SETTINGS, P_COUNT };
+        constexpr int kHookCount = P_UNIT_DIE;  // the first ten patterns are hook targets
         const char* const kPatName[P_COUNT] = { "game_start", "game_start_for_map", "level_complete", "cinematic_title",
                                                 "shell_message", "actor_died", "skull_claim", "claim_notify", "skull_apply_opts",
-                                                "unit_die", "cache_finish", "difficulty", "skull_active_query",
-                                                "shell_string_cmd" };
+                                                "set_active_skulls", "unit_die", "cache_finish", "difficulty", "skull_active_query",
+                                                "shell_string_cmd", "settings_start" };
         const char** const kPatText[P_COUNT] = { &kGameStartPattern, &kStartForMapPattern, &kCompletePattern, &kTitlePattern,
                                                  &kShellPattern, &kDiedPattern, &kSkullClaimPattern, &kClaimNotifyPattern,
-                                                 &kSkullApplyPattern, &kUnitDiePattern, &kCachePattern, &kDifficultyPattern,
-                                                 &kSkullQueryPattern, &kShellStringCmdPattern };
+                                                 &kSkullApplyPattern, &kSetSkullsPattern, &kUnitDiePattern, &kCachePattern, &kDifficultyPattern,
+                                                 &kSkullQueryPattern, &kShellStringCmdPattern, &kSettingsPattern };
 
         // ---- state ---------------------------------------------------------------------------------------------
         // Anchors written by the worker thread (obs::ModuleObserver commits them before a hook is enabled), read by detours.
@@ -142,6 +158,8 @@ namespace haloap {
         std::atomic<uintptr_t> g_skullArr{ 0 };   // address of the engine's skull-active byte array (35 bytes), 0 = unknown
         // effect post (F3a): the function, its free list, and the module they were resolved in (identity re-checked before every call)
         std::atomic<uintptr_t> g_postFn{ 0 }, g_freeList{ 0 }, g_postMod{ 0 };
+        std::atomic<uintptr_t> g_settingsBlob{ 0 };  // MCC saved settings blob (the saved skull mask sits at +kApplyMaskOffset); 0 = unresolved
+        std::atomic<uintptr_t> g_skullMod{ 0 };   // module the (writable) skull array was resolved in; 0 = timed skulls unsupported
         // shell coalescing (exactness not required: atomics only)
         std::atomic<int32_t> g_lastShell{ INT32_MIN };
         std::atomic<uint32_t> g_shellRep{ 0 };
@@ -310,6 +328,15 @@ namespace haloap {
             }
         }
 
+        // The 35 array bytes are committed read-write memory (a .data page): VirtualQuery, no write.
+        bool SkullArrayWritable(uintptr_t arr) {
+            MEMORY_BASIC_INFORMATION mbi;
+            if (!VirtualQuery(reinterpret_cast<void*>(arr), &mbi, sizeof(mbi))) return false;
+            const DWORD rw = PAGE_READWRITE | PAGE_WRITECOPY | PAGE_EXECUTE_READWRITE | PAGE_EXECUTE_WRITECOPY;
+            return mbi.State == MEM_COMMIT && (mbi.Protect & rw) && !(mbi.Protect & PAGE_GUARD) &&
+                   arr + kSkullCount <= reinterpret_cast<uintptr_t>(mbi.BaseAddress) + mbi.RegionSize;
+        }
+
         // Read-only snapshot of the engine's active skulls as a bit mask over engine ids (bit id set = active byte != 0).
         // false = array unknown or unreadable. Never writes.
         bool ReadActiveSkulls(uint64_t* out) {
@@ -385,6 +412,7 @@ namespace haloap {
         typedef void (*SkullClaimFn)(uint32_t);
         typedef bool (*ClaimNotifyFn)(int, int);
         typedef void (*SkullApplyFn)(void*);
+        typedef void (*SetSkullsFn)(void*, void*);
 
         void DetourGameStart(void* opts) {
             const uintptr_t ret = reinterpret_cast<uintptr_t>(_ReturnAddress());
@@ -407,7 +435,9 @@ namespace haloap {
             // Effects: a campaign mission is live now (never the main menu / multiplayer), or nothing is (QA E0: the one place H2 sets it).
             char code[32];
             const bool codeOk = ReadCode(code) == CODE_OK;
-            if (h2::IsMissionStart(s.ok ? s.mode : -1, codeOk ? code : "")) EffectsSetH2InMission(true, code);
+            const bool campaign = h2::IsMissionStart(s.ok ? s.mode : -1, codeOk ? code : "");
+            H2SkullMarkStart(campaign);  // arms (or, for the main menu, disarms) the timed-skull start gate; before the effects state changes
+            if (campaign) EffectsSetH2InMission(true, code);
             else EffectsSetH2InMission(false, "");
         }
 
@@ -536,7 +566,10 @@ namespace haloap {
             uint64_t pre = 0, act = 0, mask = 0;
             const bool havePre = ReadActiveSkulls(&pre);
             const bool haveMask = ReadMccMask(static_cast<const uint8_t*>(settings), &mask);
-            Orig<SkullApplyFn>(P_SKULL_APPLY)(settings);
+            {
+                H2SkullApplyScope scope;  // exception-safe in-flight bracket (F3b QA m2)
+                Orig<SkullApplyFn>(P_SKULL_APPLY)(settings);
+            }
             const bool haveAct = ReadActiveSkulls(&act);
             GInfo g;
             ReadGlobals(&g);
@@ -549,20 +582,38 @@ namespace haloap {
             Send(m);
         }
 
+        // SetActiveSkulls: observe like the apply (original first, exactly once, both arguments passed on), plus the gate bracket.
+        void DetourSetSkulls(void* self, void* list) {
+            uint64_t pre = 0, act = 0;
+            const bool havePre = ReadActiveSkulls(&pre);
+            {
+                H2SkullApplyScope scope;
+                Orig<SetSkullsFn>(P_SET_SKULLS)(self, list);
+            }
+            const bool haveAct = ReadActiveSkulls(&act);
+            obs::Msg m = NewMsg("skull_set");
+            if (havePre) m.Add("pre=%llx", static_cast<unsigned long long>(pre)); else m.Add("pre=-");
+            if (haveAct) m.Add("act=%llx", static_cast<unsigned long long>(act)); else m.Add("act=-");
+            m.Add("armed=%llu", static_cast<unsigned long long>(H2SkullArmedApplies()));
+            AddCode(m);
+            Send(m);
+        }
+
         void* const kDetours[kHookCount] = { reinterpret_cast<void*>(DetourGameStart),
                                              reinterpret_cast<void*>(DetourStartForMap),
                                              reinterpret_cast<void*>(DetourComplete), reinterpret_cast<void*>(DetourTitle),
                                              reinterpret_cast<void*>(DetourShell), reinterpret_cast<void*>(DetourDied),
                                              reinterpret_cast<void*>(DetourSkullClaim),
                                              reinterpret_cast<void*>(DetourClaimNotify),
-                                             reinterpret_cast<void*>(DetourSkullApply) };
+                                             reinterpret_cast<void*>(DetourSkullApply),
+                                             reinterpret_cast<void*>(DetourSetSkulls) };
 
         // ---- anchors and the observer description (worker thread only) -------------------------------------------
         // Derived anchors are computed into a pending copy (seeded from the published ones) and published by Commit,
         // pinned and before any jump exists.
         struct Derived {
             uintptr_t hdrVar = 0, gVar = 0, actVar = 0, tickVar = 0, killRet = 0, loadRet = 0, resetRet = 0, claimRet = 0, skullArr = 0;
-            uintptr_t postFn = 0, freeList = 0, postMod = 0;
+            uintptr_t postFn = 0, freeList = 0, postMod = 0, skullMod = 0, settingsBlob = 0;
         };
 
         // Fills only the fields that are still 0, from the resolved signature addresses (installed targets included:
@@ -583,6 +634,9 @@ namespace haloap {
                 d->claimRet = reinterpret_cast<uintptr_t>(a[P_SKULL_CLAIM]) + kSkullNotifyRetOffset;
             }
             if (!d->skullArr) d->skullArr = ResolveImageRel(a[P_SKULL_QUERY], id.base, id.size);
+            if (!d->settingsBlob) d->settingsBlob = ResolveRip(a[P_SETTINGS], kBlobFromSettings, id.base, id.size);
+            // Timed skulls write the array: it must be committed, writable memory of this very module (the gate pins .data).
+            if (!d->skullMod && d->skullArr && SkullArrayWritable(d->skullArr)) d->skullMod = reinterpret_cast<uintptr_t>(h);
             // Effect post: the function (anchor only, never hooked) and the free list its first `lea rcx` loads (16-aligned SLIST_HEADER).
             if (!d->freeList) {
                 const uintptr_t fl = ResolveRip(a[P_SHELL_CMD], kFreeListFromShellStringCmd, id.base, id.size);
@@ -622,7 +676,7 @@ namespace haloap {
             Derived& d = g_pending;
             d.hdrVar = g_hdrVar; d.gVar = g_gVar; d.actVar = g_actVar; d.tickVar = g_tickVar;
             d.killRet = g_killRet; d.loadRet = g_loadRet; d.resetRet = g_resetRet; d.claimRet = g_claimRet; d.skullArr = g_skullArr;
-            d.postFn = g_postFn; d.freeList = g_freeList; d.postMod = g_postMod;
+            d.postFn = g_postFn; d.freeList = g_freeList; d.postMod = g_postMod; d.skullMod = g_skullMod; d.settingsBlob = g_settingsBlob;
             ComputeDerived(c.h, c.id, c.addr, &d, c.notes, c.noteCap);
         }
 
@@ -632,6 +686,8 @@ namespace haloap {
             g_killRet = d.killRet; g_loadRet = d.loadRet; g_resetRet = d.resetRet;
             g_claimRet = d.claimRet; g_skullArr = d.skullArr;
             g_postFn = d.postFn; g_freeList = d.freeList; g_postMod = d.postMod;
+            g_skullMod = d.skullMod; g_settingsBlob = d.settingsBlob;
+            H2SkullPublish(d.skullMod ? d.skullArr : 0, d.skullMod, d.settingsBlob ? d.settingsBlob + kApplyMaskOffset : 0);
         }
 
         // Runs whenever the module is forgotten (unload, replace, re-attach, shutdown): BEFORE any hook of the next module exists, so the
@@ -640,14 +696,15 @@ namespace haloap {
         void ClearAnchors() {
             g_hdrVar = 0; g_gVar = 0; g_actVar = 0; g_tickVar = 0;
             g_loadRet = 0; g_resetRet = 0; g_killRet = 0; g_claimRet = 0; g_skullArr = 0;
-            g_postFn = 0; g_freeList = 0; g_postMod = 0;
+            g_postFn = 0; g_freeList = 0; g_postMod = 0; g_skullMod = 0; g_settingsBlob = 0;
+            H2SkullForget();  // identity to 0 first, gate reset: before any hook of the next module exists
             EffectsOnH2Gone();
         }
 
         bool AnchorsMissing() {
             return !g_hdrVar.load() || !g_gVar.load() || !g_actVar.load() || !g_tickVar.load() || !g_killRet.load() ||
                    !g_loadRet.load() || !g_resetRet.load() || !g_claimRet.load() || !g_skullArr.load() || !g_postFn.load() ||
-                   !g_freeList.load();
+                   !g_freeList.load() || !g_skullMod.load();
         }
 
         void Report() {
@@ -656,6 +713,8 @@ namespace haloap {
             if (!g_tickVar.load()) printf("[h2] game_time_get not verified: events carry tick=-\n");
             if (!g_claimRet.load()) printf("[h2] skull_claim -> claim_notify link not verified: claim_notify lines are path=notify_unknown\n");
             if (!g_skullArr.load()) printf("[h2] skull active array not verified: skull_apply lines carry pre=- act=-\n");
+            if (!g_settingsBlob.load()) printf("[h2] saved skull mask not verified: skull ownership is read from the active array only\n");
+            if (!g_skullMod.load()) printf("[h2] skull active array not writable / not verified: timed skull items are skipped\n");
             if (!g_postFn.load() || !g_freeList.load()) printf("[h2] shell_string_cmd / its free list not verified: Halo 2 effect items are held\n");
         }
 

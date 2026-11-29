@@ -90,7 +90,7 @@ class TestTimedSkulls(unittest.TestCase):
         rows = {i[1]: (i[0], i[2]) for i in items.CE_EFFECT_ITEMS}
         for item_id, want in self.NEW.items():
             self.assertEqual(rows[item_id], want)
-            self.assertEqual(items.EFFECT_SUPPORT[item_id], {"CE"})   # CE cells only: the H2 skull cells are F3b
+            self.assertEqual(items.EFFECT_SUPPORT[item_id], {"CE", "H2"})   # F3b: the H2 skull cells exist (Tilt: neither game)
             self.assertEqual(items.EFFECT_BY_NAME[want[0]], (item_id, want[1]))
         self.assertNotIn(81111, rows)                                 # Tilt exists in neither CE nor H2
         self.assertNotIn(81111, items.EFFECT_SUPPORT)
@@ -127,7 +127,9 @@ class TestTimedSkulls(unittest.TestCase):
         self.assertEqual(items.get_filler_item_name(W()), "filler")
 
 
-H2_SLOTS = {"Effect: Medkit", "Effect: Invulnerable (20 s)", "Effect: Moon Gravity (30 s)", "Trap: Shields Down"}
+H2_SLOTS = {"Effect: Medkit", "Effect: Invulnerable (20 s)", "Effect: Moon Gravity (30 s)", "Trap: Shields Down",
+            "Effect: Infinite Ammo (30 s)", "Effect: Grunt Birthday Party (30 s)", "Trap: Famine (30 s)", "Trap: Black Eye (30 s)",
+            "Trap: Catch (30 s)", "Trap: Blind (20 s)"}   # F3b: + the six timed-skull slots
 
 
 class TestEffectPool(unittest.TestCase):
@@ -202,9 +204,9 @@ class TestCompletenessRule(unittest.TestCase):
         w = self.FakeWorld([])                                       # no game: nothing
         self.assertEqual(items.effect_pool(w), [])
         self.assertFalse(items.effects_enabled(w))
-        for games in (["H2"], ["CE", "H2"]):                         # F3a: exactly the slots the DLL has an H2 cell for
+        for games in (["H2"], ["CE", "H2"]):                         # F3a + F3b: exactly the slots the DLL has an H2 cell for
             w = self.FakeWorld(games)
-            self.assertEqual({i[1] for i in items.effect_pool(w)}, {81001, 81011, 81013, 81101}, games)
+            self.assertEqual({i[1] for i in items.effect_pool(w)}, {81001, 81011, 81013, 81101, 81012, 81014, 81108, 81109, 81110, 81112}, games)
             self.assertTrue(items.effects_enabled(w), games)
 
     def test_support_of_both_games_keeps_only_shared_slots(self):
@@ -215,6 +217,8 @@ class TestCompletenessRule(unittest.TestCase):
             items.EFFECT_SUPPORT[81011] = {"CE", "H2"}
             items.EFFECT_SUPPORT[81013] = {"CE"}
             items.EFFECT_SUPPORT[81101] = {"CE"}
+            for k in (81012, 81014, 81108, 81109, 81110, 81112):
+                items.EFFECT_SUPPORT[k] = {"CE"}
             w = self.FakeWorld(["CE", "H2"])
             self.assertEqual({i[1] for i in items.effect_pool(w)}, {81001, 81011})
             self.assertTrue(items.effects_enabled(w))

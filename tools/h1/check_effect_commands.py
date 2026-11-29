@@ -300,7 +300,7 @@ def main(argv):
     for e in errors:
         print('FAIL', e)
     natives = sum(1 for r in rows if r['apply'].startswith('native:'))
-    nsk = sum(1 for r in rows if r['apply'].startswith('skull:'))
+    nsk = sum(1 for r in rows if r['apply'].startswith('skull:') and r.get('game', 'ce') == 'ce')
     print(f'effect-commands: {len(rows)} cells ({natives} native, {nsk} skull), {len(resolved)} script names checked, {len(errors)} problems')
     return 1 if errors else 0
 

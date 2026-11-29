@@ -7,9 +7,9 @@ H2 entry layout (V, 899/899 entries): +0x00 u16 return type, +0x08 name*, +0x10 
 sleep, 2 for the special forms begin / set / unit / cs_* ..., QA m2: never asserted to be 0), +0x18 parser, +0x20 evaluate, +0x38 u16 argument
 count, +0x3A u16 argument types. An entry is located from the name string: the 8-aligned pointer to it whose neighbours +0x18 / +0x20 are code.
 Rules: plain functions only (flags 0, not the no-op stub evaluator `mov ecx,edx; xor edx,edx; jmp`), except the special forms in SPECIAL
-(begin, unit); no `set` (the H2 cheat_* globals have no engine storage, research 2.2); no native / skull cells yet (F3b); the deny list of
+(begin, unit); no `set` (the H2 cheat_* globals have no engine storage, research 2.2); no native cells yet; skull cells per the rule below (F3b); the deny list of
 the CE gate. The baseline pins every resolved entry (return type, flags, argument types) so a build change shows up.
-The row parser, s-expression parser and deny list are the CE gate's (tools/h1/check_effect_commands.py), reused through import."""
+Skull rows (ADR-006 6, F3b): see check_skulls. The row parser, s-expression parser and deny list are the CE gate's (tools/h1/check_effect_commands.py), reused through import."""
 import importlib.util, json, pathlib, re, struct, sys
 
 _H1 = pathlib.Path(__file__).parents[1] / 'h1' / 'check_effect_commands.py'
@@ -141,17 +141,74 @@ def heads(node, out):
     return out
 
 
-def check(rows, dll):
-    """rows: parse_table() rows; only H2 cells are checked. -> (resolved {name: json}, errors)"""
+SKULL_ROW = re.compile(r'\{\s*"([a-z_]+)",\s*(\d+),\s*"([a-z_]+)"\s*\}')
+SKULL_GLOBAL = 'debug_ice_cream_flavor_status_'
+SKULL_ARRAY_SIZE = 0x23
+
+
+def skull_table(logic_text):
+    """{name: (H2 engine skull id, engine global suffix)} from kH2Skulls in hooks/skull_live_logic.h"""
+    block = logic_text[logic_text.index('kH2Skulls[]'):] if 'kH2Skulls[]' in logic_text else ''
+    block = block[:block.index('};')] if '};' in block else block
+    return {n: (int(i), s) for n, i, s in SKULL_ROW.findall(block)}
+
+
+def check_skulls(img, skulls, array, errors):
+    """Every kH2Skulls row must be a global `debug_ice_cream_flavor_status_<suffix>` of halo2.dll {name*, type 5, storage*} whose storage is array + the row's id; the
+    array is the one hook-symbols pins from skull_active_query (`array`, hex string from data/halo2/h2_symbols.json, None = not checked).
+    -> {'@skull_array': hex, '@skull_<name>': hex storage}"""
+    out, base = {}, None
+    for name, (sid, suffix) in sorted(skulls.items()):
+        hits = []
+        for rva in img.string_rvas(SKULL_GLOBAL + suffix):
+            for off in img.refs(rva):
+                if off + 0x18 <= len(img.dll) and struct.unpack_from('<I', img.dll, off + 8)[0] == 5:
+                    hits.append(struct.unpack_from('<Q', img.dll, off + 0x10)[0] - img.base)
+        if len(hits) != 1:
+            errors.append(f'skull {name}: {len(hits)} global entries for {SKULL_GLOBAL}{suffix} in halo2.dll')
+            continue
+        if not 0 <= sid < SKULL_ARRAY_SIZE:
+            errors.append(f'skull {name}: id {sid} outside the {SKULL_ARRAY_SIZE}-byte array')
+        arr = hits[0] - sid
+        if base is None:
+            base = arr
+        elif arr != base:
+            errors.append(f'skull {name}: engine storage {hits[0]:#x} is not array {base:#x} + {sid}')
+        out['@skull_' + name] = hex(hits[0])
+    if base is not None:
+        out['@skull_array'] = hex(base)
+        sec = lambda rva: next((n for n, va, vs, _, _, _ in img.secs if va <= rva < va + vs), '?')
+        if not sec(base).startswith('.data') or not sec(base + SKULL_ARRAY_SIZE - 1).startswith('.data'):
+            errors.append(f'skull array {base:#x} is not inside .data')
+        if array is not None and hex(base) != array:
+            errors.append(f'skull array {base:#x} from the engine globals differs from the pinned skull_active_query load {array}')
+    return out
+
+
+def check(rows, dll, skulls=None, array=None):
+    """rows: parse_table() rows; only H2 cells are checked. skulls: skull_table() (None = skull rows are errors).
+    -> (resolved {name: json}, errors)"""
     img = Image(dll)
     cache, errors = {}, []
+    out_skulls = check_skulls(img, skulls, array, errors) if skulls else {}
     for r in rows:
         if r.get('game') != 'h2':
             continue
         for label in ('apply', 'undo'):
             cmd = r[label]
-            if cmd.startswith(('native:', 'skull:')):
-                errors.append(f"{r['id']} {label}: H2 native / skull cells are not built yet (F3b)")
+            if cmd.startswith('native:'):
+                errors.append(f"{r['id']} {label}: H2 native cells are not built")
+            elif cmd.startswith('skull:'):
+                if label == 'apply':
+                    name = cmd[len('skull:'):]
+                    if not skulls or name not in skulls:
+                        errors.append(f"{r['id']} apply: skull '{name}' is not in kH2Skulls of skull_live_logic.h")
+                    if r['undo'] != cmd + ':off':
+                        errors.append(f"{r['id']} undo: must be '{cmd}:off' (non-empty: the queue arms no timer without one), got '{r['undo']}'")
+                    if r['ms'] <= 0 or r['group'] != 'skull_' + name:
+                        errors.append(f"{r['id']}: a skull row is timed and its group is skull_<name>")
+                elif not cmd.startswith('skull:' + r['apply'][len('skull:'):] + ':off'):
+                    errors.append(f"{r['id']} undo: '{cmd}' does not undo '{r['apply']}'")
             elif cmd:
                 try:
                     tree = h1.parse_sexpr(cmd)
@@ -166,6 +223,7 @@ def check(rows, dll):
         if ';' in r['apply'] + r['undo']:
             errors.append(f"{r['id']}: ';' cuts the console evaluator's line")
     resolved = {n: e.as_json() for n, e in sorted(cache.items()) if e is not None}
+    resolved.update(out_skulls)
     return resolved, errors
 
 
@@ -178,7 +236,14 @@ def main(argv):
     if not h2rows or len(rows) != len(cells):
         print(f'h2-effect-commands: no H2 cells parsed ({len(slots)} slots, {len(cells)} cells, {len(rows)} joined)')
         return 1
-    resolved, errors = check(rows, pathlib.Path(args[1]).read_bytes())
+    skl = pathlib.Path(args[0]).with_name('skull_live_logic.h')
+    skulls = skull_table(skl.read_text(encoding='utf-8')) if skl.exists() else None
+    array = None
+    if len(args) > 2:   # the array pinned by gate hook-symbols (skull_active_query's load), next to the baseline
+        sym = pathlib.Path(args[2]).with_name('h2_symbols.json')
+        if sym.exists():
+            array = json.loads(sym.read_text(encoding='utf-8')).get('skullArray')
+    resolved, errors = check(rows, pathlib.Path(args[1]).read_bytes(), skulls, array)
     if len(args) > 2:
         base = pathlib.Path(args[2])
         if '--write' in flags:
@@ -189,7 +254,8 @@ def main(argv):
                 errors.append('resolved entries differ from the baseline ' + str(base))
     for e in errors:
         print('FAIL', e)
-    print(f'h2-effect-commands: {len(h2rows)} H2 cells, {len(resolved)} script entries checked, {len(errors)} problems')
+    nsk = sum(1 for r in h2rows if r['apply'].startswith('skull:'))
+    print(f'h2-effect-commands: {len(h2rows)} H2 cells ({nsk} skull), {len(resolved)} entries checked, {len(errors)} problems')
     return 1 if errors else 0
 
 
