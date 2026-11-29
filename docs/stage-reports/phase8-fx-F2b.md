@@ -38,5 +38,5 @@ Scope: CE only (no H2 cells: they wait for the H2 in-mission / co-op wiring, F3)
   quit / restart) and 6 (death revert) pass after the install-order fix (20de780: InstallSkullLive before the mission-load hook; a halo1.dll
   reload during a mission start had disarmed the game-start gate, so every skull item waited forever).
 - Known limit: Blind toggled mid-mission hides the HUD but leaves the first-person arms and weapon floating (the model hide is applied at load).
-- Open: Bandana in CE applied (telemetry index 24) but the HUD was hidden by an owned Blind; whether reserve ammo / grenades stayed full is unverified.
+- Bandana (81012) in CE confirmed by the user with the HUD visible: infinite ammo for the window (a reload is still needed).
 - Launcher: pressing Enter in the launcher console shuts it down mid-game and the shutdown aborted (0xc0000409); not fixed (follow-up).
