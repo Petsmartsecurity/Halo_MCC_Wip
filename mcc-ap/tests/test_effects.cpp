@@ -132,7 +132,7 @@ int main() {
         CHECK(q.Tick(kSettleMs + 29999, Playing()).empty());
         q.Add(81001, 2);
         auto u = q.Tick(kSettleMs + 30000, Playing());
-        CHECK(u.size() == 2 && u[0].kind == Action::Undo && u[0].command == "(set cheat_infinite_ammo false)");
+        CHECK(u.size() == 2 && u[0].kind == Action::Undo && u[0].command == "skull:bandana:off");
         CHECK(u[1].kind == Action::Apply);
         CHECK(q.ActiveTimers() == 0);
         CHECK(q.Tick(kSettleMs + 60000, Playing()).empty());          // the undo is sent once
@@ -200,7 +200,7 @@ int main() {
         CHECK(q.DeferredUndos() == 1);
         auto again = q.Tick(kSettleMs + kRetryMs + 30000 + kRetryMs, Playing());
         bool found = false;
-        for (auto& x : again) if (x.kind == Action::Cleanup && x.command == "(set cheat_infinite_ammo false)") found = true;
+        for (auto& x : again) if (x.kind == Action::Cleanup && x.command == "skull:bandana:off") found = true;
         CHECK(found);
     }
 

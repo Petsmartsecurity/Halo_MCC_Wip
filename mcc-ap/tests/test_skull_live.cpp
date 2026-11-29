@@ -70,9 +70,9 @@ int main() {
             CHECK(sl && sl->durationMs > 0 && sl->group[0] && std::string(sl->group).rfind("skull_", 0) == 0);  // research finding 3
             CHECK(sl && std::string("skull:") + (sl->group + 6) == c.apply);  // group = skull_<name>: skulls never replace each other
         }
-        CHECK(skullCells == 5);
+        CHECK(skullCells == 6);  // 81012 Infinite Ammo = Bandana since playtest R1 (2026-11-29)
         CHECK(FindSlot(81111) == nullptr);                               // Tilt: absent in CE and H2
-        CHECK(FindCell(81012, Game::Ce) && !IsSkullCommand(FindCell(81012, Game::Ce)->apply));  // stays cheat_infinite_ammo until R1
+        CHECK(FindCell(81012, Game::Ce) && IsSkullCommand(FindCell(81012, Game::Ce)->apply));   // Bandana since playtest R1 (2026-11-29)
         CHECK(FindSlot(81014) && !FindSlot(81014)->trap && FindSlot(81014)->durationMs == 30000);
         CHECK(FindSlot(81108) && FindSlot(81108)->trap && FindSlot(81108)->durationMs == 30000);
         CHECK(FindSlot(81109) && FindSlot(81109)->trap && FindSlot(81109)->durationMs == 30000);

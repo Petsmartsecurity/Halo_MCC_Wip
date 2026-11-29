@@ -63,6 +63,10 @@ namespace
 
     void InstallHalo1Hooks()
     {
+        // timed skulls FIRST (playtest 2026-11-29): its install resets the game-start gate, so it must run before the mission-load hook
+        // exists; otherwise a mission load that starts during the slow scans below (MCC reloads halo1.dll on every return from the MCC
+        // menu) arms the gate, this install disarms it, and every `skull:` item waits forever.
+        haloap::InstallSkullLive();      // timed skulls (ADR-006 6): array + game-start apply; without them `skull:` items are skipped
         if (!haloap::InstallMissionCompleteHook(g_pipe))
         {
             printf("Failed to install mission-complete hook.\n");
@@ -76,7 +80,6 @@ namespace
             printf("Kill hook not installed: kill events (telemetry / killsanity) are off this session.\n");
         }
         haloap::InstallNativeEffects();  // effect items, phase B: logs its own failures; native items then skip cleanly
-        haloap::InstallSkullLive();      // timed skulls (ADR-006 6): array + game-start apply; without them `skull:` items are skipped
     }
 
     void UninstallHalo1Hooks()

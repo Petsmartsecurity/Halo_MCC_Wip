@@ -125,7 +125,7 @@ class TestSkullRows(unittest.TestCase):
         self.skulls = cec.skull_table(LOGIC_SKULL.read_text(encoding='utf-8'))
 
     def test_table_rows(self):
-        self.assertEqual({r['id'] for r in self.rows}, {81014, 81108, 81109, 81110, 81112})
+        self.assertEqual({r['id'] for r in self.rows}, {81012, 81014, 81108, 81109, 81110, 81112})  # 81012 = Bandana since playtest R1
         self.assertEqual(set(self.skulls), {'bandana', 'grunt_birthday_party', 'famine', 'black_eye', 'catch', 'blind'})
         self.assertEqual(self.skulls['famine'], (4, 'famine'))
         self.assertEqual(self.skulls['bandana'], (14, 'bandanna'))   # the engine spells it with two n

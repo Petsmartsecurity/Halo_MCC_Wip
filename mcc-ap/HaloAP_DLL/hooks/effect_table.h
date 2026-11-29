@@ -54,7 +54,7 @@ namespace fx {
         { 81009, "Grenade Pack", false, 0, "" },
         { 81010, "Ammo Refill", false, 0, "" },
         { 81011, "Invulnerable", false, 20000, "deathless" },
-        { 81012, "Infinite Ammo", false, 30000, "ammo" },
+        { 81012, "Infinite Ammo", false, 30000, "skull_bandana" },
         { 81013, "Moon Gravity", false, 30000, "gravity" },
         { 81014, "Grunt Birthday Party", false, 30000, "skull_grunt_birthday_party" },
         { 81101, "Shields Down", true, 0, "" },
@@ -79,10 +79,9 @@ namespace fx {
         { 81009, Game::Ce, "native:grenade_pack", "" },
         { 81010, Game::Ce, "native:ammo_refill", "" },
         { 81011, Game::Ce, "(set cheat_deathless_player true)", "(set cheat_deathless_player false)" },
-        // QA F2a / research 1.4: CE's per-frame update overwrites cheat_infinite_ammo from the Bandana byte, so this cell may do nothing.
-        // Switch it to "skull:bandana" / "skull:bandana:off" ONLY after playtest check R1 (docs/research/timed-skulls.md 7.1) shows the
-        // HS line is dead and the skull works (docs/stage-reports/phase8-fx-F2b.md "Playtest checks").
-        { 81012, Game::Ce, "(set cheat_infinite_ammo true)", "(set cheat_infinite_ammo false)" },
+        // Playtest check R1 (2026-11-29): `(set cheat_infinite_ammo true)` did nothing in CE (the per-frame update overwrites it from the
+        // Bandana byte, research timed-skulls.md 1.4), so Infinite Ammo is the Bandana skull.
+        { 81012, Game::Ce, "skull:bandana", "skull:bandana:off" },
         { 81013, Game::Ce, "(physics_set_gravity 0.4)", "(physics_constants_reset)" },
         { 81014, Game::Ce, "skull:grunt_birthday_party", "skull:grunt_birthday_party:off" },
         { 81101, Game::Ce, "native:shields_down", "" },

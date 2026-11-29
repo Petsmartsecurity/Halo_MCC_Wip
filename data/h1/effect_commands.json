@@ -1,6 +1,5 @@
 {
  "cheat_deathless_player": "global",
- "cheat_infinite_ammo": "global",
  "game_speed": "function",
  "list_get": "function",
  "physics_constants_reset": "function",
