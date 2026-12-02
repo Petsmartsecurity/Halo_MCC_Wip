@@ -18,7 +18,10 @@ Review tiers: T1 = gates + orchestrator diff read; T2 = T1 + Opus QA (rules in t
 2. ODST observer on the shared `module_observer` + a `SPECS` entry in `tools/shared/check_hooks.py`; then Reach, H4.
    Before Reach: the CE mission-select filter only re-runs unfiltered for <=8 or >20 allocs (H3's 11 missions are safe,
    Reach's 10 are not; H3-2 QA m1).
-3. **Paused (user 2026-11-28): no Halo 3 work until CE and Halo 2 are settled.** Halo 3: first user session on the observe build (all 11 missions in the menu, no `salt=bad` actor lines), then H3 minors
+3. **Resumed (user 2026-12-01): Halo 3 as a full game first (missions, locking, completion checks), then kill checks, then effects; built
+   shared with ODST (same engine), Reach after. Co-op effects test deferred.** Steps: 8.H3.B0 base-support design (H3 + ODST shared
+   layer, ADR) -> B1 apworld H3 game (experimental) -> B2 DLL/launcher locking + completion -> B3 user playtest -> 8.H3.K kills (scan
+   basis, allegiance hostility) -> 8.H3.FX effects (ADR-006 column). Before B2: the observe session below and minors m2-m5. Halo 3: first user session on the observe build (all 11 missions in the menu, no `salt=bad` actor lines), then H3 minors
    m2-m5 (summariser counts, actor read bound, stale MinHook entries) before 8.H3.3 (checks). H3-1 minors: code-13 pre-load
    notify, classify the 7 callers of 0x12e4fc before using it as a lock point, checkpoint continue = fresh load.
 4. Halo 2: user session `docs/PLAYTEST.md` "Halo 2 observe-only session"; fold with
