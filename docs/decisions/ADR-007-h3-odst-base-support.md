@@ -27,6 +27,7 @@ The DLL has no lock code outside CE (`ItemHandler` is CE-only), the launcher alr
 D1 pool without Arrival/Epilogue; D2 mission name "Halo" vs "Halo (Halo 3)"; D3 default final Halo; D4 chapter checks always on; D5 first lock mode `log`; D6 stays experimental until B3.
 **User answers (2026-12-01):** D1 yes; D2 **"Halo (Halo 3)"**; D3 yes; D4 **always on**; D5 **block from the first build** (not `log`: the
 first playtest build refuses a locked load; which blocking mode, `quit` or `null`, follows the B0 QA's risk verdict); D6 yes.
+D8 (QA B1 m3, user 2026-12-02): the mission name stays **"Crows Nest"** (no apostrophe), frozen.
 D7 (from QA B0 M2): before the launcher has reported the player's items, **every Halo 3 mission counts as locked** (fail closed; nothing
 can be earned out of logic), and no H3 check event is sent from a locked load. Blocking mode per QA M3: `null` on the queued path
 0x12e584, keyed by return address (on 0x9e99c `null` reports "start failed" to MCC).
