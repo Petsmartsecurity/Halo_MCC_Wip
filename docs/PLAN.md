@@ -28,6 +28,9 @@ Review tiers: T1 = gates + orchestrator diff read; T2 = T1 + Opus QA (rules in t
    Done while away: 8.REACH.1 (a3b84ad), 2 (ce1da3f), R1 (8ecd5af), O (aa4fa40); questions #19-#27 logged with defaults.
    Waiting on the user: the combined session `playtest/PLAYTEST-next-session.md` (H3 locking, ODST observe, Reach observe),
    then 8.REACH.A (apworld row, unreleased until the Reach observe session confirms the chapter list).
+   User answers 2026-12-02 (QUESTIONS #19-#27): two change plans. #19 (C): ODST hub gets NO Complete location -> small 8.ODST.A
+   follow-up (drop it, update test_odst). #23: Reach skulls ship in the FIRST Reach release -> add 8.REACH.SK (skull research +
+   skullsanity, like H2's 8.H2.9) before Reach leaves experimental.
    Before Reach: the CE mission-select filter only re-runs unfiltered for <=8 or >20 allocs (H3's 11 missions are safe,
    Reach's 10 are not; H3-2 QA m1).
 3. **Resumed (user 2026-12-01): Halo 3 as a full game first (missions, locking, completion checks), then kill checks, then effects; built
