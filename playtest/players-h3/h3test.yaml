@@ -1,0 +1,14 @@
+# Throwaway slot for the Halo 3 locking playtest (8.H3.B3). Halo 3 only (experimental: generate with HALOAP_EXPERIMENTAL=1).
+# Sierra 117 and The Storm are owned from the start; the other Halo 3 missions are locked (the starting-mission draw may add one more).
+# Never reuse this slot name on a real multiworld.
+name: H3Test
+game: Halo The Master Chief Collection
+requires:
+  version: 0.6.8
+Halo The Master Chief Collection:
+  ce_enabled: false
+  h3_enabled: true
+  h3_final_mission: halo
+  start_inventory:
+    Sierra 117 Access: 1
+    The Storm Access: 1

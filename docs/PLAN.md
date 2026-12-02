@@ -16,6 +16,11 @@ Review tiers: T1 = gates + orchestrator diff read; T2 = T1 + Opus QA (rules in t
 1. Ponytail audit leftovers: finding 4 (turn the H2/H3 observers off unless telemetry is requested: one `OBSERVE:1` pipe flag),
    finding 10 (when Reach starts, lift the shared parts of `tools/h2|h3/enum_actors.py`, `build_missions.py` to `tools/shared/`).
 2. ODST observer on the shared `module_observer` + a `SPECS` entry in `tools/shared/check_hooks.py`; then Reach, H4.
+   **Solo build (user away 2026-12-02..):** 8.ODST.R1 base-hooks research (halo3odst.dll: the 15 game-state hooks that do not
+   transfer from H3) -> QA -> 8.ODST.O observe build (module_observer SPECS, ADR-007 shared layer) -> QA -> observe playtest
+   sheet ready (user runs it later) -> 8.ODST.A apworld ODST row (experimental, ADR-007 "row plus data") -> QA. Then, if no
+   playtests are being worked: 8.REACH.0 scoping (same template as h3-scoping). H3 B3 playtest is ready and waiting
+   (`playtest/PLAYTEST-h3-locking-2026-12-02.md`, server port 38282).
    Before Reach: the CE mission-select filter only re-runs unfiltered for <=8 or >20 allocs (H3's 11 missions are safe,
    Reach's 10 are not; H3-2 QA m1).
 3. **Resumed (user 2026-12-01): Halo 3 as a full game first (missions, locking, completion checks), then kill checks, then effects; built
