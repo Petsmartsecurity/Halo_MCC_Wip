@@ -21,6 +21,10 @@ Review tiers: T1 = gates + orchestrator diff read; T2 = T1 + Opus QA (rules in t
    sheet ready (user runs it later) -> 8.ODST.A apworld ODST row (experimental, ADR-007 "row plus data") -> QA. Then, if no
    playtests are being worked: 8.REACH.0 scoping (same template as h3-scoping). H3 B3 playtest is ready and waiting
    (`playtest/PLAYTEST-h3-locking-2026-12-02.md`, server port 38282).
+   Done while away: ODST R1/A/O (commits fcf74d6, f5973ae, 4de6ec8); combined next-session sheet `playtest/PLAYTEST-next-session.md`.
+   Reach (`docs/research/reach-scoping.md`, QA GO-with-fixes): 8.REACH.1 shared-tools lift + maplib Reach mode -> 2 data
+   (actors/missions) -> R1 hooks research -> O observe build -> A apworld row (unreleased until O's session) -> B locking/checks
+   (ADR-007 Reach addendum first) -> K kills -> FX effects. Questions #22/#23 defaults applied.
    Before Reach: the CE mission-select filter only re-runs unfiltered for <=8 or >20 allocs (H3's 11 missions are safe,
    Reach's 10 are not; H3-2 QA m1).
 3. **Resumed (user 2026-12-01): Halo 3 as a full game first (missions, locking, completion checks), then kill checks, then effects; built
