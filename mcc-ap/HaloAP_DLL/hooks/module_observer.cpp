@@ -114,6 +114,7 @@ namespace obs {
     }
 
     void ModuleObserver::Send(Msg& m) {
+        if (!TelemetryWanted(ObserveLoggingEnabled())) return;  // observe_logging=0 silences the H2 / H3 telemetry lines, never the checks (SendRaw)
         PipeClient* p = m_pipe.load(std::memory_order_acquire);
         if (!p || !p->IsConnected()) {
             m_dropped.fetch_add(1, std::memory_order_relaxed);
@@ -122,6 +123,16 @@ namespace obs {
         uint32_t d = m_dropped.exchange(0, std::memory_order_relaxed);
         if (d) m.Add("drop=%u", d);
         p->SendAsync(m.Finish());
+    }
+
+    bool ModuleObserver::SendRaw(const char* line) {
+        PipeClient* p = m_pipe.load(std::memory_order_acquire);
+        if (!p || !p->IsConnected()) {
+            m_dropped.fetch_add(1, std::memory_order_relaxed);
+            return false;
+        }
+        p->SendAsync(line);
+        return true;
     }
 
     void ModuleObserver::AddRet(Msg& m, const char* key, uintptr_t addr) {
@@ -358,8 +369,9 @@ namespace obs {
     void ModuleObserver::Tick(PipeClient* pipe, HMODULE cur) {
         const char* const tag = m_spec.logTag;
         m_pipe.store(pipe, std::memory_order_release);
-        if (!ObserveLoggingEnabled()) {
+        if (!ObserverWanted(ObserveLoggingEnabled(), m_spec.keepWhenLoggingOff && m_spec.keepWhenLoggingOff())) {
             // Off switch (launcher config observe_logging=0): never install; take down what a late setting message left behind.
+            // (A game whose hooks lock / check keeps them: only its telemetry lines are dropped, see Send.)
             if (m_mod) {
                 printf("[%s] observe logging is off: removing the %s hooks\n", tag, m_spec.dllName);
                 RemoveHooks();

@@ -170,6 +170,8 @@
     <ClInclude Include="hooks\h2_observe.h" />
     <ClInclude Include="hooks\h3_observe.h" />
     <ClInclude Include="hooks\h3_observe_logic.h" />
+    <ClInclude Include="hooks\gen3_lock_logic.h" />
+    <ClInclude Include="hooks\mission_select_logic.h" />
     <ClInclude Include="hooks\effects.h" />
     <ClInclude Include="hooks\effect_queue.h" />
     <ClInclude Include="hooks\effect_table.h" />

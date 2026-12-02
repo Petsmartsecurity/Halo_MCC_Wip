@@ -1,5 +1,6 @@
 ﻿#include "item_handler.h"
 #include "hooks/skull_hook.h"
+#include "hooks/gen3_lock_logic.h"
 #include <cstdio>
 
 namespace haloap {
@@ -44,6 +45,13 @@ namespace haloap {
             return;
         }
         
+        // Access item of a Halo 2..Reach campaign mission (Halo 3: 302000..310000): kept for the lock (ADR-007), not a CE item.
+        if (GetMissionAccess().AddItem(itemID))
+        {
+            printf("[items] Mission access item %d recorded\n", itemID);
+            return;
+        }
+
         printf("[items] Unknown item recieved: %d\n", itemID);
     }
     
@@ -91,6 +99,11 @@ namespace haloap {
 
     ItemHandler& GetItemHandler() {
         static ItemHandler instance;
+        return instance;
+    }
+
+    gen3::MissionAccess& GetMissionAccess() {
+        static gen3::MissionAccess instance;
         return instance;
     }
     

@@ -90,6 +90,22 @@ static void TestMissionLoadH2() {
     CHECK(!ParseMissionLoad("MISSION_LOAD: path='scenarios\\multi\\x\\x'"));
 }
 
+static void TestMissionLoadH3() {
+    // Halo 3 (ADR-007): levels\solo\<code>\<code>; the CE marker `levels\` must not win and give the code "solo"
+    CHECK(ParseMissionLoad("MISSION_LOAD: path='levels\\solo\\010_jungle\\010_jungle' diff=3") == std::string("010_jungle"));
+    CHECK(ParseMissionLoad("MISSION_LOAD: levels\\solo\\120_halo\\120_halo") == std::string("120_halo"));
+    CHECK(ParseMissionLoad("MISSION_LOAD: path='levels\\solo\\005_intro\\005_intro'") == std::string("005_intro"));
+    CHECK(ParseDiffToken("MISSION_LOAD: path='levels\\solo\\010_jungle\\010_jungle' diff=3") == 3);
+    CHECK(!ParseMissionLoad("MISSION_LOAD: path='levels\\solo\\010_jungle'"));
+    CHECK(!ParseMissionLoad("MISSION_LOAD: path='levels\\solo\\\\x'"));
+    // ODST: levels\atlas\<code>\<code>
+    CHECK(ParseMissionLoad("MISSION_LOAD: path='levels\\atlas\\h100\\h100'") == std::string("h100"));
+    CHECK(!ParseMissionLoad("MISSION_LOAD: path='levels\\atlas\\h100'"));
+    // CE and Halo 2 unchanged by the new markers
+    CHECK(ParseMissionLoad("MISSION_LOAD: path='levels\\d40\\d40'") == std::string("d40"));
+    CHECK(ParseMissionLoad("MISSION_LOAD: path='scenarios\\solo\\03a_oldmombasa\\03a_oldmombasa'") == std::string("03a_oldmombasa"));
+}
+
 static void TestChapter() {
     CHECK(ParseChapter("CHAPTER:0") == 0);
     CHECK(ParseChapter("CHAPTER:2") == 2);
@@ -475,6 +491,7 @@ int main() {
     TestMissionComplete();
     TestMissionLoad();
     TestMissionLoadH2();
+    TestMissionLoadH3();
     TestDifficulty();
     TestChapter();
     TestPending();

@@ -29,6 +29,7 @@ namespace haloap {
         {
             std::lock_guard<std::mutex> lock(m_progressMutex);
             msgs = m_progress.DllMessages(checked);
+            for (auto& h3 : m_progress.H3DllMessages(checked)) msgs.push_back(std::move(h3));  // Halo 3 lock state (ADR-007 D7)
         }
         for (const auto& m : msgs) {
             m_sendToDll(m);
@@ -173,8 +174,9 @@ namespace haloap {
             }
             auto mission = GameProgress::ByCode(missionCode);
             if (!mission) {
-                // 00a_introduction (The Heretic) is a cutscene: never a check
-                std::cerr << "[ap] unknown mission code: " << missionCode << "\n";
+                // 00a_introduction (The Heretic) is a cutscene: never a check; so are Halo 3's Arrival and Epilogue
+                if (GameProgress::IsH3Code(missionCode)) std::cout << "[ap] " << missionCode << " is a Halo 3 cutscene mission: no check\n";
+                else std::cerr << "[ap] unknown mission code: " << missionCode << "\n";
                 return true;  // we recognized the message type, just couldn't map it
             }
             bool wanted;
@@ -260,7 +262,7 @@ namespace haloap {
             {
                 std::lock_guard<std::mutex> lock(m_killMutex);
                 // new run: per-run kill count resets; a Halo 2 mission has no kill table, so track nothing
-                m_killTracker->OnMissionLoad(GameProgress::IsH2Code(m_mission) ? "" : m_mission);
+                m_killTracker->OnMissionLoad(GameProgress::IsH2Code(m_mission) || GameProgress::IsH3Code(m_mission) ? "" : m_mission);
             }
             std::cout << "[launcher] Map: " << m_mission << "\n";
             return true;
@@ -301,6 +303,22 @@ namespace haloap {
                 }
                 std::cout << "[ap] H2 chapter " << m_mission << ":" << *chapterIdx << " " << h2->name << "\n";
                 if (wanted) SendLocation(h2->id);
+                return true;
+            }
+            if (GameProgress::IsH3Code(m_mission)) {
+                // Halo 3: Wants(H3) is false until the config is known, so nothing is earned before the seed is (ADR-007 D7).
+                if (auto h3 = GameProgress::H3Chapter(m_mission, *chapterIdx)) {
+                    bool wanted;
+                    {
+                        std::lock_guard<std::mutex> lock(m_progressMutex);
+                        wanted = m_progress.Wants(Game::H3);
+                    }
+                    std::cout << "[ap] H3 chapter " << m_mission << ":" << *chapterIdx << " " << h3->name
+                              << (wanted ? "" : " (H3 not in this seed, or the seed is not known yet: dropped)") << "\n";
+                    if (wanted) SendLocation(h3->id);
+                } else {
+                    std::cout << "[ap] H3 title " << m_mission << ":" << *chapterIdx << " is not a chapter check\n";
+                }
                 return true;
             }
             std::string chapterCode = m_mission + ":" + std::to_string(*chapterIdx);

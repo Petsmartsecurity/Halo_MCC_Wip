@@ -58,6 +58,8 @@ The Halo 2 and Halo 3 observe hooks are on by default (that is what writes the `
 line `observe_logging=0` below the MCC folder path in `haloap_config.txt` (next to the launcher; `1`, `on` or no line = on). Off also disables Halo 2 effect items (they need the same hooks; items just wait). The launcher
 prints `Halo 2 / Halo 3 observe logging: on|off` after the DLL connects and tells the DLL; when off, the Halo 2 / Halo 3 hooks are removed
 within a tick of the DLL hearing it (a game loaded before the launcher connects may have them, and log a line or two, for that moment) and are not installed again (the DLL console shows `[pipe] Observe logging ...: off`). The CE hooks are not affected.
+**Exception (Halo 3 lock, 8.H3.B2):** in a seed that plays Halo 3 the Halo 3 hooks stay installed with logging off, because they lock missions and send the checks;
+only the `H3:` telemetry lines stop. Halo 2 behaves as described (removed).
 
 ## Halo 2 observe-only session (PLAN 8.H2.7b)
 **Goal:** confirm the Halo 2 hooks see the right events. Nothing is locked, no check is sent, no goal is sent for Halo 2;
@@ -115,6 +117,36 @@ CE and Halo 2 keep working as before.
    character, and a list of anomalies (for example difficulty or scenario id disagreeing with the load, hooks that did not install).
 
 If Halo 3 crashes or hangs: say where you were and the last `[h3]` line. The Halo 3 hooks only exist while Halo 3 is loaded.
+
+## Halo 3 lock and checks session (8.H3.B3, ADR-007; build 8.H3.B2)
+**Goal:** the first Halo 3 build that REFUSES a locked mission and sends checks. Local throwaway room only, seed with `HALOAP_EXPERIMENTAL=1`
+and `h3_enabled` (never a friend's real slot). Expectations (R = never seen running; report what MCC actually shows):
+1. **Before the launcher connects** (launcher running, not yet on the slot): pick any Halo 3 mission 2..10 from the list. Expected: refused, MCC
+   returns to its menu (R: what does it show? a message, a stuck load screen?), console `[h3] blocked: mission n (unreported)`. Arrival and Epilogue still load.
+   Troubleshooting: if EVERY mission 2..10 is refused even after connecting, the launcher is older than this build (it never sends `H3_FINAL:`/`H3_OFF:`; the
+   console only says `blocked ... (unreported)`). Use the launcher of the same package.
+2. **Locked mission after connecting:** pick a mission whose Access item you do not have. Same refusal, `lock=null why=locked`. Then the CE list: Halo CE
+   missions still hide as before, Halo 3's list shows all 11 (console `CE mission filter off` after clicking Halo 3). The gate also switches the CE filter off on
+   Halo 2's list now (it was only ever meant for CE): check that Halo 2's mission list is complete and nothing else changed there.
+3. **Unlocked mission:** loads and plays; `MISSION_LOAD` line in the launcher console, chapter titles send `CHAPTER:` and the launcher logs `H3 chapter ... ` (the
+   first title of a map right after load), a wrong or missing mission never gets a chapter.
+4. **Win path:** finish Sierra 117 (user sequence: revert, shell 5, won, then MCC queues the next map at once). Expected: `MISSION_COMPLETE: 010_jungle`
+   in the launcher BEFORE the next load, the location checked on the server, then the auto-advance is refused (`lock=null why=afterwin`, or `why=locked` when the
+   next mission is locked) and MCC goes back to its menu. R: what MCC shows for a refused auto-advance; do the credits / next-mission loading screen flash?
+   Also finish 120_halo (what follows? the goal, once all other missions are done) and watch Epilogue. **D9 (user): after a first win in a pool mission MCC ALWAYS goes
+   back to its menu** (unlocked next mission, locked one, Epilogue); the check is out first. Winning Arrival does not do this.
+5. **Win into a locked next mission** (give yourself Sierra 117 only): expected the same refusal, never the Crows Nest load screen; completion check already out.
+6. **Locked load through a non-queued path (the `quit` mode, never run in game):** all 7 loads seen so far (menu picks, win auto-advance) were `src=queue`; the other
+   path (`checkpoint_options_apply`, a checkpoint "continue") has never been seen and may not be reachable from the menu at all. Try it once: with a mission started and
+   left, give yourself no item for it and use MCC's Continue / resume-from-checkpoint on it (any entry that is not a fresh pick from the mission list). If the
+   telemetry shows `change src=checkpoint ... lock=quit`, expect the load to finish, `quit sequence sent` (a second try after 4 s if you are still in the
+   mission), MCC back at its menu, no check sent (R: if it hangs or you stay in the mission, say so). If no such menu path exists the telemetry will simply never show
+   `src=checkpoint`: then say that plainly in the report; the code path stays untested and only the pure logic tests cover it.
+   Also: continuing a mission the DLL attached to late (`late=1` on the install line) sends no checks until the next load (no MISSION_LOAD was seen).
+7. **observe_logging=0 with this seed:** add `observe_logging=0` to `haloap_config.txt`, restart: the lock and checks still work (steps 2-4), the `H3:` telemetry lines are gone.
+8. **Reload:** return to the MCC menu and load another mission three times in a row: hooks reinstall with no `ALREADY_CREATED`, no stale lock (a refused load
+   does not refuse the next unlocked one), states reset (the Access items stay).
+9. Telemetry: `python -I tools/h3/summarize_telemetry.py <jsonl>` lists lock decisions, injections, suppressed events and any win not sent.
 
 ## Effects test (ADR-005, EXPERIMENTAL)
 **Goal:** see whether the effect items act on the game. Not part of the telemetry playthrough; use the separate slot.

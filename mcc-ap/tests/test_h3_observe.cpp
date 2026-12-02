@@ -83,6 +83,11 @@ static void TestDataElement() {
     e = h3::DataElement(data.data(), (0x8124u << 16) | 2u, stride, &ok);          // wrong salt: element returned, flagged
     CHECK(e == data.data() + 2 * stride && !ok);
     CHECK(h3::DataElement(data.data(), 0xFFFFFFFFu, stride, &ok) == nullptr && !ok);
+    // m4: an index at or past the cap is refused (never read), the last valid one is read; a custom cap is honoured
+    CHECK(h3::DataElement(data.data(), (0x8123u << 16) | h3::kDataIndexCap, stride, &ok) == nullptr && !ok);
+    CHECK(h3::DataElement(data.data(), (0x8123u << 16) | 0xFFFFu, stride, &ok) == nullptr);
+    CHECK(h3::DataElement(data.data(), (0x8123u << 16) | 4u, stride, &ok, 4) == nullptr);
+    CHECK(h3::DataElement(data.data(), (0x8123u << 16) | 3u, stride, &ok, 4) != nullptr);
     CHECK(h3::DataElement(nullptr, 1, stride, &ok) == nullptr);
     CHECK(h3::DataElement(data.data(), 1, 0, &ok) == nullptr);
 }

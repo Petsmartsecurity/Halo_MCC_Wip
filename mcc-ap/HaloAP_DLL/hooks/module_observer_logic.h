@@ -80,6 +80,11 @@ namespace obs {
     }
 
     // The worker's per-slice comparison of the loaded module handle with the one we are attached to (both as integers).
+    // The observe_logging switch (launcher config) only decides whether the observer is wanted when the game has no need of its hooks. A game
+    // whose hooks also lock / check (Halo 3 in a seed that plays it, QA 8.H3.B2 m3) passes keep = true: the hooks stay, only telemetry is silenced.
+    inline bool ObserverWanted(bool loggingOn, bool keep) { return loggingOn || keep; }
+    inline bool TelemetryWanted(bool loggingOn) { return loggingOn; }
+
     enum class Presence { Absent, Same, Attach, Replaced, Unloaded };
     inline Presence ClassifyPresence(uintptr_t attached, uintptr_t current) {
         if (current == attached) return current ? Presence::Same : Presence::Absent;

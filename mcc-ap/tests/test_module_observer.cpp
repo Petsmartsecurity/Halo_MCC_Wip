@@ -194,7 +194,14 @@ static void TestCreateStatus() {
     CHECK(obs::DecideCreateStatus(false, false, prev, other) == CreateAction::Proceed);
 }
 
+static void TestObserverWanted() {
+    // QA 8.H3.B2 m3: observe_logging=0 removes a log-only observer, never one whose hooks lock / check
+    CHECK(obs::ObserverWanted(true, false) && obs::ObserverWanted(true, true) && obs::ObserverWanted(false, true) && !obs::ObserverWanted(false, false));
+    CHECK(obs::TelemetryWanted(true) && !obs::TelemetryWanted(false));   // telemetry follows the switch alone
+}
+
 int main() {
+    TestObserverWanted();
     TestMsg();
     TestReattach();
     TestPresence();

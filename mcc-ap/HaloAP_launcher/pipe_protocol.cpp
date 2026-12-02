@@ -53,12 +53,14 @@ namespace haloap {
     std::optional<std::string> ParseMissionLoad(std::string_view message) {
         auto rest = AfterPrefix(message, "MISSION_LOAD: ");
         if (!rest) return std::nullopt;
-        // CE: ...levels\<code>\... ; Halo 2: ...scenarios\solo\<code>\<code>
-        std::string_view marker = "levels\\";
-        size_t pos = rest->find(marker);
-        if (pos == std::string_view::npos) {
-            marker = "scenarios\\solo\\";
-            pos = rest->find(marker);
+        // Halo 3: ...levels\solo\<code>\<code> ; ODST: ...levels\atlas\<code>\<code> ; Halo 2: ...scenarios\solo\<code>\<code> ;
+        // CE: ...levels\<code>\... . The specific markers come first: the CE marker is a prefix of both Halo 3-engine ones.
+        static constexpr std::string_view kMarkers[] = { "levels\\solo\\", "levels\\atlas\\", "scenarios\\solo\\", "levels\\" };
+        std::string_view marker;
+        size_t pos = std::string_view::npos;
+        for (std::string_view m : kMarkers) {
+            pos = rest->find(m);
+            if (pos != std::string_view::npos) { marker = m; break; }
         }
         if (pos == std::string_view::npos) return std::nullopt;
         size_t start = pos + marker.size();

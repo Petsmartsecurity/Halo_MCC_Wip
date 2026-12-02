@@ -3,6 +3,7 @@
 #include "../pattern_scan.h"
 #include "../item_handler.h"
 #include "skull_hook.h"
+#include "mission_select_logic.h"
 #include "shared/common.h"
 #include <cstdio>
 #include <cstdint>
@@ -438,6 +439,9 @@ namespace haloap
         }
 
         static bool g_shouldCollapse = false;
+        // The last game button navigated to was clearly not Halo CE (QA 8.H3.2 m1): the CE list filter then stays off, so Halo 2 / 3 / ODST /
+        // Reach lists are never filtered by CE's locks. Unknown labels keep the filter on (today's behaviour).
+        static std::atomic<bool> g_lastGameIsNonCe{false};
 
         void DetourMenuNav(void* controller)
         {
@@ -477,7 +481,11 @@ namespace haloap
 
             g_shouldCollapse = hasLabel && IsGameTitle(label);
             if (g_shouldCollapse)
-                printf("[hook] Navigating to game: '%s', will collapse buttons\n", label);
+            {
+                g_lastGameIsNonCe.store(IsNonCeGameLabel(label));
+                printf("[hook] Navigating to game: '%s', will collapse buttons (CE mission filter %s)\n", label,
+                    g_lastGameIsNonCe.load() ? "off" : "on");
+            }
 
             g_menuNavOriginal(controller);
 
@@ -579,7 +587,7 @@ namespace haloap
         g_trackingSkulls = true;
     }
 
-    bool mayBeMissions = (screenId > 18);
+    bool mayBeMissions = CeFilterMayRun(screenId, g_lastGameIsNonCe.load());
 
     g_missionCounter.store(0);
     g_nextItemLocked.store(false);

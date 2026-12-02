@@ -90,9 +90,12 @@ namespace h3 {
     // Gen3 data array element (PLAN 8.H3.2): `data` = the array's element base (header +0x48), element = data + index * stride,
     // the first u16 of an element is its salt and must equal handle >> 16. Returns null for an invalid handle; *saltOk says
     // whether the salt matched (the caller still reads the element when it did not and flags it: the stride is R, not V).
-    inline const uint8_t* DataElement(const uint8_t* data, uint32_t handle, uint32_t stride, bool* saltOk) {
+    // QA 8.H3.2 m4: the element index is capped (the array's real maximum is not read): a wrong handle or layout must not read ~174 MB past
+    // the base and report plausible garbage. Handles seen in a session are < 0x100; kDataIndexCap is a generous bound.
+    constexpr uint32_t kDataIndexCap = 2048;
+    inline const uint8_t* DataElement(const uint8_t* data, uint32_t handle, uint32_t stride, bool* saltOk, uint32_t indexCap = kDataIndexCap) {
         *saltOk = false;
-        if (!data || handle == 0xFFFFFFFFu || !stride) return nullptr;
+        if (!data || handle == 0xFFFFFFFFu || !stride || (handle & 0xFFFF) >= indexCap) return nullptr;
         const uint8_t* e = data + static_cast<size_t>(handle & 0xFFFF) * stride;
         uint16_t salt;
         memcpy(&salt, e, 2);

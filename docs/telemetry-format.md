@@ -85,6 +85,12 @@ load being started, `gdiff` = the game globals after the start), `revert`, `rest
 (`actor_delete` with died=0, thinned after 400 per start; `cnt`). `map` = MCC legacy map id (data/halo3/missions.json), `ch` = character tag handle (low 16 bits = tag index in data/halo3/actors.json).
 `python -I tools/h3/summarize_telemetry.py <jsonl> ...` folds them.
 
+Lock fields (8.H3.B2, ADR-007): on a campaign `change` line `lock=allow|null|quit why=<reason> n=<mission n>` (`null` = the load was refused with the engine's
+own return to the menu, `quit` = the load was let through and quits after it; reasons `unlocked locked unreported cutscene seedoff afterwin quit notcampaign
+unknownmap badopts`); `sup=1` on a `start` / `title` of a locked load (no check left for it); `won` carries `sent=0|1` for a pool mission; `lock_quit`
+(`via=tick|shell ok`) is the injected quit sequence; `install` has `late=1 map lock` when the module attached after a mission had loaded. The checks
+themselves (`MISSION_LOAD:`, `MISSION_COMPLETE:`, `CHAPTER:`) are launcher messages, not telemetry lines.
+
 ## `swarm` lines (log-only, PLAN 5.7)
 
 One line per Flood infection form (swarm member) death, from a DLL message `SWARM: ah=.. unit=.. enc=.. sq=.. var=.. ekf=..

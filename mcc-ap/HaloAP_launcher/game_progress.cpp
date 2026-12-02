@@ -1,5 +1,6 @@
 #include "game_progress.h"
 #include "data/h2_map.h"
+#include "shared/h3_map.h"
 
 #include <algorithm>
 
@@ -49,6 +50,8 @@ namespace haloap {
             if (code == kCe[i].code) return MissionRef{ Game::CE, i, kCe[i].id, kCe[i].name };
         for (const auto& m : kH2Missions)
             if (code == m.code) return MissionRef{ Game::H2, m.n, m.id, m.name };
+        for (const auto& m : kH3Missions)
+            if (!m.cutscene && code == m.code) return MissionRef{ Game::H3, m.n, m.id, m.name };
         return std::nullopt;
     }
 
@@ -57,12 +60,26 @@ namespace haloap {
             if (id == kCe[i].id) return MissionRef{ Game::CE, i, id, kCe[i].name };
         for (const auto& m : kH2Missions)
             if (id == m.id) return MissionRef{ Game::H2, m.n, id, m.name };
+        for (const auto& m : kH3Missions)
+            if (!m.cutscene && id == m.id) return MissionRef{ Game::H3, m.n, id, m.name };
         return std::nullopt;
     }
 
     bool GameProgress::IsH2Code(const std::string& code) {
         auto m = ByCode(code);
         return (m && m->game == Game::H2) || code == "00a_introduction";  // the cutscene has no row but is still H2
+    }
+
+    bool GameProgress::IsH3Code(const std::string& code) {
+        for (const auto& m : kH3Missions)
+            if (code == m.code) return true;
+        return false;
+    }
+
+    std::optional<ChapterRef> GameProgress::H3Chapter(const std::string& code, int titleIndex) {
+        for (const auto& c : kH3Chapters)
+            if (c.titleIndex == titleIndex && code == c.code) return ChapterRef{ c.id, c.name };
+        return std::nullopt;
     }
 
     std::optional<ChapterRef> GameProgress::H2Chapter(const std::string& code, int titleIndex) {
@@ -78,15 +95,18 @@ namespace haloap {
         else if (id >= kKillBase + kKillGame && id < kKillBase + 7 * kKillGame) g = (id - kKillBase) / kKillGame;
         if (g == 1) return Game::CE;
         if (g == 2) return Game::H2;
+        if (g == 3) return Game::H3;
         return std::nullopt;
     }
 
     std::optional<Game> GameProgress::GoalGame() const {
         if (!m_configured || m_mode != GoalMode::OneFinal) return std::nullopt;
-        if (m_ce != m_h2) return m_ce ? Game::CE : Game::H2;  // one game: it is the goal game, whatever goal_game says
-        if (m_ce && m_goalGame == "CE") return Game::CE;
-        if (m_h2 && m_goalGame == "H2") return Game::H2;
-        return std::nullopt;                                   // both on and no valid goal_game: no goal
+        if (EnabledCount() == 1) {                             // one game: it is the goal game, whatever goal_game says
+            for (Game g : kGames) if (Enabled(g)) return g;
+        }
+        for (Game g : kGames)
+            if (Enabled(g) && m_goalGame == GameTag(g)) return g;
+        return std::nullopt;                                   // several on and no valid goal_game (or none on): no goal
     }
 
     int GameProgress::FinalIndex(Game g) const {
@@ -95,8 +115,10 @@ namespace haloap {
         if (m_mode == GoalMode::OneFinal && GoalGame() != g) return -1;  // an ordinary mission in this seed
         if (g == Game::CE) {
             for (int i = 0; i < 10; ++i) if (m_ceFinal == kCe[i].name) return i;
-        } else {
+        } else if (g == Game::H2) {
             for (const auto& m : kH2Missions) if (m_h2Final == m.name) return m.n;
+        } else {
+            for (const auto& m : kH3Missions) if (!m.cutscene && m_h3Final == m.name) return m.n;
         }
         return -1;
     }
@@ -105,20 +127,23 @@ namespace haloap {
         const bool oldSeed = !(d.is_object() && d.find("ce_enabled") != d.end());
         m_ce = Flag(d, "ce_enabled", true);
         m_h2 = Flag(d, "h2_enabled", false);
+        m_h3 = Flag(d, "h3_enabled", false);
         m_ceFinal = Str(d, "final_mission").value_or(oldSeed ? "The Maw" : "");
         m_h2Final = Str(d, "h2_final_mission").value_or("");
+        m_h3Final = Str(d, "h3_final_mission").value_or("");
         // A missing goal_mode (a seed from before 6.G) is per_game. m_mode is set before FinalIndex is used below.
         const int64_t mode = Int(d, "goal_mode", 0);
         m_mode = mode == 0 ? GoalMode::PerGame : mode == 1 ? GoalMode::OneFinal : GoalMode::Unknown;
         m_goalGame = Str(d, "goal_game").value_or("");
         m_configured = true;
         std::vector<Game> done;
-        for (Game g : { Game::CE, Game::H2 }) {
+        for (Game g : kGames) {
             int f = FinalIndex(g);
             if (f < 0) continue;
             int64_t id = kCe[0].id;
             if (g == Game::CE) id = kCe[f].id;
-            else for (const auto& m : kH2Missions) if (m.n == f) id = m.id;
+            else if (g == Game::H2) { for (const auto& m : kH2Missions) if (m.n == f) id = m.id; }
+            else { for (const auto& m : kH3Missions) if (m.n == f) id = m.id; }
             if (m_early.count(id)) done.push_back(g);
         }
         m_early.clear();
@@ -126,18 +151,18 @@ namespace haloap {
     }
 
     std::optional<Game> GameProgress::OnMissionComplete(const MissionRef& m) {
-        if (!m_configured) { m_early.insert(m.id); return std::nullopt; }
+        if (!m_configured) { if (m.game != Game::H3) m_early.insert(m.id); return std::nullopt; }  // H3 is dropped before the config is known
         if (FinalIndex(m.game) == m.index) return m.game;
         return std::nullopt;
     }
 
     bool GameProgress::GoalReached(const std::set<std::string>& flags) const {
-        if (!m_configured || (!m_ce && !m_h2) || m_mode == GoalMode::Unknown) return false;
+        if (!m_configured || EnabledCount() == 0 || m_mode == GoalMode::Unknown) return false;
         if (m_mode == GoalMode::OneFinal) {
             auto g = GoalGame();
             return g && FinalIndex(*g) >= 0 && flags.count(GameTag(*g)) != 0;
         }
-        for (Game g : { Game::CE, Game::H2 }) {
+        for (Game g : kGames) {
             if (!Enabled(g)) continue;
             if (FinalIndex(g) < 0 || !flags.count(GameTag(g))) return false;
         }
@@ -147,13 +172,21 @@ namespace haloap {
     GoalDecision GameProgress::Decide(const std::set<std::string>& flags, const std::set<int64_t>& missing, bool releaseAllowed) const {
         GoalDecision d;
         d.sendGoal = GoalReached(flags);
-        if (d.sendGoal || !releaseAllowed || !m_configured || m_mode != GoalMode::PerGame || !(m_ce && m_h2)) return d;
-        for (Game g : { Game::CE, Game::H2 }) {
+        if (d.sendGoal || !releaseAllowed || !m_configured || m_mode != GoalMode::PerGame || EnabledCount() < 2) return d;
+        for (Game g : kGames) {
             if (FinalIndex(g) < 0 || !flags.count(GameTag(g))) continue;  // this game's final is not beaten (yet)
             for (int64_t id : missing)
                 if (GameOfLocation(id) == g) d.release.push_back(id);
         }
         return d;
+    }
+
+    std::vector<std::string> GameProgress::H3DllMessages(const std::set<int64_t>& checked) const {
+        if (!m_configured) return {};
+        if (!m_h3) return { "H3_OFF:" };
+        std::set<int> done;
+        for (const auto& m : kH3Missions) if (!m.cutscene && checked.count(m.id)) done.insert(m.n);
+        return { "H3_COMPLETED:" + Join(done), "H3_FINAL:" + std::to_string(std::max(0, FinalIndex(Game::H3))) };
     }
 
     std::vector<std::string> GameProgress::DllMessages(const std::set<int64_t>& checked) const {

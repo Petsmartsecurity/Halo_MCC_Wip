@@ -51,5 +51,68 @@ class Source(unittest.TestCase):
             self.assertIn(d, SRC)
 
 
+class LockSource(unittest.TestCase):
+    """8.H3.B2: the lock / check wiring in the source (the rules themselves are native-tested: mcc-ap/tests/test_gen3_lock.cpp)."""
+    LOGIC = (ROOT / 'mcc-ap' / 'HaloAP_DLL' / 'hooks' / 'gen3_lock_logic.h').read_text(encoding='utf-8')
+
+    def test_all_hooks_go_through_the_observer(self):
+        # reload-safe install: no raw MinHook call, no own threads; the shared ModuleObserver owns install / retry / forget
+        self.assertNotIn('MH_CreateHook', SRC)
+        self.assertNotIn('CreateThread', SRC)
+        self.assertIn('obs::ModuleObserver g_obs(kSpec)', SRC)
+
+    def test_state_reset_on_attach_and_detach(self):
+        body = SRC.split('void ClearAnchors()')[1].split('}')[0]
+        for needle in ('g_gate.Reset()', 'g_engine = nullptr', 'g_curMap = -1', 'g_sentMap = -1'):
+            self.assertIn(needle, body)
+
+    def test_null_only_from_the_decision(self):
+        # the only call of the original change_immediate with NULL is the Action::Null branch
+        self.assertEqual(SRC.count('P_CHANGE)(nullptr)'), 1)
+        self.assertRegex(SRC, r'if \(out\.action == gen3::Action::Null\) \{[^}]*P_CHANGE\)\(nullptr\)')
+        self.assertIn('in.src = src;', SRC)   # keyed by the verified return address
+        self.assertRegex(self.LOGIC, r'o\.action = in\.src == h3::ChangeSrc::Queue \? Action::Null : Action::QuitAfterLoad')
+
+    def test_checks_are_the_three_launcher_messages(self):
+        self.assertIn('"MISSION_COMPLETE: %s"', SRC)
+        self.assertIn('"CHAPTER:%u"', SRC)
+        self.assertIn('FormatMissionLoad', SRC)
+        self.assertIn("MISSION_LOAD: path='%s%s", self.LOGIC)
+
+    def test_every_check_is_gated(self):
+        # a check needs the launcher's On report (SeedOn), an unlocked load, and the map whose MISSION_LOAD went out
+        self.assertIn('if (suppressed || !s.ok || s.camp != kTraits.campaign || !SeedOn()) return;', SRC)
+        self.assertIn('g_sentMap.load(std::memory_order_relaxed) == map', SRC)
+        self.assertIn('const bool send = !suppressed && row && gen3::IsPool(*row) && SeedOn()', SRC)
+        self.assertIn('w.send && g_sentMap', SRC)
+
+    def test_completion_is_sent_before_the_original_returns_control_to_the_advance(self):
+        # the win path (user session): won -> immediately a queued change. The completion leaves inside DetourWon, the change comes later.
+        won = SRC.split('void DetourWon()')[1].split('void DetourTitle')[0]
+        self.assertIn('SendCompleteCheck(*row)', won)
+        self.assertIn('g_gate.OnWon(was, arm)', won)
+
+    def test_observe_logging_off_keeps_the_lock_of_an_h3_seed(self):
+        # QA B2 m3: the observer stays installed when the seed plays Halo 3; only telemetry is silenced
+        self.assertIn('bool KeepWhenLoggingOff() { return SeedOn(); }', SRC)
+        self.assertRegex(SRC, r'InstallFields, KeepWhenLoggingOff \}')
+        obs = (ROOT / 'mcc-ap' / 'HaloAP_DLL' / 'hooks' / 'module_observer.cpp').read_text(encoding='utf-8')
+        self.assertIn('ObserverWanted(ObserveLoggingEnabled(), m_spec.keepWhenLoggingOff && m_spec.keepWhenLoggingOff())', obs)
+        send = obs.split('void ModuleObserver::Send(Msg& m)')[1].split('}')[0]
+        self.assertIn('TelemetryWanted', send)
+        raw = obs.split('bool ModuleObserver::SendRaw')[1].split('}')[0]
+        self.assertNotIn('ObserveLogging', raw)      # the checks never follow the telemetry switch
+
+    def test_quit_deadline_is_stored_with_the_arming(self):
+        # QA B2 m1: no separate deadline variable next to the pending flag any more
+        self.assertNotIn('g_quitAt', SRC)
+        self.assertIn('g_gate.OnStart(kind, GetTickCount64())', SRC)
+        self.assertRegex(self.LOGIC, r'm_quitAt\.store\(nowMs \+ kQuitSettleMs[^;]*;\s*m_quitPending\.store\(true')
+
+    def test_table_is_data_not_code(self):
+        self.assertIn('kH3Missions', SRC)
+        self.assertNotIn('kH3Missions', self.LOGIC)   # the rules take the table as a Traits row: they name no Halo 3 table
+
+
 if __name__ == '__main__':
     unittest.main()

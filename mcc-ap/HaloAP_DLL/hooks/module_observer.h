@@ -82,6 +82,7 @@ namespace obs {
         bool (*anchorsMissing)();            // any published anchor still 0
         void (*report)();                    // console warnings for missing anchors
         void (*installFields)(Msg&);         // anchor flags appended to the "install" line
+        bool (*keepWhenLoggingOff)();        // optional: true = the hooks do more than log (lock / checks), so observe_logging=0 must not remove them
     };
 
     class ModuleObserver {
@@ -96,6 +97,9 @@ namespace obs {
         // Game threads (detours): one bounded line, a SendAsync, nothing else.
         Msg NewMsg(const char* ev);
         void Send(Msg& m);
+        // A raw launcher message (MISSION_LOAD: / MISSION_COMPLETE: / CHAPTER:, not a telemetry line) through the same queue, so it keeps
+        // its order relative to the telemetry lines. false = the pipe is down (counted in the next line's drop=).
+        bool SendRaw(const char* line);
         void AddRet(Msg& m, const char* key, uintptr_t addr);  // module-relative RVA, or "ext"
         void* Orig(int idx) const { return m_orig[idx].load(std::memory_order_acquire); }
 

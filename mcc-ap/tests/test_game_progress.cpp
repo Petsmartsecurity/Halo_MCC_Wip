@@ -5,6 +5,7 @@
 #include "data/h2_skull_map.h"
 #include "data/kill_map.h"
 #include "data/mission_map.h"
+#include "shared/h3_map.h"
 
 #include <cstdio>
 
@@ -166,7 +167,8 @@ static void TestGameOfLocation() {
     CHECK(GameProgress::GameOfLocation(199999) == Game::CE && GameProgress::GameOfLocation(100000) == Game::CE);
     CHECK(GameProgress::GameOfLocation(202000) == Game::H2 && GameProgress::GameOfLocation(215013) == Game::H2);
     CHECK(GameProgress::GameOfLocation(299999) == Game::H2);
-    CHECK(!GameProgress::GameOfLocation(300000) && !GameProgress::GameOfLocation(699999));  // H3.. reserved, not known yet
+    CHECK(GameProgress::GameOfLocation(300000) == Game::H3 && GameProgress::GameOfLocation(310012) == Game::H3 && GameProgress::GameOfLocation(399999) == Game::H3);
+    CHECK(!GameProgress::GameOfLocation(400000) && !GameProgress::GameOfLocation(699999) && !GameProgress::GameOfLocation(700000));  // H4, ODST, Reach reserved
     CHECK(!GameProgress::GameOfLocation(90001) && !GameProgress::GameOfLocation(81001) && !GameProgress::GameOfLocation(1));  // items
     CHECK(!GameProgress::GameOfLocation(0) && !GameProgress::GameOfLocation(-5));
     // kill / species / infection IDs: 1e9 + game*1e7 + (100|200 + mission)*1e4 + k
@@ -174,7 +176,8 @@ static void TestGameOfLocation() {
     CHECK(GameProgress::GameOfLocation(1'010'000'000LL) == Game::CE && GameProgress::GameOfLocation(1'019'999'999LL) == Game::CE);
     CHECK(GameProgress::GameOfLocation(1'020'000'000LL) == Game::H2 && GameProgress::GameOfLocation(1'029'999'999LL) == Game::H2);
     CHECK(!GameProgress::GameOfLocation(1'000'000'000LL) && !GameProgress::GameOfLocation(1'009'999'999LL));
-    CHECK(!GameProgress::GameOfLocation(1'030'000'000LL) && !GameProgress::GameOfLocation(1'070'000'000LL));
+    CHECK(GameProgress::GameOfLocation(1'030'000'000LL) == Game::H3 && GameProgress::GameOfLocation(1'039'999'999LL) == Game::H3);
+    CHECK(!GameProgress::GameOfLocation(1'040'000'000LL) && !GameProgress::GameOfLocation(1'070'000'000LL));
     // agrees with the real kill IDs the launcher produces
     CHECK(GameProgress::GameOfLocation(MilestoneId(10, 7)) == Game::CE && GameProgress::GameOfLocation(InfectionId(3, 2)) == Game::CE);
 }
@@ -316,6 +319,121 @@ static void TestH2Skulls() {
     CHECK(kH2SkullItemBase + kH2Skulls[13].bit == 92000);                            // Anger = bit 0
 }
 
+// Halo 3 (ADR-007, 8.H3.B2): tables, the lock-state lines for the DLL, goal modes with three games, fail-closed gating of events.
+static void TestH3() {
+    static_assert(sizeof(kH3Missions) / sizeof(kH3Missions[0]) == 11);
+    static_assert(sizeof(kH3Chapters) / sizeof(kH3Chapters[0]) == 24);
+    auto m = GameProgress::ByCode("010_jungle");
+    CHECK(m && m->game == Game::H3 && m->index == 2 && m->id == 302000 && std::string(m->name) == "Sierra 117");
+    CHECK(GameProgress::ByCode("120_halo")->id == 310000 && std::string(GameProgress::ByCode("120_halo")->name) == "Halo (Halo 3)");
+    CHECK(!GameProgress::ByCode("005_intro") && !GameProgress::ByCode("130_epilogue"));       // cutscenes: never a check
+    CHECK(GameProgress::IsH3Code("005_intro") && GameProgress::IsH3Code("130_epilogue") && GameProgress::IsH3Code("110_hc"));
+    CHECK(!GameProgress::IsH3Code("a10") && !GameProgress::IsH3Code("03a_oldmombasa") && !GameProgress::IsH3Code("") && !GameProgress::IsH3Code("solo"));
+    CHECK(!GameProgress::IsH2Code("010_jungle") && GameProgress::ByLocation(305000)->game == Game::H3 && GameProgress::ByLocation(305000)->index == 5);
+    CHECK(!GameProgress::ByLocation(301000) && !GameProgress::ByLocation(311000) && !GameProgress::ByLocation(305011));
+    CHECK(GameProgress::H3Chapter("010_jungle", 0)->id == 302011 && GameProgress::H3Chapter("010_jungle", 2)->id == 302013);
+    CHECK(!GameProgress::H3Chapter("010_jungle", 3));                                         // an objective, not a title
+    CHECK(GameProgress::H3Chapter("040_voi", 0)->id == 305011 && !GameProgress::H3Chapter("040_voi", 1) && GameProgress::H3Chapter("040_voi", 2)->id == 305012);
+    CHECK(GameProgress::H3Chapter("100_citadel", 3)->id == 308014);
+    CHECK(!GameProgress::H3Chapter("005_intro", 0) && !GameProgress::H3Chapter("a10", 0) && !GameProgress::H3Chapter("03a_oldmombasa", 0));
+    // every chapter row belongs to a pool mission and sits in that mission's id block
+    for (const auto& c : kH3Chapters) {
+        auto mm = GameProgress::ByCode(c.code);
+        CHECK(mm && c.id / 1000 == mm->id / 1000 && c.id % 1000 >= 11);
+    }
+    // the table's cutscene rows have id 0, pool rows are 300000 + 1000 n
+    for (const auto& r : kH3Missions) CHECK(r.cutscene ? r.id == 0 : r.id == 300000 + 1000 * r.n);
+
+    // before the config is known nothing H3 is wanted and the DLL hears nothing (it stays locked: D7)
+    GameProgress p;
+    CHECK(!p.Wants(Game::H3) && p.H3DllMessages({ 302000 }).empty());
+    CHECK(!p.OnMissionComplete(*GameProgress::ByCode("120_halo")));
+    // CE-only and CE+H2 seeds: H3 off, the DLL is told so (it then does not lock H3); CE / H2 lines are the old ones
+    GameProgress c;
+    c.Configure(json{ {"ce_enabled", 1}, {"h2_enabled", 0}, {"final_mission", "The Maw"} });
+    CHECK(!c.Enabled(Game::H3) && !c.Wants(Game::H3) && c.H3DllMessages({ 302000 }) == (Msgs{ "H3_OFF:" }));
+    CHECK(c.DllMessages({ 102000 }) == (Msgs{ "COMPLETED:1", "FINAL_MISSION:9" }));
+    GameProgress old;   // an old seed (no keys)
+    old.Configure(json{ {"final_mission", "Keyes"} });
+    CHECK(!old.Wants(Game::H3) && old.H3DllMessages({}) == (Msgs{ "H3_OFF:" }));
+    // H3 only
+    GameProgress h;
+    h.Configure(json{ {"ce_enabled", 0}, {"h2_enabled", 0}, {"h3_enabled", 1}, {"final_mission", ""}, {"h3_final_mission", "Halo (Halo 3)"} });
+    CHECK(h.Enabled(Game::H3) && h.Wants(Game::H3) && !h.Wants(Game::CE) && !h.Wants(Game::H2));
+    CHECK(h.H3DllMessages({ 302000, 307000, 310000, 303011, 102000, 215000 }) == (Msgs{ "H3_COMPLETED:2,7,10", "H3_FINAL:10" }));
+    CHECK(h.H3DllMessages({}) == (Msgs{ "H3_COMPLETED:", "H3_FINAL:10" }));
+    CHECK(h.DllMessages({})[1] == "FINAL_MISSION:-1");
+    CHECK(!h.OnMissionComplete(*GameProgress::ByCode("070_waste")));
+    CHECK(h.OnMissionComplete(*GameProgress::ByCode("120_halo")) == Game::H3);
+    CHECK(h.GoalReached({ "H3" }) && !h.GoalReached({ "CE" }) && !h.GoalReached({}));
+    CHECK(h.Decide({ "H3" }, kMissing, true).sendGoal && h.Decide({ "H3" }, kMissing, true).release.empty());   // one game never releases
+    // the final's name: "Halo" (CE's name) or an empty / unknown one is no final (goal unreachable, H3_FINAL:0)
+    for (const char* name : { "", "Halo", "Arrival", "Epilogue", "Nope" }) {
+        GameProgress u;
+        u.Configure(json{ {"ce_enabled", 0}, {"h3_enabled", 1}, {"h3_final_mission", name} });
+        CHECK(u.H3DllMessages({})[1] == "H3_FINAL:0" && !u.GoalReached({ "H3" }));
+    }
+    GameProgress mis;   // h3_enabled with no final key at all
+    mis.Configure(json{ {"ce_enabled", 0}, {"h3_enabled", true} });
+    CHECK(mis.H3DllMessages({})[1] == "H3_FINAL:0");
+
+    // all three games, per_game: GOAL needs every final; a finished game releases its own missing checks only
+    json all = { {"ce_enabled", 1}, {"h2_enabled", 1}, {"h3_enabled", 1}, {"final_mission", "The Maw"}, {"h2_final_mission", "The Great Journey"},
+                 {"h3_final_mission", "Halo (Halo 3)"} };
+    GameProgress t;
+    t.Configure(all);
+    CHECK(t.Mode() == GoalMode::PerGame);
+    CHECK(!t.Decide({ "CE", "H2" }, kMissing, true).sendGoal && t.Decide({ "CE", "H2", "H3" }, kMissing, true).sendGoal);
+    CHECK(t.Decide({ "H3" }, kMissing, true).release == (std::vector<int64_t>{ 300001 }));
+    CHECK(t.Decide({ "H3" }, kMissing, false).release.empty());                                  // the host's release setting
+    CHECK(t.Decide({ "CE", "H3" }, kMissing, true).release == (std::vector<int64_t>{ 101000, 102011, 1'010'110'005LL, 300001 }));
+    // two games CE + H3 release as well (the old rule was CE + H2 only)
+    GameProgress ch;
+    ch.Configure(json{ {"ce_enabled", 1}, {"h3_enabled", 1}, {"final_mission", "The Maw"}, {"h3_final_mission", "Halo (Halo 3)"} });
+    CHECK(ch.Decide({ "H3" }, kMissing, true).release == (std::vector<int64_t>{ 300001 }) && !ch.Decide({ "H3" }, kMissing, true).sendGoal);
+    CHECK(ch.Decide({ "CE", "H3" }, kMissing, true).sendGoal);
+    GameProgress h2h3;
+    h2h3.Configure(json{ {"ce_enabled", 0}, {"h2_enabled", 1}, {"h3_enabled", 1}, {"h2_final_mission", "Regret"}, {"h3_final_mission", "Cortana"} });
+    CHECK(h2h3.Decide({ "H2" }, kMissing, true).release == (std::vector<int64_t>{ 202000, 215011, 1'020'110'001LL }));
+    CHECK(h2h3.Decide({ "H2", "H3" }, kMissing, true).sendGoal);
+    // one_final over three games: only the goal game's final is a final; the others are ordinary (FINAL 0 / -1 for the DLL)
+    for (const char* gg : { "CE", "H2", "H3" }) {
+        json j = all;
+        j["goal_mode"] = 1;
+        j["goal_game"] = gg;
+        GameProgress o;
+        o.Configure(j);
+        CHECK(o.Mode() == GoalMode::OneFinal);
+        const bool ce = std::string(gg) == "CE", h2 = std::string(gg) == "H2", h3 = std::string(gg) == "H3";
+        CHECK((o.OnMissionComplete(*GameProgress::ByCode("d40")) == Game::CE) == ce);
+        CHECK((o.OnMissionComplete(*GameProgress::ByCode("08b_deltacontrol")) == Game::H2) == h2);
+        CHECK((o.OnMissionComplete(*GameProgress::ByCode("120_halo")) == Game::H3) == h3);
+        CHECK(o.H3DllMessages({})[1] == (h3 ? "H3_FINAL:10" : "H3_FINAL:0"));
+        CHECK(o.GoalReached({ gg }) && !o.GoalReached({}));
+        CHECK(o.Decide({ gg }, kMissing, true).release.empty() && o.Decide({ gg }, kMissing, true).sendGoal);
+    }
+    for (json j : { json(all), json(all) }) {   // goal_game missing / unknown with several games: no goal at all
+        j["goal_mode"] = 1;
+        GameProgress u;
+        u.Configure(j);
+        CHECK(!u.GoalReached({ "CE", "H2", "H3" }) && !u.Decide({ "H3" }, kMissing, true).sendGoal);
+        j["goal_game"] = "H4";
+        GameProgress u2;
+        u2.Configure(j);
+        CHECK(!u2.GoalReached({ "CE", "H2", "H3" }));
+    }
+    // H3 goal game that is not enabled (disabled game named): no goal
+    GameProgress dis;
+    dis.Configure(json{ {"ce_enabled", 1}, {"h2_enabled", 1}, {"h3_enabled", 0}, {"goal_mode", 1}, {"goal_game", "H3"}, {"final_mission", "The Maw"}, {"h2_final_mission", "Regret"} });
+    CHECK(!dis.GoalReached({ "CE", "H2", "H3" }));
+    // early finals: a CE / H2 final done before the config is known is kept, an H3 one is dropped (not wanted yet)
+    GameProgress e;
+    e.OnMissionComplete(*GameProgress::ByCode("d40"));
+    e.OnMissionComplete(*GameProgress::ByCode("120_halo"));
+    auto done = e.Configure(all);
+    CHECK(done.size() == 1 && done[0] == Game::CE);
+}
+
 int main() {
     TestH2Skulls();
     TestTables();
@@ -326,6 +444,7 @@ int main() {
     TestGameOfLocation();
     TestGoalModes();
     TestOneFinal();
+    TestH3();
     std::printf("game_progress: %d checks, %d failed\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;
 }

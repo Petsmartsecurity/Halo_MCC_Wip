@@ -63,7 +63,7 @@ class Summary(unittest.TestCase):
 
     def test_anomalies(self):
         res = self.run_session()
-        text = '\n'.join(res['anomalies'])
+        text = ' | '.join(res['anomalies'])
         self.assertIn('hooks not installed: title:none', text)
         self.assertIn('aikill link/anchor not resolved', text)
         self.assertIn('salt mismatch', text)
@@ -77,6 +77,61 @@ class Summary(unittest.TestCase):
         self.assertIn('010_jungle: loads=1', out)
         res2 = S.summarize([S.parse_msg('ev=died n=1 kind=kill ch=1') | {'file': 0}])
         self.assertTrue(any('before any start' in a for a in res2['anomalies']))
+
+
+class CountingAndLockLines(unittest.TestCase):
+    """QA 8.H3.2 m2 / m3 and the 8.H3.B2 lock fields."""
+    def fold(self, msgs):
+        ev = [S.parse_msg(m) | {'file': 0} for m in msgs]
+        return S.summarize(ev)
+
+    def test_checkpoint_continue_is_not_a_second_load(self):
+        res = self.fold([
+            'ev=change n=1 src=queue mode=1 camp=1 map=3010 diff=1',
+            'ev=start n=2 kind=load ok=1 mode=1 camp=1 map=3010 diff=1 gdiff=1 scn=1/3010',
+            'ev=change n=3 src=checkpoint mode=1 camp=1 map=3010 diff=1',
+            'ev=start n=4 kind=load ok=1 mode=1 camp=1 map=3010 diff=1 gdiff=1 scn=1/3010',
+            'ev=change n=5 src=queue mode=1 camp=1 map=3010 diff=3',
+            'ev=start n=6 kind=load ok=1 mode=1 camp=1 map=3010 diff=3 gdiff=3 scn=1/3010'])
+        b = res['missions']['010_jungle']
+        self.assertEqual((b['loads'], b['checkpoint_continues']), (2, 1))
+        self.assertEqual(b['difficulties'], {'normal': 1, 'legendary': 1})
+
+    def test_erase_totals_use_the_running_count(self):
+        res = self.fold(['ev=start n=1 kind=load ok=1 mode=1 camp=1 map=3010 diff=0 scn=1/3010',
+                         'ev=erase n=2 src=1 ah=e0010001 unit=- bad=1 cnt=399', 'ev=erase n=3 src=1 ah=e0010002 unit=- bad=1 cnt=450',
+                         'ev=start n=4 kind=reset ok=1 mode=1 camp=1 map=3010 diff=0 scn=1/3010',
+                         'ev=erase n=5 src=1 ah=e0010003 unit=- bad=1 cnt=7'])
+        b = res['missions']['010_jungle']
+        self.assertEqual(sum(b['erases'].values()), 3)          # lines
+        self.assertEqual(b['erase_total'], 457)                  # 450 before the reset + 7 after
+        self.assertIn('457 in all', S.render(res))
+
+    def test_shell_lines_and_repeats(self):
+        res = self.fold(['ev=shell n=1 msg=5', 'ev=shell n=2 msg=5 rep=18 flush=1', 'ev=shell n=3 msg=13'])
+        self.assertEqual(res['shell'], {'13': 1, '5': 2})
+        self.assertEqual(res['shell_repeats'], {'5': 18})
+        self.assertIn('shell message lines by id', S.render(res))
+
+    def test_lock_fields(self):
+        res = self.fold([
+            'ev=install n=1 pass=0 on=game_start off=- late=1 map=3020 lock=1',
+            'ev=change n=2 src=queue mode=1 camp=1 map=3020 diff=0 lock=null why=locked n=3',
+            'ev=change n=3 src=checkpoint mode=1 camp=1 map=3020 diff=0 lock=quit why=unreported n=3',
+            'ev=start n=4 kind=load ok=1 sup=1 mode=1 camp=1 map=3020 diff=0 scn=1/3020',
+            'ev=title n=5 idx=0 dur=0.00 sup=1 scn=1/3020', 'ev=lock_quit n=6 via=tick ok=1',
+            'ev=change n=7 src=queue mode=1 camp=1 map=3010 diff=0 lock=allow why=unlocked n=2',
+            'ev=start n=8 kind=load ok=1 mode=1 camp=1 map=3010 diff=0 scn=1/3010',
+            'ev=won n=9 first=1 was=0 sent=1 mode=1 scn=1/3010',
+            'ev=won n=10 first=1 was=0 sent=0 mode=1 scn=1/3010'])
+        b = res['missions']['020_base']
+        self.assertEqual(b['locks'], {'null:locked': 1, 'quit:unreported': 1})
+        self.assertEqual((b['quit_injections'], b['suppressed_events']), (1, 2))
+        self.assertEqual(res['missions']['010_jungle']['completions_sent'], 1)
+        text = ' | '.join(res['anomalies'])
+        self.assertIn('attached after a mission was already loaded', text)
+        self.assertIn('a win in a pool mission was not sent', text)
+        self.assertEqual((b['loads'], b['checkpoint_continues']), (0, 1))   # that start belongs to the checkpoint continue
 
 
 if __name__ == '__main__':

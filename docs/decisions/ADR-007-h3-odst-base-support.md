@@ -31,3 +31,16 @@ D8 (QA B1 m3, user 2026-12-02): the mission name stays **"Crows Nest"** (no apos
 D7 (from QA B0 M2): before the launcher has reported the player's items, **every Halo 3 mission counts as locked** (fail closed; nothing
 can be earned out of logic), and no H3 check event is sent from a locked load. Blocking mode per QA M3: `null` on the queued path
 0x12e584, keyed by return address (on 0x9e99c `null` reports "start failed" to MCC).
+
+## D9 (user, 2026-12-02): after a win, always back to the menu
+After the FIRST win in a pool mission the auto-advance that MCC queues right after `game_won` is ALWAYS refused (back to the MCC menu, `why=afterwin`): into an unlocked
+mission, a locked one, or the Epilogue. The completion check is sent first, inside the win detour. Only the native queued path is touched (NULL); a win in Arrival/Epilogue
+or in a seed without Halo 3 does not arm it. This is CE parity (`g_quitAfterComplete`). Test: `test_gen3_lock.cpp` `TestD9AlwaysMenuAfterWin`.
+
+## As built in 8.H3.B2 (2026-12-02; supersedes d5/d6 wording where it differs)
+- No `h3_lock_mode` config: the build blocks (D5). Queued path (caller 0x12e584, keyed by return address): the original is called with NULL. Any other path
+  (checkpoint continue, unverified caller): the load finishes, is marked locked, and the CE quit sequence is injected through engine slot 3's original (worker tick or the next MCC message, 1.5 s settle). `log`/`quit`/`null` selection is gone; `observe_logging=off` removes the hooks and with them the lock.
+- Fail closed (D7): until `H3_FINAL:` (or `H3_OFF:` for a seed without Halo 3) arrives every pool mission is locked; Arrival/Epilogue never. A locked load sends no `MISSION_LOAD`/`MISSION_COMPLETE`/`CHAPTER`; `Wants(H3)` is false in the launcher until the config is known.
+- Win path (user session): MCC queues the next map immediately after `won`. The completion is sent inside the win detour, then the queued change is refused (locked next mission or quit-after-complete, pool wins only). Revert lines around a win are not deaths.
+- One table: `tools/h3/gen_shared_missions.py` -> `HaloAP_Shared/shared/h3_map.h` (both sides); rules in `hooks/gen3_lock_logic.h` take a `Traits` row (ODST = another row + table). The apworld generator is `tools/shared/apworld_missions_gen.py` (not `gen_apworld_missions.py`).
+- New launcher -> DLL lines: `H3_COMPLETED:<ns>`, `H3_FINAL:<n|0>`, `H3_OFF:`. DLL -> launcher: `MISSION_LOAD: path='levels\solo\<code>\<code>' diff=<n>` (also for Arrival/Epilogue, so `m_mission` follows), `MISSION_COMPLETE: <code>`, `CHAPTER:<idx>`.

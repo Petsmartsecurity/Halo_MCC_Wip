@@ -41,4 +41,9 @@ namespace haloap {
     // Global singleton instance.
     ItemHandler& GetItemHandler();
 
+    // What the launcher reported for the Halo 2..Reach campaigns (Access items, completions, finals; hooks/gen3_lock_logic.h). Halo 3 is
+    // the first reader (ADR-007); CE keeps ItemHandler. Survives module reloads: it lives outside any game module.
+    namespace gen3 { class MissionAccess; }
+    gen3::MissionAccess& GetMissionAccess();
+
 }  // namespace haloap

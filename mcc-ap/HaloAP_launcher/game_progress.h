@@ -1,7 +1,7 @@
 #pragma once
-// Per-game mission / goal logic (ADR-004 decisions 3 and 7). Pure: no AP client, no I/O. Not thread-safe; the owner
-// (APBridge, m_progressMutex) locks. Mission codes pick the game: CE codes (a10) never collide with H2 codes
-// (03a_oldmombasa).
+// Per-game mission / goal logic (ADR-004 decisions 3 and 7, ADR-007 for Halo 3). Pure: no AP client, no I/O. Not thread-safe; the owner
+// (APBridge, m_progressMutex) locks. Mission codes pick the game: CE codes (a10), H2 codes (03a_oldmombasa) and H3 codes (010_jungle)
+// never collide.
 #include <nlohmann/json.hpp>
 
 #include <cstdint>
@@ -12,10 +12,12 @@
 
 namespace haloap {
 
-    enum class Game { CE, H2 };
-    inline const char* GameTag(Game g) { return g == Game::CE ? "CE" : "H2"; }  // also the pending-file GOAL:<tag>
+    enum class Game { CE, H2, H3 };
+    inline const char* GameTag(Game g) { return g == Game::CE ? "CE" : g == Game::H2 ? "H2" : "H3"; }  // also the pending-file GOAL:<tag>
+    constexpr Game kGames[] = { Game::CE, Game::H2, Game::H3 };  // fixed order: goal draws, releases
 
-    // index: CE 0..9 (campaign order); H2 n = 2..15 (MCC order; n = 1 The Heretic is a cutscene, never a check).
+    // index: CE 0..9 (campaign order); H2 n = 2..15 and H3 n = 2..10 (MCC order; H2 n = 1 The Heretic and H3 n = 1 Arrival / n = 11 Epilogue are
+    // cutscenes, never a check).
     struct MissionRef { Game game; int index; int64_t id; const char* name; };
     struct ChapterRef { int64_t id; const char* name; };
 
@@ -35,12 +37,16 @@ namespace haloap {
         static std::optional<MissionRef> ByCode(const std::string& code);
         static std::optional<MissionRef> ByLocation(int64_t id);  // a mission-completion location (CE or H2)
         static bool IsH2Code(const std::string& code);
+        // Any Halo 3 campaign code, including the cutscene-class Arrival / Epilogue (known, but never a check).
+        static bool IsH3Code(const std::string& code);
+        // H3 chapter location for (mission code, title index); unused titles (objectives, The Storm's idx 1) give nullopt.
+        static std::optional<ChapterRef> H3Chapter(const std::string& code, int titleIndex);
         // H2 chapter location for (mission code, title index); 03b's title indices 0,1,2 all give chapter 1.
         static std::optional<ChapterRef> H2Chapter(const std::string& code, int titleIndex);
 
         // Which game a location ID belongs to (ADR-001 / ADR-004 ID scheme), or nullopt for an ID of no known game.
-        // Game digit g = 1 CE, 2 H2 (3 H3, 4 H4, 5 ODST, 6 Reach are reserved and give nullopt until they exist):
-        //   mission / chapter / skull locations   g*100000 .. g*100000 + 99999      (CE 100000..199999, H2 200000..299999)
+        // Game digit g = 1 CE, 2 H2, 3 H3 (4 H4, 5 ODST, 6 Reach are reserved and give nullopt until they exist):
+        //   mission / chapter / skull locations   g*100000 .. g*100000 + 99999      (CE 100000..199999, H2 200000..299999, H3 300000..)
         //   kill milestones, species, infection   1'000'000'000 + g*10'000'000 .. + 9'999'999   (CE 1'010'000'000..1'019'999'999)
         // Item IDs (skull disablers 90000+, effects 80000+) are below 100000 and never locations.
         static std::optional<Game> GameOfLocation(int64_t id);
@@ -51,9 +57,10 @@ namespace haloap {
         // (completions seen while the config was unknown); that history is then dropped.
         std::vector<Game> Configure(const nlohmann::json& slotData);
         bool Configured() const { return m_configured; }
-        // False only when the config is known and the game is off: its events are then ignored.
-        bool Wants(Game g) const { return !m_configured || Enabled(g); }
-        bool Enabled(Game g) const { return g == Game::CE ? m_ce : m_h2; }
+        // False only when the config is known and the game is off: its events are then ignored. Halo 3 is the other way round
+        // (ADR-007 D7, QA B0 M2): until the config is known it is not wanted, so nothing is earned before the seed is.
+        bool Wants(Game g) const { return g == Game::H3 ? (m_configured && m_h3) : (!m_configured || Enabled(g)); }
+        bool Enabled(Game g) const { return g == Game::CE ? m_ce : g == Game::H2 ? m_h2 : m_h3; }
         GoalMode Mode() const { return m_mode; }
 
         // A mission was completed. Returns the game when it was that game's final mission (config known, game on).
@@ -84,17 +91,24 @@ namespace haloap {
         // Launcher -> DLL state: COMPLETED:, FINAL_MISSION: (-1 = none), and, only when H2 is on, H2_COMPLETED:
         // (mission numbers) and H2_FINAL: (0 = none). CE lines are byte-identical to the old launcher for CE seeds.
         std::vector<std::string> DllMessages(const std::set<int64_t>& checked) const;
+        // Halo 3 state for the DLL's lock (ADR-007 D7): H3_COMPLETED:<ns> then H3_FINAL:<n or 0> when H3 is on, H3_OFF: when the config
+        // is known and H3 is off (the DLL locks every pool mission until it hears one of the two), nothing before the config is known.
+        // Kept apart from DllMessages so every CE / H2 seed's lines stay byte-identical.
+        std::vector<std::string> H3DllMessages(const std::set<int64_t>& checked) const;
 
     private:
-        int FinalIndex(Game g) const;  // CE index / H2 n, or -1 = none (also -1 for a game whose final is not the goal, one_final)
+        int FinalIndex(Game g) const;  // CE index / H2 n / H3 n, or -1 = none (also -1 for a game whose final is not the goal, one_final)
+        int EnabledCount() const { return (m_ce ? 1 : 0) + (m_h2 ? 1 : 0) + (m_h3 ? 1 : 0); }
         std::optional<Game> GoalGame() const;  // one_final only
         bool m_configured{ false };
         GoalMode m_mode{ GoalMode::PerGame };
         std::string m_goalGame;
         bool m_ce{ true };
         bool m_h2{ false };
+        bool m_h3{ false };
         std::string m_ceFinal{ "The Maw" };
         std::string m_h2Final;
+        std::string m_h3Final;
         std::set<int64_t> m_early;  // completions before Configure
     };
 

@@ -19,8 +19,8 @@ namespace haloap {
     // "MISSION_COMPLETE: <code>" -> code (non-empty, printable, no spaces, <= 32 chars).
     std::optional<std::string> ParseMissionComplete(std::string_view message);
 
-    // "MISSION_LOAD: ...levels\<code>\..." (CE) or "...scenarios\solo\<code>\..." (Halo 2) -> code (non-empty path
-    // component after the marker).
+    // "MISSION_LOAD: ...levels\<code>\..." (CE), "...scenarios\solo\<code>\..." (Halo 2), "...levels\solo\<code>\<code>" (Halo 3) or
+    // "...levels\atlas\<code>\<code>" (ODST) -> code (non-empty path component after the marker).
     std::optional<std::string> ParseMissionLoad(std::string_view message);
 
     // "CHAPTER:<n>" -> n in [0, 999].

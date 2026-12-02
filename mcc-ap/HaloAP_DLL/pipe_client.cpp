@@ -3,6 +3,7 @@
 #include "hooks/skull_hook.h"
 #include "hooks/effects.h"
 #include "hooks/module_observer.h"
+#include "hooks/gen3_lock_logic.h"
 #include "shared/observe_setting.h"
 #include "shared/common.h"
 #include <cstdio>
@@ -272,6 +273,30 @@ void PipeClient::HandleMessage(const std::string& message)
         int idx = std::atoi(message.c_str() + finalMissionPrefix.size());
         haloap::GetItemHandler().setFinalMission(idx);
         printf("[pipe] Final Mission set to index %d\n", idx);
+        return;
+    }
+
+    // Halo 3 lock state (ADR-007 D7): until one of these arrives every Halo 3 pool mission counts as locked.
+    if (message.rfind("H3_COMPLETED:", 0) == 0)
+    {
+        auto done = haloap::gen3::ParseNumberList(message.c_str() + 13);
+        haloap::GetMissionAccess().SetCompleted(3, done);
+        printf("[pipe] Halo 3 completions updated: %zu\n", done.size());
+        return;
+    }
+
+    if (message.rfind("H3_FINAL:", 0) == 0)
+    {
+        int n = std::atoi(message.c_str() + 9);
+        haloap::GetMissionAccess().SetFinal(3, n);
+        printf("[pipe] Halo 3 final mission set to %d (0 = none); Halo 3 lock is now live\n", n);
+        return;
+    }
+
+    if (message.rfind("H3_OFF:", 0) == 0)
+    {
+        haloap::GetMissionAccess().SetOff(3);
+        printf("[pipe] Halo 3 is not in this seed: no Halo 3 lock, no Halo 3 checks\n");
         return;
     }
 
