@@ -53,8 +53,8 @@ death per kill, vehicle drivers, Flood, co-op.
   `Kill hook not installed` (with an MH_ error), restart MCC through the launcher; nothing is being recorded.
 - Reverting to a checkpoint is fine; the analysis de-duplicates by actor and mission load.
 
-## Switching the Halo 2 / Halo 3 observe logging off
-The Halo 2 and Halo 3 observe hooks are on by default (that is what writes the `H2:` / `H3:` telemetry lines). To turn both off, add a
+## Switching the Halo 2 / Halo 3 / ODST observe logging off
+The Halo 2, Halo 3 and ODST observe hooks are on by default (that is what writes the `H2:` / `H3:` / `ODST:` telemetry lines). `observe_logging=0` also removes the ODST hooks (they have no lock to keep). To turn all three off, add a
 line `observe_logging=0` below the MCC folder path in `haloap_config.txt` (next to the launcher; `1`, `on` or no line = on). Off also disables Halo 2 effect items (they need the same hooks; items just wait). The launcher
 prints `Halo 2 / Halo 3 observe logging: on|off` after the DLL connects and tells the DLL; when off, the Halo 2 / Halo 3 hooks are removed
 within a tick of the DLL hearing it (a game loaded before the launcher connects may have them, and log a line or two, for that moment) and are not installed again (the DLL console shows `[pipe] Observe logging ...: off`). The CE hooks are not affected.
@@ -117,6 +117,25 @@ CE and Halo 2 keep working as before.
    character, and a list of anomalies (for example difficulty or scenario id disagreeing with the load, hooks that did not install).
 
 If Halo 3 crashes or hangs: say where you were and the last `[h3]` line. The Halo 3 hooks only exist while Halo 3 is loaded.
+
+## Halo 3: ODST observe-only session (PLAN 8.ODST.O)
+**Goal:** answer the research checklist (`docs/research/odst-base-hooks.md` section 8) from one session. Nothing is locked, checked or sent, and the build changes nothing in ODST. Events only go into the
+telemetry file (`ev":"odst"`). CE, Halo 2 and Halo 3 keep working as before. Use the `Telemetry` seed, `Start-Playtest.cmd`, Halo 3: ODST from the MCC menu.
+
+1. Within a few seconds of ODST loading, the `HaloAP Dll Console` shows 14 `[odst] hook ... installed` lines (any "not found", "ambiguous", "failed" or "not verified" line: copy it). Don't select text in that window while playing.
+2. Menu: note whether the ODST list shows 11 rows (names, order) and whether the mission-select filter reacts (checklist 1).
+3. Start Easy once and Legendary once (any mission): `diff` vs `gdiff` (4). Start from the menu and also "continue" an old save (3).
+4. **Hub from the menu** (Mombasa Streets): walk around, find a beacon but do not need to finish (5, 10). Note whether the loading was a fresh start or a continue.
+5. **Flashback from the hub** (beacon -> one of the six): play to the end. Note what loads next, the hub or the menu (6, 7). Then do one flashback **from mission select, not the hub** (8).
+6. Finish Mombasa Streets (needs all six flashbacks in vanilla; if the menu lets you, note how) and Data Hive / Coastal Highway if you get there; the Epilogue is the only expected `won` (9).
+7. In a flashback pick up 2-3 audio logs (include one in sc150 and the Data Hive one if possible) and note which; die and revert once, restart once from the pause menu, quit to the menu once (10, 11, 12).
+8. Optional: one Firefight round: expect `start mode=1 surv=1` on a campaign map and nothing counted as campaign (13).
+8b. In a hub night patrol (or any fight) kill a few enemies: the `died` / `erase` lines should show no `salt=bad` and give the raw actor dwords (15).
+9. **Return to the MCC menu and start another game or ODST again** (CE or Halo 3 in between is fine): the `[odst] hook installed` lines should repeat with no stale-hook warning (14). Note roughly how long from the DLL appearing to the first start (16).
+10. Quit MCC from the game menu before closing the launcher. Send the newest `haloap_telemetry_*.jsonl` in `dist\HaloAP-playtest`. Claude folds them with `python -I tools/odst/summarize_telemetry.py <file> [<file> ...]`
+    and reads, per map: loads / resets / continues, `level_advance` (id, `n`, `once`, `hub`), wins, gp sets and store words, beacons, audio shorts, segment names, kills, and the anomalies list.
+
+If ODST crashes or hangs: say where you were and the last `[odst]` line. The ODST hooks only exist while `halo3odst.dll` is loaded.
 
 ## Halo 3 lock and checks session (8.H3.B3, ADR-007; build 8.H3.B2)
 **Goal:** the first Halo 3 build that REFUSES a locked mission and sends checks. Local throwaway room only, seed with `HALOAP_EXPERIMENTAL=1`

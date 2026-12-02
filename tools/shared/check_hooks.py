@@ -75,6 +75,26 @@ SPECS = {
                ('P_CKPT', 'kCkptPattern', 'checkpoint_apply', None), ('P_MENU', 'kMenuPattern', 'return_to_menu', None),
                ('P_DIFF', 'kDiffPattern', 'difficulty', None), ('P_UNIT_DIE', 'kUnitDiePattern', 'unit_die', None),
                ('P_AI_KILL', 'kAiKillPattern', 'ai_kill', None)]),
+    'odst_observe.cpp': dict(
+        module='halo3odst', baseline='odst/odst_symbols.json', facts_json='odst/odst_base_hooks.json', survival='game_survival_flag',
+        rip_src={'kTlsIndexOp': 'Diff', 'kScnPtrOp': 'Start'},
+        calls=[('Change', 'kStartFromChangeCall', 'Start', None, None), ('ResetMap', 'kStartFromResetCall', 'Start', None, None),
+               ('Update', 'kChangeFromUpdateCall', 'Change', None, None), ('Ckpt', 'kChangeFromCkptCall', 'Change', None, None),
+               ('Menu', 'kChangeFromMenuCall', 'Change', None, None), ('UnitDie', 'kDiedFromUnitDieCall', 'Died', None, None),
+               ('AiKill', 'kDiedFromAiKillCall', 'Died', None, None), ('GpSet', 'kGpFromSetCall', 'GpBit', None, None)],
+        callers=[('Start', 'kStartCallSites', None)],
+        table=[('P_START', 'kStartPattern', 'game_start', 'DetourStart'), ('P_CHANGE', 'kChangePattern', 'change_immediate', 'DetourChange'),
+               ('P_REVERT', 'kRevertPattern', 'revert', 'DetourRevert'), ('P_RESTART', 'kRestartPattern', 'restart', 'DetourRestart'),
+               ('P_WON', 'kWonPattern', 'game_won', 'DetourWon'), ('P_TITLE', 'kTitlePattern', 'title', 'DetourTitle'),
+               ('P_SHELL', 'kShellPattern', 'shell_msg', 'DetourShell'), ('P_DIED', 'kDiedPattern', 'actor_died', 'DetourDied'),
+               ('P_DELETE', 'kDeletePattern', 'actor_delete', 'DetourDelete'),
+               ('P_LEVEL_ADVANCE', 'kLevelAdvancePattern', 'level_advance', 'DetourLevelAdvance'),
+               ('P_GP_BIT', 'kGpBitPattern', 'gp_bit_set', 'DetourGpBitSet'), ('P_BEACON', 'kBeaconPattern', 'beacon_found', 'DetourBeacon'),
+               ('P_AUDIO', 'kAudioPattern', 'audio_log', 'DetourAudio'), ('P_SEGMENT', 'kSegmentPattern', 'segment', 'DetourSegment'),
+               ('P_RESET_MAP', 'kResetMapPattern', 'reset_map', None), ('P_UPDATE', 'kUpdatePattern', 'change_update', None),
+               ('P_CKPT', 'kCkptPattern', 'checkpoint_apply', None), ('P_MENU', 'kMenuPattern', 'return_to_menu', None),
+               ('P_DIFF', 'kDiffPattern', 'difficulty', None), ('P_UNIT_DIE', 'kUnitDiePattern', 'unit_die', None),
+               ('P_AI_KILL', 'kAiKillPattern', 'ai_kill', None), ('P_GP_SET', 'kGpSetPattern', 'gp_boolean_set', None)]),
 }
 
 # ---- source parsing ----------------------------------------------------------------------------------------------
@@ -83,12 +103,13 @@ def join_literals(text):
     return re.sub(r'"\s*(?://[^\n]*)?\s*\n\s*"', '', text)
 
 def target_module(text):
-    """A hook file scans halo1.dll / halo2.dll / halo3.dll if it asks for it; otherwise the MCC exe (GetModuleHandleA(nullptr))."""
+    """A hook file scans halo1.dll / halo2.dll / halo3.dll / halo3odst.dll if it asks for it; otherwise the MCC exe (GetModuleHandleA(nullptr))."""
     mods = set()
     if re.search(r'GetModuleHandle[AW]?\(\s*L?"halo1\.dll"', text): mods.add('halo1')
     # halo2/halo3.dll by name, also through GetModuleHandleExA(flags, "halo2.dll", &h)
     if re.search(r'GetModuleHandle\w*\([^;]*?"halo2\.dll"', text): mods.add('halo2')
     if re.search(r'GetModuleHandle\w*\([^;]*?"halo3\.dll"', text): mods.add('halo3')
+    if re.search(r'GetModuleHandle\w*\([^;]*?"halo3odst\.dll"', text): mods.add('halo3odst')
     if re.search(r'GetModuleHandle[AW]?\(\s*(?:nullptr|NULL|0)\s*\)', text): mods.add('exe')
     return mods
 
@@ -348,7 +369,7 @@ def facts(fname, text, dll, scans, root=ROOT):
             if base in out and out[base] != out[lname]:
                 errors.append(f'{lname} {out[lname]} differs from {base} {out[base]}')
 
-    if fname == 'h3_observe.cpp':   # struct constants against the code bytes of the functions that use them
+    if 'facts_json' in spec:   # (Halo 3 and ODST) struct constants against the code bytes of the functions that use them
         jfn = {f['name']: int(f['rva'], 16) for f in json.loads((root / 'data' / spec['facts_json']).read_text())['functions']}
         for const, func, n, how in H3_BODY:
             rva = jfn.get(func[5:]) if func.startswith('json:') else fn.get(func)
@@ -359,6 +380,19 @@ def facts(fname, text, dll, scans, root=ROOT):
             want = LE(v) if how == 'le' else bytes([0xBA, v, 0, 0, 0]) if how == 'mov_edx' else bytes([0x38, 0x41, v])
             if want not in img.d[img.off(rva):img.off(rva) + n]:
                 errors.append(f'{const} {ints[const]:#x} not found in the first {n:#x} bytes of {func}')
+
+    if 'survival' in spec:   # ODST: Firefight = mode 1 + options byte 0x163, i.e. G[0x10 + 0x163] (QA 8.ODST.O m8): pinned in the code bytes of the survival test
+        rva = {f['name']: int(f['rva'], 16) for f in json.loads((root / 'data' / spec['facts_json']).read_text())['functions']}.get(spec['survival'])
+        o_s, g_s = ints.get('kOptsSurvival'), ints.get('kGSurvival')
+        if rva is None or o_s is None or g_s is None:
+            errors.append('kOptsSurvival / kGSurvival / survival function not available')
+        else:
+            want = bytes([0x80, 0xB9]) + LE(o_s) + bytes(1)   # cmp byte [rcx+disp32],0
+            if want not in img.d[img.off(rva):img.off(rva) + 0x60]:
+                errors.append(f'kOptsSurvival {o_s:#x}: no `cmp byte [rcx+disp32],0` with it in {spec["survival"]}')
+            if g_s != ints.get('kGMode', -1) + o_s:
+                errors.append(f'kGSurvival {g_s:#x} != kGMode + kOptsSurvival')
+            out['kOptsSurvival'], out['kGSurvival'] = hex(o_s), hex(g_s)
 
     if 'table' in spec:
         errors += check_table(text, spec)
@@ -387,7 +421,7 @@ def main(argv):
             errors += [f'{f.name}: {e}' for e in errs]
             nsym += len(out)
             base = ROOT / 'data' / spec['baseline']
-            if write and not errs:
+            if write and not errs and not (base.exists() and json.loads(base.read_text(encoding='utf-8')) == out):   # unchanged baselines are not rewritten (no key-order churn)
                 base.write_bytes((json.dumps(out, indent=1) + '\n').encode('utf-8'))
             elif not base.exists():
                 errors.append(f'{f.name}: baseline {base.name} is missing (run once with --write after verifying)')

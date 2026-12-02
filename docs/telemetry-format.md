@@ -17,8 +17,9 @@ ignored by the tools, so the format can grow.
 | `squad` | right after each death/erase: that squad's counters | `mission`, `enc`, `sq`, `living`, `spawned` |
 | `mission_end` | MISSION_COMPLETE | `mission`, `reason` (`won` only; quits are not reported), `rejected` |
 | `swarm` | a DLL message starting `SWARM: ` (a Flood infection form died; PLAN 5.7, log-only) | see below. Does not change `gen`; no `squad` line. |
-| `h2` | a DLL message starting `H2: ` (Halo 2 observe-only build, ADR-004 decision 5) | `msg`: the text after the prefix. Does not change `gen`; has no `mission` field. When the text carries ` diff=<n>` the line also gets the same `difficulty` field as `mission_load`. |
+| `h2` | a DLL message starting `H2: ` (Halo 2 observe-only build, ADR-004 decision 5) | `msg`: the text after the prefix. Does not change `gen`; has no `mission` field. When the text carries ` diff=<n>` the line also gets the same `difficulty` field as `mission_load`. |
 | `h3` | a DLL message starting `H3: ` (Halo 3 observe-only build, PLAN 8.H3.2) | `msg`: the text after the prefix; same rules as `h2` (no `gen` change, no `mission` field, `difficulty` from a ` diff=<n>` token). |
+| `odst` | a DLL message starting `ODST: ` (Halo 3: ODST observe-only build, PLAN 8.ODST.O) | `msg`: the text after the prefix; same rules as `h2` / `h3` (no `gen` change, no `mission` field, `difficulty` from a ` diff=<n>` token). |
 | `effect` | DLL `EFFECT_APPLIED:` / `EFFECT_SKIPPED:` (ADR-005) | `mission`, `item` (AP item id), `index` (AP item index), `result` (`applied` or `skipped`). Does not change `gen`. |
 
 ## `gen`
@@ -90,6 +91,19 @@ own return to the menu, `quit` = the load was let through and quits after it; re
 unknownmap badopts`); `sup=1` on a `start` / `title` of a locked load (no check left for it); `won` carries `sent=0|1` for a pool mission; `lock_quit`
 (`via=tick|shell ok`) is the injected quit sequence; `install` has `late=1 map lock` when the module attached after a mission had loaded. The checks
 themselves (`MISSION_LOAD:`, `MISSION_COMPLETE:`, `CHAPTER:`) are launcher messages, not telemetry lines.
+
+## `odst` lines (observe-only)
+
+Same pipe/launcher handling as `h3` (`ODST: <text>` -> `{"ev":"odst",...,"msg":"<text>"}`, nothing else happens: no check, lock, goal). The text is `ev=<name> n=<seq> tid=<thread> k=v ...`
+(source `hooks/odst_observe.cpp`, evidence `docs/research/odst-base-hooks.md`). Events as for `h3` (`install`, `attach`/`unload`/`replaced`/`reattach`/`hookdrop`, `change`, `start`, `revert`, `restart`,
+`won`, `title`, `shell`, `died`, `erase`) with the ODST deltas: `map` = the options map id (4100..6150, `data/odst/missions.json` `legacy_id`); **every `start` / `change` / `won` / `level_advance` line carries
+`surv=`** (the survival flag G[0x173]; `start` also `osurv` = options +0x163, `change` takes it from the options): `surv=1` is Firefight (mode 1 on the campaign maps), never a campaign event; `died` / `erase` carry
+`ch` (actor +0x58, layout R) and `raw=` (eight dwords at actor +0x54..+0x70); `install` has `gpset=` (the script-set link) next to the H3 anchor flags.
+ODST-only events: `level_advance` (**the mission completion**: `id` = the next level id hex, `map`, `surv`, `n` = calls since the load began, `once=1` for the first call of a campaign load, `hub=1` = id 0x4f4 inside h100
+= Mombasa Streets Complete, `prep` = G[0xFA70]), `won` (only the Epilogue and Firefight are expected: `first was mode surv prep map fn`), `gpstore` (right after each `start`: `nz` non-zero dwords of the store that arrives
+with the options and `w=idx:hex,...`, at most 12), `gp` (a `gp_bit_set` with value != 0: `id val src=script|other ret map`; script sets always, other callers the first 8 per load then every 32nd with `cnt`; id 0x6a2 =
+`gp_h100_from_mainmenu` is always logged), `beacon` (`id` 0x4ed..0x4f2 = sc100..sc150, `known`), `audio` (`raw` short), `segment` (`name`, <= 40 chars).
+`python -I tools/odst/summarize_telemetry.py <jsonl> ...` folds them (it reuses the line grammar of the H3 summariser).
 
 ## `swarm` lines (log-only, PLAN 5.7)
 

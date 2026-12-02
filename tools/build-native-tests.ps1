@@ -11,6 +11,7 @@ $cmd += " && cl /nologo /std:c++20 /EHsc /W4 /WX /I`"$src`" /Fe`"$out\test_compa
 $dll = "$root\mcc-ap\HaloAP_DLL"
 $cmd += " && cl /nologo /std:c++20 /EHsc /W4 /WX /I`"$dll`" /Fe`"$out\test_h2_observe.exe`" `"$root\mcc-ap\tests\test_h2_observe.cpp`" `"$dll\pattern_scan.cpp`" && `"$out\test_h2_observe.exe`""
 $cmd += " && cl /nologo /std:c++20 /EHsc /W4 /WX /I`"$dll`" /Fe`"$out\test_h3_observe.exe`" `"$root\mcc-ap\tests\test_h3_observe.cpp`" && `"$out\test_h3_observe.exe`""
+$cmd += " && cl /nologo /std:c++20 /EHsc /W4 /WX /I`"$dll`" /Fe`"$out\test_odst_observe.exe`" `"$root\mcc-ap\tests\test_odst_observe.cpp`" && `"$out\test_odst_observe.exe`""
 $cmd += " && cl /nologo /std:c++20 /EHsc /W4 /WX /I`"$dll`" /I`"$root\mcc-ap\HaloAP_Shared`" /Fe`"$out\test_gen3_lock.exe`" `"$root\mcc-ap\tests\test_gen3_lock.cpp`" && `"$out\test_gen3_lock.exe`""
 $mh = "$dll\minhook\src"   # vendored C sources, so no /WX on this one line (MH_ForgetHook test, QA 8.H3.2 m5)
 $cmd += " && cl /nologo /std:c++20 /EHsc /W3 /I`"$dll`" /I`"$dll\minhook`" /I`"$root\mcc-ap\HaloAP_Shared`" /Fe`"$out\test_module_observer.exe`" `"$root\mcc-ap\tests\test_module_observer.cpp`" `"$mh\hook.c`" `"$mh\buffer.c`" `"$mh\trampoline.c`" `"$mh\hde\hde64.c`" && `"$out\test_module_observer.exe`""

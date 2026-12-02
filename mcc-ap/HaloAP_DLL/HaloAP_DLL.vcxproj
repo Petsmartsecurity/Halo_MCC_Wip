@@ -170,6 +170,8 @@
     <ClInclude Include="hooks\h2_observe.h" />
     <ClInclude Include="hooks\h3_observe.h" />
     <ClInclude Include="hooks\h3_observe_logic.h" />
+    <ClInclude Include="hooks\odst_observe.h" />
+    <ClInclude Include="hooks\odst_observe_logic.h" />
     <ClInclude Include="hooks\gen3_lock_logic.h" />
     <ClInclude Include="hooks\mission_select_logic.h" />
     <ClInclude Include="hooks\effects.h" />
@@ -212,6 +214,7 @@
     <ClCompile Include="hooks\kill_hook.cpp" />
     <ClCompile Include="hooks\h2_observe.cpp" />
     <ClCompile Include="hooks\h3_observe.cpp" />
+    <ClCompile Include="hooks\odst_observe.cpp" />
     <ClCompile Include="hooks\module_observer.cpp" />
     <ClCompile Include="item_handler.cpp" />
     <ClCompile Include="minhook\src\buffer.c" />

@@ -20,6 +20,17 @@ class TargetModule(unittest.TestCase):
     def test_exe_unchanged(self):
         self.assertEqual(c.target_module('GetModuleHandleA(nullptr)'), {'exe'})
 
+    def test_odst_is_its_own_module(self):
+        # "halo3\.dll" must not match halo3odst.dll (it did not, and an ODST file used to be scanned against the exe)
+        self.assertEqual(c.target_module('GetModuleHandleA("halo3odst.dll")'), {'halo3odst'})
+        self.assertEqual(c.target_module('GetModuleHandleA("halo3.dll")'), {'halo3'})
+        self.assertEqual(c.target_module('GetModuleHandleExA(0, "halo3odst.dll", &h);'), {'halo3odst'})
+
+    def test_real_odst_hook_file(self):
+        src = pathlib.Path(__file__).parents[1] / 'mcc-ap' / 'HaloAP_DLL' / 'hooks' / 'odst_observe.cpp'
+        if src.exists():
+            self.assertEqual(c.target_module(src.read_text(encoding='utf-8')), {'halo3odst'})
+
     def test_other_string_with_halo2_is_not_a_scan(self):
         self.assertEqual(c.target_module('printf("halo2.dll vanished"); GetModuleHandleA("halo1.dll");'), {'halo1'})
 
@@ -64,6 +75,19 @@ MUTATIONS = [
     ('h3_observe.cpp', r'(kShellPattern\s*=\s*)("[^"]*"\s*)+;', r'\g<1>"48 89 5C";', 'kShellPattern'),
     ('h3_observe.cpp', r'P_START, P_CHANGE,', 'P_CHANGE, P_START,', 'enum Pat order'),
     ('h3_observe.cpp', r'kHookCount = P_RESET_MAP', 'kHookCount = P_UPDATE', 'kHookCount'),
+    ('odst_observe.cpp', r'(kStartFromChangeCall\s*=\s*)0x494', r'\g<1>0x495', 'kStartFromChangeCall'),
+    ('odst_observe.cpp', r'(kGpFromSetCall\s*=\s*)0x182', r'\g<1>0x181', 'kGpFromSetCall'),
+    ('odst_observe.cpp', r'(kStartCallSites\s*=\s*)2', r'\g<1>3', 'kStartCallSites'),
+    ('odst_observe.cpp', r'(kTlsIndexOp\s*=\s*\{\s*)0x0,', r'\g<1>0x1,', 'kTlsIndexOp'),
+    ('odst_observe.cpp', r'(kActorSize\s*=\s*)0xAB0', r'\g<1>0xAA0', 'kActorSize'),
+    ('odst_observe.cpp', r'kOptsSurvival = 0x163', 'kOptsSurvival = 0x164', 'kOptsSurvival'),
+    ('odst_observe.cpp', r'kGSurvival = 0x173', 'kGSurvival = 0x174', 'kGSurvival'),
+    ('odst_observe.cpp', r'kGWon = 0xFB04', 'kGWon = 0xFB80', 'kGWon'),
+    ('odst_observe.cpp', r'kGMode = 0x10', 'kGMode = 0x14', 'kGMode'),
+    ('odst_observe.cpp', r'(kLevelAdvancePattern\s*=\s*)("[^"]*"\s*)+;', r'\g<1>"48 89 5C";', 'kLevelAdvancePattern'),
+    ('odst_observe.cpp', r'&kLevelAdvancePattern,\s*&kGpBitPattern', '&kGpBitPattern, &kLevelAdvancePattern', 'kPatText order'),
+    ('odst_observe.cpp', r'kHookCount = P_RESET_MAP', 'kHookCount = P_UPDATE', 'kHookCount'),
+    ('odst_observe.cpp', r'Orig<Fn4>\(P_BEACON\)', 'Orig<Fn4>(P_AUDIO)', 'DetourBeacon'),
 ]
 
 

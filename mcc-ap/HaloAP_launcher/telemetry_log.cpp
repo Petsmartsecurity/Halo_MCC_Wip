@@ -161,6 +161,7 @@ namespace haloap {
 
     void TelemetryLog::H2(const std::string& msg) { ObserveLine("h2", msg); }
     void TelemetryLog::H3(const std::string& msg) { ObserveLine("h3", msg); }
+    void TelemetryLog::Odst(const std::string& msg) { ObserveLine("odst", msg); }
 
     void TelemetryLog::ObserveLine(const char* ev, const std::string& msg) {
         std::string text;

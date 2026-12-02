@@ -19,6 +19,7 @@
 #include "hooks/kill_hook.h"
 #include "hooks/h2_observe.h"
 #include "hooks/h3_observe.h"
+#include "hooks/odst_observe.h"
 #include "hooks/effects.h"
 #include "hooks/effect_native.h"
 #include "hooks/skull_live.h"
@@ -110,6 +111,7 @@ namespace
     {
         haloap::UninstallH2Observe();
         haloap::UninstallH3Observe();
+        haloap::UninstallOdstObserve();
         haloap::UninstallMissionSelectBlockHook();
         UninstallVtableHooks();
         UninstallHalo1Hooks();
@@ -537,6 +539,7 @@ namespace
                 // halo2.dll is noticed within one slice; the call is a GetModuleHandle compare except on change / every ~2 s
                 haloap::H2Tick(g_pipe);
                 haloap::H3Tick(g_pipe);
+                haloap::OdstTick(g_pipe);
                 haloap::EffectsTick(g_pipe);
                 std::this_thread::sleep_for(std::chrono::milliseconds(100));
             }
