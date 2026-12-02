@@ -2,6 +2,8 @@ from BaseClasses import ItemClassification, Location, LocationProgressType
 
 from .data.halo_ce_location_data import CE_LOCATION_DATA
 from .data.halo2_location_data import H2_CHAPTERS
+from .data.halo3_location_data import H3_CHAPTERS
+from .games import GAMES
 from .data.halo2_skull_data import H2_SKULLS
 from .data.halo_ce_kill_data import CE_KILL_DATA, CE_KILL_COUNTS, CE_KILL_BASIS, CE_KILL_BASIS_LEGENDARY
 from .data.kill_ids import (basis_for, datapackage_milestone_max_k, infection_id, infection_ks, infection_name,
@@ -20,6 +22,7 @@ def get_location_name_to_id():
         **{f"{data.level} - {name}": data.id for name, data in CE_LOCATION_DATA.items() if data.type == "Skull"},
         **{name: loc_id for name, (_, loc_id) in H2_CHAPTERS.items()},
         **{name: loc_id for name, (_, loc_id, _l) in H2_SKULLS.items()},
+        **{name: loc_id for name, (_, loc_id) in H3_CHAPTERS.items()},
         # always present: the data package must not depend on options
         # species checks, and every milestone k = 1..max for every mission (the largest any option combination can ask for)
         **{name: kill_id for name, (_, _, kill_id) in CE_KILL_DATA.items()},
@@ -36,11 +39,8 @@ def get_location_name_to_id():
 
 #create locations and place them in their region
 def create_locations(world):
-    gameSettings = {
-        "CE": bool(world.options.ce_enabled),
-        "H2": bool(world.options.h2_enabled),
-    }
-    finals = (world.final_mission, world.h2_final_mission)
+    gameSettings = {g.code: bool(getattr(world.options, g.enabled)) for g in GAMES}
+    finals = world.finals.values()
     for level, data in LEVEL_DATA.items():
         if gameSettings[data.game]:
             if level not in finals:
@@ -57,6 +57,12 @@ def create_locations(world):
         for name, (level, loc_id, legendary_only) in H2_SKULLS.items():
             if legendary_only and not world.options.h2_legendary_skulls:
                 continue
+            region = world.get_region(level)
+            region.locations.append(MCCLocation(world.player, name, loc_id, region))
+
+    if gameSettings["H3"]:
+        # chapter checks are always on (ADR-007 D4); the final mission has chapters too. No skull or kill checks yet.
+        for name, (level, loc_id) in H3_CHAPTERS.items():
             region = world.get_region(level)
             region.locations.append(MCCLocation(world.player, name, loc_id, region))
 

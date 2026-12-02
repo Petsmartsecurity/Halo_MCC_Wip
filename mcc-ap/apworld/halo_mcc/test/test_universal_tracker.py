@@ -30,6 +30,12 @@ COMBOS = [
                          "effect_items": True, "kill_difficulty": "heroic"}),
     ("h2_only", {**H2, "h2_final_mission": "random_choice", "h2_skullsanity": "inverted", "goal_mode": "one_final"}),
     ("h2_only_all", {**H2, "h2_skullsanity": "all", "h2_legendary_skulls": True}),
+    ("h3_only", {"ce_enabled": False, "h3_enabled": True, "h3_final_mission": "random_choice"}),
+    ("ce_h3_one_final", {"h3_enabled": True, "goal_mode": "one_final", "ce_final_mission": "random_choice",
+                         "h3_final_mission": "random_choice", "skullsanity": "all"}),
+    ("all_three", {**BOTH, "h3_enabled": True, "ce_final_mission": "random_choice", "h2_final_mission": "random_choice",
+                   "h3_final_mission": "random_choice", "effect_items": True}),
+    ("all_three_one_final", {**BOTH, "h3_enabled": True, "goal_mode": "one_final", "h3_final_mission": "random_choice"}),
 ]
 
 
@@ -99,9 +105,8 @@ class TestUniversalTracker(unittest.TestCase):
                     finally:
                         os.environ[EXPERIMENTAL_ENV] = "1"
                     w, r = real.worlds[1], regen.worlds[1]
-                    self.assertEqual((w.starting_mission, w.final_mission, w.h2_final_mission, w.goal_game, w.missions,
-                                      w.h2_missions), (r.starting_mission, r.final_mission, r.h2_final_mission, r.goal_game,
-                                                       r.missions, r.h2_missions))
+                    self.assertEqual((w.starting_mission, w.finals, w.goal_game, w.pools),
+                                     (r.starting_mission, r.finals, r.goal_game, r.pools))
                     self.assertEqual(slot, r.fill_slot_data())
                     a, b = _shape(real), _shape(regen)
                     # effect fillers are random draws and UT's seed differs: compare the non-effect pool, and the effect count

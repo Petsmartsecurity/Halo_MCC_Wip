@@ -1,6 +1,7 @@
 from worlds.AutoWorld import World
 from .webWorld import MCCWeb
 from .mcc_options import MCCOptions
+from .games import GAMES
 from . import regions, locations, items, rules, generate_early, goal
 from typing import Any
 
@@ -24,11 +25,17 @@ class MCCWorld(World):
     ##same thing as items but for locations
     location_name_to_id = locations.get_location_name_to_id()
     starting_mission:str
-    final_mission:str        # CE final mission, "" when CE is off or its final is not a goal (one_final)
-    h2_final_mission:str     # Halo 2 final mission, "" when Halo 2 is off or its final is not a goal (one_final)
-    missions:list[str]       # CE non-final missions (every CE mission when CE's final is not a goal: goal_mode one_final)
-    h2_missions:list[str]    # Halo 2 non-final missions (likewise)
-    goal_game:str            # one_final: "CE" / "H2", the game whose final mission is the goal; "" = per_game
+    finals: dict[str, str]        # game code -> final mission, "" when the game is off or its final is not a goal (one_final); games.py
+    pools: dict[str, list[str]]   # game code -> non-final missions (every mission when the game's final is not a goal: one_final)
+    goal_game:str            # one_final: "CE" / "H2" / "H3", the game whose final mission is the goal; "" = per_game
+
+    # the pre-registry names, kept read-only for slot_data and the tests
+    final_mission = property(lambda self: self.finals["CE"])
+    h2_final_mission = property(lambda self: self.finals["H2"])
+    h3_final_mission = property(lambda self: self.finals["H3"])
+    missions = property(lambda self: self.pools["CE"])
+    h2_missions = property(lambda self: self.pools["H2"])
+    h3_missions = property(lambda self: self.pools["H3"])
     ceskulls: list[str] = []
 
     #creates all logic for locations, entrances, and goal
@@ -64,8 +71,8 @@ class MCCWorld(World):
         generate_early.generate_early(self)
 
     def enabled_games(self) -> list[str]:
-        """Game codes in LEVEL_DATA (CE, H2) that this slot plays."""
-        return [g for g, on in (("CE", self.options.ce_enabled), ("H2", self.options.h2_enabled)) if on]
+        """Game codes in LEVEL_DATA (CE, H2, H3) that this slot plays, registry order."""
+        return [g.code for g in GAMES if getattr(self.options, g.enabled)]
 
     def fill_slot_data(self) -> dict[str, Any]:
         data = self._slot_data()
@@ -74,6 +81,11 @@ class MCCWorld(World):
             data["h2_skullsanity"] = self.options.h2_skullsanity.value
             data["h2_legendary_skulls"] = int(bool(self.options.h2_legendary_skulls.value))
             data["h2_skulls_required"] = self.options.h2_skulls_required.value
+        if self.options.h3_enabled:
+            # likewise only with Halo 3 on: H3-off seeds' slot_data stays exactly what it was (h2_golden / ce_golden); a seed
+            # without these keys reads as Halo 3 off. h3_final_mission "" = its final is not the goal (one_final)
+            data["h3_enabled"] = 1
+            data["h3_final_mission"] = self.h3_final_mission
         return data
 
     def _slot_data(self) -> dict[str, Any]:

@@ -19,8 +19,8 @@ missions = [
 
 def set_rules(world):
     # a game's final mission needs the Access item of every other mission of that game
-    others = {"CE": world.missions, "H2": world.h2_missions}
-    finals = {"CE": world.final_mission, "H2": world.h2_final_mission}
+    others = world.pools
+    finals = world.finals
     for level, data in LEVEL_DATA.items():
         if data.game not in world.enabled_games():
             continue
@@ -37,7 +37,7 @@ def set_rules(world):
     # skull logic is CE-only
     if world.options.ce_enabled and world.options.skullsanity.value == SkullSanity.option_all:
         for level, data in LEVEL_DATA.items():
-            if level == world.final_mission:
+            if level == world.finals["CE"]:
                 continue
 
             if data.game == "CE":
@@ -49,6 +49,6 @@ def set_rules(world):
     # h2_skulls_required of the scoring skull items
     if world.options.h2_enabled and world.options.h2_skullsanity.value == SkullSanity.option_all:
         for level, data in LEVEL_DATA.items():
-            if data.game == "H2" and level != world.h2_final_mission:
+            if data.game == "H2" and level != world.finals["H2"]:
                 world.set_rule(world.get_location(f"{level} Complete"),
                                HasFromListUnique(*H2_SKULL_SCORING, count=world.options.h2_skulls_required.value))

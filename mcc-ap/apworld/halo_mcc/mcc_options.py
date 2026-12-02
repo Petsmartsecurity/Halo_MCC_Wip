@@ -236,6 +236,32 @@ class H2SkullsRequired(Range):
     default = 8
 
 
+class H3Enabled(Toggle):
+    """EXPERIMENTAL, not available in release seeds: Halo 3 support is not in the launcher or the game DLL yet, so
+    generation refuses this option unless the environment variable HALOAP_EXPERIMENTAL=1 is set."""
+    display_name = "Enable Halo 3"
+    visibility = _H2_VISIBILITY
+    default = False
+
+
+class H3FinalMission(Choice):
+    """EXPERIMENTAL (see h3_enabled). What the goal mission for Halo 3 is. Arrival and Epilogue are cutscenes and are never missions.
+    The values are the missions' MCC numbers (2..10), so random_choice is 12, not 11: 11 would be the Epilogue (QA 8.H3.B0 m4)."""
+    display_name = "Final Halo 3 Mission"
+    visibility = _H2_VISIBILITY
+    default = 10
+    option_sierra_117 = 2
+    option_crows_nest = 3
+    option_tsavo_highway = 4
+    option_the_storm = 5
+    option_floodgate = 6
+    option_the_ark = 7
+    option_the_covenant = 8
+    option_cortana = 9
+    option_halo = 10
+    option_random_choice = 12
+
+
 class EffectItems(Toggle):
     """
     EXPERIMENTAL. Replaces the plain "filler" items with effect items that act on the running game when received:
@@ -310,6 +336,8 @@ class MCCOptions(PerGameCommonOptions):
     h2_skullsanity: H2SkullSanity
     h2_legendary_skulls: H2LegendarySkulls
     h2_skulls_required: H2SkullsRequired
+    h3_enabled: H3Enabled
+    h3_final_mission: H3FinalMission
     goal_mode: GoalMode
     effect_items: EffectItems
     trap_percentage: TrapPercentage

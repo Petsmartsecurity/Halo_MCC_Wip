@@ -897,7 +897,7 @@
    "legacy_map_id": 3120,
    "map_id": "_map_id_halo3_halo",
    "n": 10,
-   "name": "Halo"
+   "name": "Halo (Halo 3)"
   },
   {
    "chapters": [
@@ -921,5 +921,5 @@
    "name": "Epilogue"
   }
  ],
- "rule": "Chapter = scenario cutscene title whose stringid name starts with \"title\", non-blank English locale text, shown by cinematic_set_title (or _delayed) from a script that is reachable (startup/continuous/command, or woken/called from a reachable script). k (1..9) follows K_ORDER (frozen once an ADR accepts the ID scheme; append-only). Everything else carries an exclude reason."
+ "rule": "Chapter = scenario cutscene title whose stringid name starts with \"title\", non-blank English locale text, shown by cinematic_set_title (or _delayed) from a script that is reachable (startup/continuous/command, or woken/called from a reachable script). k (1..9) follows K_ORDER (frozen by ADR-007; append-only). Everything else carries an exclude reason."
 }

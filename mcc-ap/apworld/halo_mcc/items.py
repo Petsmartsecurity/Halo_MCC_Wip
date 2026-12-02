@@ -137,7 +137,7 @@ def create_filler(world, filled_locations):
 # create all items for the world
 def create_items(world):
     itempool: list[Item] = []
-    finals = (world.final_mission, world.h2_final_mission)
+    finals = world.finals.values()
     for level, data in LEVEL_DATA.items():
         if data.game not in world.enabled_games():
             continue

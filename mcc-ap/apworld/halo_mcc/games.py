@@ -1,0 +1,36 @@
+"""The per-game registry (ADR-007 d4): one row per Halo game the apworld knows. Regions, rules, items, locations, goal and
+generate_early iterate this instead of naming a game; adding ODST is a row here, a generated data module and its LEVEL_DATA rows.
+
+world.finals[code] is the game's final mission ("" = the game is off, or its final is not a goal under one_final);
+world.pools[code] is its non-final missions (every mission when its final is not a goal). The pre-registry attribute names
+(final_mission, h2_final_mission, missions, h2_missions, ...) stay as read-only properties on MCCWorld."""
+from dataclasses import dataclass
+
+from .data.levels import LEVEL_DATA
+
+
+@dataclass(frozen=True)
+class GameDef:
+    code: str           # the LevelData.game value, also the goal_game value
+    enabled: str        # option name: is the game in this slot
+    final: str          # option name: the final mission choice
+    random_value: int   # that option's random_choice value
+    first_value: int    # that option's value for the first pool mission (value - first_value = index in the pool)
+    final_key: str      # slot_data key of the final mission
+    enabled_key: str    # slot_data key of the enabled flag
+    experimental: bool  # needs HALOAP_EXPERIMENTAL=1 until its DLL side ships (generate_early)
+
+    def pool(self) -> list[str]:
+        """Every playable (non-cutscene) mission of the game, MCC order."""
+        return [name for name, data in LEVEL_DATA.items() if data.game == self.code]
+
+
+# Order matters: it is the order of the goal's And(), of the starting-mission candidates (new games are appended LAST so an older
+# seed's draw is unchanged) and of the one_final goal_game draw.
+GAMES: tuple[GameDef, ...] = (
+    GameDef("CE", "ce_enabled", "ce_final_mission", 11, 1, "final_mission", "ce_enabled", False),
+    GameDef("H2", "h2_enabled", "h2_final_mission", 16, 2, "h2_final_mission", "h2_enabled", True),
+    # Halo 3 (ADR-007): option value = the mission's MCC number n (2..10; 1 Arrival and 11 Epilogue are cutscenes, never missions)
+    GameDef("H3", "h3_enabled", "h3_final_mission", 12, 2, "h3_final_mission", "h3_enabled", True),
+)
+GAME_BY_CODE = {g.code: g for g in GAMES}

@@ -10,6 +10,16 @@ DATA = ROOT / 'data' / 'halo3' / 'missions.json'
 
 
 class Pure(unittest.TestCase):
+    def test_k_order_frozen(self):
+        # released chapter ids: append-only (ADR-007 D1). The Storm skips title idx 1 (an objective).
+        self.assertEqual(bm.K_ORDER['040_voi'], (0, 2))
+        self.assertEqual(bm.K_ORDER['100_citadel'], (0, 1, 2, 3))
+        self.assertEqual(sum(len(v) for v in bm.K_ORDER.values()), 24)
+
+    def test_last_mission_named_halo_halo3(self):
+        self.assertEqual(bm.display_name('_map_id_halo3_halo'), 'Halo (Halo 3)')
+        self.assertEqual(bm.display_name('_map_id_halo3_crows_nest'), 'Crows Nest')
+
     def test_comment_strip_keeps_urls(self):
         self.assertEqual(json.loads(bm.strip_line_comments('{"a": "http://x" // c\n}')), {'a': 'http://x'})
 

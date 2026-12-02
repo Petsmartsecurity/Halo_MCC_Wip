@@ -48,3 +48,10 @@ from .halo2_location_data import H2_MISSIONS
 
 for _name, (_n, _code, _offset) in H2_MISSIONS.items():
     LEVEL_DATA[_name] = LevelData(game="H2", offset=_offset)
+
+
+# Halo 3 (ADR-007): generated table, MCC order. Arrival and Epilogue (cutscene-class) are not missions here.
+from .halo3_location_data import H3_MISSIONS
+
+for _name, (_n, _code, _offset) in H3_MISSIONS.items():
+    LEVEL_DATA[_name] = LevelData(game="H3", offset=_offset)

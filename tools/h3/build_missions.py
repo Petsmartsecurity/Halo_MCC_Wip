@@ -33,9 +33,21 @@ SCRIPT_AUTO = (0, 2, 4)          # startup, continuous, command script (started 
 NULL = 0xFFFFFFFF
 MAX_K = 9
 CUTSCENE = {'005_intro', '130_epilogue'}      # no AI / no gameplay (0 or 1 squads; V in data/halo3/actors.json)
-# FROZEN title indices in k order: k is a released ID, so it never moves. Append only.  Filled by freeze() below; empty
-# until ADR (the H3 ADR decides the ID block) is accepted: see docs/research/h3-scoping.md section 6.
-K_ORDER = {}
+# FROZEN title indices in k order: k is a released ID (ADR-007 D1: chapter = 300000 + 1000*n + 10 + k), so it never moves.
+# Append only. Frozen 2026-12-01 (8.H3.B1) from the first generation; The Storm skips idx 1 ("Think Big" is an objective).
+K_ORDER = {
+    '010_jungle': (0, 1, 2),
+    '020_base': (0, 1, 2),
+    '030_outskirts': (0, 1),
+    '040_voi': (0, 2),
+    '050_floodvoi': (0, 1, 2),
+    '070_waste': (0, 1, 2),
+    '100_citadel': (0, 1, 2, 3),
+    '110_hc': (0, 1),
+    '120_halo': (0, 1),
+}
+# Mission names are the MCC names, except where a name would read ambiguously in a multi-game slot (ADR-007 D2, user 2026-12-01).
+NAME_OVERRIDE = {'_map_id_halo3_halo': 'Halo (Halo 3)'}
 
 
 def strip_line_comments(text):
@@ -69,6 +81,8 @@ def display_name(map_id):
     pre = '_map_id_halo3_'
     if not map_id.startswith(pre):
         raise ValueError(map_id)
+    if map_id in NAME_OVERRIDE:
+        return NAME_OVERRIDE[map_id]
     return map_id[len(pre):].replace('_', ' ').title()
 
 
@@ -234,7 +248,7 @@ def mission(n, entry, maps_dir):
 
 RULE = ('Chapter = scenario cutscene title whose stringid name starts with "title", non-blank English locale text, shown by '
         'cinematic_set_title (or _delayed) from a script that is reachable (startup/continuous/command, or woken/called from a '
-        'reachable script). k (1..9) follows K_ORDER (frozen once an ADR accepts the ID scheme; append-only). Everything else '
+        'reachable script). k (1..9) follows K_ORDER (frozen by ADR-007; append-only). Everything else '
         'carries an exclude reason.')
 
 
