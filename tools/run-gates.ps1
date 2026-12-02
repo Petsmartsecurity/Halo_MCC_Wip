@@ -28,7 +28,9 @@ $generated = @(
     @('launcher-h2skulls', 'h2\gen_launcher_skulls.py',  "$root\data\halo2\skulls.json", "$root\mcc-ap\HaloAP_launcher\Data\h2_skull_map.h"),
     @('launcher-killmap',  'h1\gen_launcher_kills.py',   "$root\data\h1\kill_catalog.json", "$root\data\h1\variants.json", "$root\data\h1\variant_teams.json", "$root\data\h1\kill_basis.json", "$root\mcc-ap\HaloAP_launcher\Data\kill_map.h"),
     @('launcher-h2map',    'h2\gen_launcher_missions.py', "$root\data\halo2\missions.json", "$root\mcc-ap\HaloAP_launcher\Data\h2_map.h"),
-    @('shared-h3map',      'h3\gen_shared_missions.py', "$root\data\halo3\missions.json", "$root\mcc-ap\HaloAP_Shared\shared\h3_map.h"))
+    @('shared-h3map',      'h3\gen_shared_missions.py', "$root\data\halo3\missions.json", "$root\mcc-ap\HaloAP_Shared\shared\h3_map.h"),
+    @('reach-actors',      'reach\enum_actors.py',      "$Mcc\haloreach\maps", "$root\data\reach\actors.json"),
+    @('reach-missions-data', 'reach\build_missions.py', $Mcc, "$root\data\reach\missions.json"))
 
 Gate 'unit-tests'        { python -I -W error::SyntaxWarning -m unittest discover -s "$root\tests" -q }
 Gate 'build-fingerprint' { python -I "$root\tools\shared\build_fingerprint.py" $Mcc "$root\data\build_fingerprint.json" }

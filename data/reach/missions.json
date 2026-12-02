@@ -1,0 +1,549 @@
+{
+ "missions": [
+  {
+   "chapters": [],
+   "code": "m05",
+   "cutscene": true,
+   "dynamic_chapter_calls": 0,
+   "legacy_map_id": 5005,
+   "map_id": "_map_id_haloreach_noble_actual",
+   "n": 1,
+   "name": "Noble Actual",
+   "pool": false,
+   "pool_note": "cutscene-class"
+  },
+  {
+   "chapters": [
+    {
+     "exclude": null,
+     "k": 1,
+     "reachable": true,
+     "shown_by": [
+      "chapter_01_start"
+     ],
+     "sid": 56672,
+     "stringid_name": "chapter_01",
+     "text": "NOBLE Team",
+     "text_source": "locale",
+     "variants": []
+    },
+    {
+     "exclude": null,
+     "k": 2,
+     "reachable": true,
+     "shown_by": [
+      "chapter_02_start"
+     ],
+     "sid": 56673,
+     "stringid_name": "chapter_02",
+     "text": "Rebels Don\u2019t Leave Plasma Burns...",
+     "text_source": "locale",
+     "variants": []
+    },
+    {
+     "exclude": null,
+     "k": 3,
+     "reachable": true,
+     "shown_by": [
+      "chapter_03_start"
+     ],
+     "sid": 56674,
+     "stringid_name": "chapter_03",
+     "text": "Skeleton Crew",
+     "text_source": "locale",
+     "variants": []
+    }
+   ],
+   "code": "m10",
+   "cutscene": false,
+   "dynamic_chapter_calls": 0,
+   "legacy_map_id": 5010,
+   "map_id": "_map_id_haloreach_winter_contingency",
+   "n": 2,
+   "name": "Winter Contingency",
+   "pool": true,
+   "pool_note": null
+  },
+  {
+   "chapters": [
+    {
+     "exclude": null,
+     "k": 1,
+     "reachable": true,
+     "shown_by": [
+      "tit_courtyard"
+     ],
+     "sid": 3440,
+     "stringid_name": "ct_courtyard",
+     "text": "The Best Defense...",
+     "text_source": "locale",
+     "variants": []
+    },
+    {
+     "exclude": null,
+     "k": 2,
+     "reachable": true,
+     "shown_by": [
+      "tit_valley"
+     ],
+     "sid": 3441,
+     "stringid_name": "ct_valley",
+     "text": "Get the Hell Off My Lawn!",
+     "text_source": "locale",
+     "variants": []
+    },
+    {
+     "exclude": null,
+     "k": 3,
+     "reachable": true,
+     "shown_by": [
+      "tit_return"
+     ],
+     "sid": 39337,
+     "stringid_name": "ct_return",
+     "text": "Minimum Safe Distance",
+     "text_source": "locale",
+     "variants": []
+    },
+    {
+     "exclude": null,
+     "k": 4,
+     "reachable": true,
+     "shown_by": [
+      "tit_sword"
+     ],
+     "sid": 3442,
+     "stringid_name": "ct_sword",
+     "text": "Office of Naval Intelligence",
+     "text_source": "locale",
+     "variants": []
+    }
+   ],
+   "code": "m20",
+   "cutscene": false,
+   "dynamic_chapter_calls": 0,
+   "legacy_map_id": 5020,
+   "map_id": "_map_id_haloreach_oni_sword_base",
+   "n": 3,
+   "name": "ONI Sword Base",
+   "pool": true,
+   "pool_note": null
+  },
+  {
+   "chapters": [
+    {
+     "exclude": null,
+     "k": 1,
+     "reachable": true,
+     "shown_by": [
+      "chapter_title_start"
+     ],
+     "sid": 3644,
+     "stringid_name": "ct_quiet",
+     "text": "...Too Quiet",
+     "text_source": "locale",
+     "variants": []
+    },
+    {
+     "exclude": null,
+     "k": 2,
+     "reachable": true,
+     "shown_by": [
+      "chapter_title_mule"
+     ],
+     "sid": 3645,
+     "stringid_name": "ct_mule",
+     "text": "Let Sleeping Dogs Lie",
+     "text_source": "locale",
+     "variants": []
+    },
+    {
+     "exclude": null,
+     "k": 3,
+     "reachable": true,
+     "shown_by": [
+      "chapter_title_settlement"
+     ],
+     "sid": 3646,
+     "stringid_name": "ct_settlement",
+     "text": "I'll Just Leave This Here...",
+     "text_source": "locale",
+     "variants": []
+    }
+   ],
+   "code": "m30",
+   "cutscene": false,
+   "dynamic_chapter_calls": 0,
+   "legacy_map_id": 5030,
+   "map_id": "_map_id_haloreach_nightfall",
+   "n": 4,
+   "name": "Nightfall",
+   "pool": true,
+   "pool_note": null
+  },
+  {
+   "chapters": [
+    {
+     "exclude": null,
+     "k": 1,
+     "reachable": true,
+     "shown_by": [
+      "chapter_01_start"
+     ],
+     "sid": 42795,
+     "stringid_name": "chapter_01",
+     "text": "Tempest Perimeter",
+     "text_source": "locale",
+     "variants": []
+    },
+    {
+     "exclude": null,
+     "k": 2,
+     "reachable": true,
+     "shown_by": [
+      "chapter_02_start"
+     ],
+     "sid": 42796,
+     "stringid_name": "chapter_02",
+     "text": "Hand Over Fist",
+     "text_source": "locale",
+     "variants": []
+    },
+    {
+     "exclude": null,
+     "k": 3,
+     "reachable": true,
+     "shown_by": [
+      "chapter_03_start"
+     ],
+     "sid": 42797,
+     "stringid_name": "chapter_03",
+     "text": "The Spire",
+     "text_source": "locale",
+     "variants": []
+    }
+   ],
+   "code": "m35",
+   "cutscene": false,
+   "dynamic_chapter_calls": 0,
+   "legacy_map_id": 5035,
+   "map_id": "_map_id_haloreach_tip_of_the_spear",
+   "n": 5,
+   "name": "Tip of the Spear",
+   "pool": true,
+   "pool_note": null
+  },
+  {
+   "chapters": [
+    {
+     "exclude": null,
+     "k": 1,
+     "reachable": true,
+     "shown_by": [
+      "show_chapter_title_beach"
+     ],
+     "sid": 3991,
+     "stringid_name": "ct_beach",
+     "text": "First Floor: Aliens, Beaches, Secret Launch Stations",
+     "text_source": "locale",
+     "variants": []
+    },
+    {
+     "exclude": null,
+     "k": 2,
+     "reachable": true,
+     "shown_by": [
+      "show_chapter_title_wafer"
+     ],
+     "sid": 3992,
+     "stringid_name": "ct_wafer",
+     "text": "Operation: Upper Cut",
+     "text_source": "locale",
+     "variants": []
+    },
+    {
+     "exclude": null,
+     "k": 3,
+     "reachable": true,
+     "shown_by": [
+      "show_chapter_title_corvette"
+     ],
+     "sid": 3993,
+     "stringid_name": "ct_corvette",
+     "text": "And the Horse You Flew In On...",
+     "text_source": "locale",
+     "variants": [
+      "ct_corvette_alt"
+     ]
+    },
+    {
+     "exclude": "duplicate: same text as ct_corvette (one chapter, QUESTIONS #23)",
+     "k": null,
+     "reachable": true,
+     "shown_by": [
+      "show_chapter_title_corvette"
+     ],
+     "sid": 3994,
+     "stringid_name": "ct_corvette_alt",
+     "text": "And the Horse You Flew In On...",
+     "text_source": "locale",
+     "variants": []
+    }
+   ],
+   "code": "m45",
+   "cutscene": false,
+   "dynamic_chapter_calls": 0,
+   "legacy_map_id": 5045,
+   "map_id": "_map_id_haloreach_long_night_of_solace",
+   "n": 6,
+   "name": "Long Night of Solace",
+   "pool": true,
+   "pool_note": null
+  },
+  {
+   "chapters": [
+    {
+     "exclude": null,
+     "k": 1,
+     "reachable": true,
+     "shown_by": [
+      "ct_title_act1"
+     ],
+     "sid": 3806,
+     "stringid_name": "ct_act1",
+     "text": "The Devil His Due",
+     "text_source": "locale",
+     "variants": []
+    },
+    {
+     "exclude": null,
+     "k": 2,
+     "reachable": true,
+     "shown_by": [
+      "ct_title_act2"
+     ],
+     "sid": 3807,
+     "stringid_name": "ct_act2",
+     "text": "Too Close to the Sun",
+     "text_source": "locale",
+     "variants": []
+    },
+    {
+     "exclude": null,
+     "k": 3,
+     "reachable": true,
+     "shown_by": [
+      "ct_title_act3"
+     ],
+     "sid": 3808,
+     "stringid_name": "ct_act3",
+     "text": "I Should Have Become a Watchmaker",
+     "text_source": "locale",
+     "variants": []
+    }
+   ],
+   "code": "m50",
+   "cutscene": false,
+   "dynamic_chapter_calls": 0,
+   "legacy_map_id": 5050,
+   "map_id": "_map_id_haloreach_exodus",
+   "n": 7,
+   "name": "Exodus",
+   "pool": true,
+   "pool_note": null
+  },
+  {
+   "chapters": [
+    {
+     "exclude": null,
+     "k": 1,
+     "reachable": true,
+     "shown_by": [
+      "title_start"
+     ],
+     "sid": 3287,
+     "stringid_name": "ct_start",
+     "text": "Fly by Night",
+     "text_source": "locale",
+     "variants": []
+    },
+    {
+     "exclude": null,
+     "k": 2,
+     "reachable": true,
+     "shown_by": [
+      "title_final"
+     ],
+     "sid": 3288,
+     "stringid_name": "ct_final",
+     "text": "Last One Out... Turn Out the Lights",
+     "text_source": "locale",
+     "variants": []
+    }
+   ],
+   "code": "m52",
+   "cutscene": false,
+   "dynamic_chapter_calls": 0,
+   "legacy_map_id": 5052,
+   "map_id": "_map_id_haloreach_new_alexandria",
+   "n": 8,
+   "name": "New Alexandria",
+   "pool": true,
+   "pool_note": null
+  },
+  {
+   "chapters": [
+    {
+     "exclude": null,
+     "k": 1,
+     "reachable": true,
+     "shown_by": [
+      "title_start"
+     ],
+     "sid": 3002,
+     "stringid_name": "ct_start",
+     "text": "Torch and Burn",
+     "text_source": "locale",
+     "variants": []
+    },
+    {
+     "exclude": null,
+     "k": 2,
+     "reachable": true,
+     "shown_by": [
+      "title_courtyard"
+     ],
+     "sid": 3003,
+     "stringid_name": "ct_courtyard",
+     "text": "Latchkey",
+     "text_source": "locale",
+     "variants": []
+    },
+    {
+     "exclude": null,
+     "k": 3,
+     "reachable": true,
+     "shown_by": [
+      "title_ice_cave"
+     ],
+     "sid": 3004,
+     "stringid_name": "ct_ice_cave",
+     "text": "This Cave is Not a Natural Formation",
+     "text_source": "locale",
+     "variants": []
+    }
+   ],
+   "code": "m60",
+   "cutscene": false,
+   "dynamic_chapter_calls": 0,
+   "legacy_map_id": 5060,
+   "map_id": "_map_id_haloreach_the_package",
+   "n": 9,
+   "name": "The Package",
+   "pool": true,
+   "pool_note": null
+  },
+  {
+   "chapters": [
+    {
+     "exclude": null,
+     "k": 1,
+     "reachable": true,
+     "shown_by": [
+      "tit_dirt"
+     ],
+     "sid": 3592,
+     "stringid_name": "ct_dirtroad",
+     "text": "Once More unto the Breach",
+     "text_source": "locale",
+     "variants": []
+    },
+    {
+     "exclude": null,
+     "k": 2,
+     "reachable": true,
+     "shown_by": [
+      "tit_block"
+     ],
+     "sid": 3593,
+     "stringid_name": "ct_blockade",
+     "text": "This Town Isn't Big Enough",
+     "text_source": "locale",
+     "variants": []
+    },
+    {
+     "exclude": "unreachable: its scripts (tit_wall) are never started",
+     "k": null,
+     "reachable": false,
+     "shown_by": [],
+     "sid": 3594,
+     "stringid_name": "ct_wall",
+     "text": "Shipbreaker",
+     "text_source": "locale",
+     "variants": []
+    },
+    {
+     "exclude": null,
+     "k": 4,
+     "reachable": true,
+     "shown_by": [
+      "tit_platform"
+     ],
+     "sid": 3595,
+     "stringid_name": "ct_platform",
+     "text": "Keyes",
+     "text_source": "locale",
+     "variants": []
+    }
+   ],
+   "code": "m70",
+   "cutscene": false,
+   "dynamic_chapter_calls": 0,
+   "legacy_map_id": 5070,
+   "map_id": "_map_id_haloreach_the_pillar_of_autumn",
+   "n": 10,
+   "name": "The Pillar of Autumn",
+   "pool": true,
+   "pool_note": null
+  },
+  {
+   "chapters": [],
+   "code": "m70_a",
+   "cutscene": true,
+   "dynamic_chapter_calls": 0,
+   "legacy_map_id": 5075,
+   "map_id": "_map_id_haloreach_the_pillar_of_autumn_credits",
+   "n": 11,
+   "name": "Credits",
+   "pool": false,
+   "pool_note": "cutscene-class"
+  },
+  {
+   "chapters": [
+    {
+     "exclude": null,
+     "k": 1,
+     "reachable": true,
+     "shown_by": [
+      "tit_hill"
+     ],
+     "sid": 25307,
+     "stringid_name": "ct_hill",
+     "text": "There\u2019ll be Another Time...",
+     "text_source": "locale",
+     "variants": []
+    }
+   ],
+   "code": "m70_bonus",
+   "cutscene": false,
+   "dynamic_chapter_calls": 0,
+   "legacy_map_id": 5080,
+   "map_id": "_map_id_haloreach_lone_wolf",
+   "n": 12,
+   "name": "Lone Wolf",
+   "pool": false,
+   "pool_note": "QUESTIONS #22 (A): Lone Wolf is always open, no checks"
+  }
+ ],
+ "rule": "Chapter = a literal-argument call f_hud_chapter(string_id) in a reachable script (startup/continuous/command, or woken/called from a reachable script), non-blank English locale text. Two string ids with the same text on one map are ONE chapter (first = chapter, others in its `variants`, excluded as duplicate). k (1..9) follows K_ORDER keyed by (map, string name) (frozen, append-only). pool=false missions (cutscene-class, Lone Wolf under QUESTIONS #22 A) get no Access/Complete/chapter locations; chapters are still listed for a later B/C answer. Skulls out of the first release (QUESTIONS #23)."
+}
