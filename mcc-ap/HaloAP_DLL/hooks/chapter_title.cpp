@@ -4,6 +4,7 @@
 #include "shared/common.h"
 #include <cstdio>
 #include <cstdint>
+#include "module_observer.h"
 
 namespace haloap {
 
@@ -48,8 +49,8 @@ namespace haloap {
         g_hookTarget = target;
         printf("[hook] (chapter_title) CinematicSetTitle found at %p\n", target);
 
-        MH_STATUS status = MH_CreateHook(target, (void*)DetourCinematicSetTitle,
-            (void**)&g_originalSetTitle);
+        MH_STATUS status = (MH_STATUS)obs::CreateHalo1Hook(target, (void*)DetourCinematicSetTitle,
+            (void**)&g_originalSetTitle, "chapter_title");
         if (status != MH_OK) {
             printf("[hook] (chapter_title) MH_CreateHook failed: %d\n", status);
             return false;

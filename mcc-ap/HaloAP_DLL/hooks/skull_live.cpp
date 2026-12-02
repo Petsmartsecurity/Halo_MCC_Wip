@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include "module_observer.h"
 
 // Timed skulls for Halo CE (ADR-006 6). Research docs/research/timed-skulls.md, QA docs/stage-reports/phase8-fx-F2a-qa.md.
 // Everything is found by unique signature in halo1.dll (build 2025.08.16.178512.1); tools/h1/check_effect_natives.py (gate
@@ -110,7 +111,7 @@ namespace haloap {
             gate = reinterpret_cast<const uint64_t*>(q + kSkullGateOff + 8 + gd);
         }
         g_gateStart.OnLoad(false);  // a fresh module: nothing seen yet (a same-module reinstall never gets here, F2b m1)
-        if (MH_CreateHook(const_cast<uint8_t*>(st), reinterpret_cast<void*>(DetourSkullStart), reinterpret_cast<void**>(&g_origStart)) != MH_OK ||
+        if (obs::CreateHalo1Hook(const_cast<uint8_t*>(st), reinterpret_cast<void*>(DetourSkullStart), reinterpret_cast<void**>(&g_origStart), "skull-live") != MH_OK ||
             MH_EnableHook(const_cast<uint8_t*>(st)) != MH_OK) {
             printf("[skull-live] MinHook failed on the start apply: timed skulls are off this session\n");
             MH_RemoveHook(const_cast<uint8_t*>(st));

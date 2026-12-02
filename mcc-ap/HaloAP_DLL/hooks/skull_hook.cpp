@@ -8,6 +8,7 @@
 #include <atomic>
 #include <mutex>
 #include <Psapi.h>
+#include "module_observer.h"
 
 // ---------------------------------------------------------------------------
 // Skull bitmask constants
@@ -379,9 +380,9 @@ namespace haloap
         }
         g_hookTarget = target;
 
-        MH_STATUS s = MH_CreateHook(target,
+        MH_STATUS s = (MH_STATUS)obs::CreateHalo1Hook(target,
                                     reinterpret_cast<void*>(DetourOnSkullClaimed),
-                                    reinterpret_cast<void**>(&g_origOnSkullClaimed));
+                                    reinterpret_cast<void**>(&g_origOnSkullClaimed), "skull");
         if (s != MH_OK)
         {
             printf("[skull] MH_CreateHook failed: %d\n", s);

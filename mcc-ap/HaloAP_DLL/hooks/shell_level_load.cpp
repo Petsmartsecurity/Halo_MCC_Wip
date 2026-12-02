@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <intrin.h>
 #include <psapi.h>
+#include "module_observer.h"
 
 #pragma comment(lib, "psapi.lib")
 
@@ -189,8 +190,8 @@ namespace haloap {
         g_installEngine = engineObj;
 
         // Step 6: Hook it.
-        MH_STATUS status = MH_CreateHook(slot9, (void*)DetourShellLevelLoad,
-            (void**)&g_original);
+        MH_STATUS status = (MH_STATUS)obs::CreateHalo1Hook(slot9, (void*)DetourShellLevelLoad,
+            (void**)&g_original, "shell_level_load");
         if (status != MH_OK) {
             printf("[hook] (shell_level_load) MH_CreateHook failed: %d\n", status);
             return false;

@@ -6,6 +6,7 @@
 #include "effects.h"
 #include <cstdio>
 #include <cstring>
+#include "module_observer.h"
 
 namespace haloap {
 
@@ -95,10 +96,11 @@ namespace haloap {
         g_hookTarget = target;
 
         // Install the hook.
-        MH_STATUS status = MH_CreateHook(
+        MH_STATUS status = (MH_STATUS)obs::CreateHalo1Hook(
             target,
             (void*)DetourGameWon,
-            (void**)&g_originalGameWon
+            (void**)&g_originalGameWon,
+            "mission_complete"
         );
         if (status != MH_OK) {
             printf("[hook] MH_CreateHook failed: %d\n", status);

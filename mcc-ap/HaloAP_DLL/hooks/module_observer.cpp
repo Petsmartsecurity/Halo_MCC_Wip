@@ -40,6 +40,35 @@ namespace obs {
     void SetObserveLogging(bool on) { g_observeLogging.store(on, std::memory_order_relaxed); }
     bool ObserveLoggingEnabled() { return g_observeLogging.load(std::memory_order_relaxed); }
 
+    namespace {
+        ModId g_halo1Recorded;  // halo1.dll identity at the last successful CreateHalo1Hook (monitor thread only)
+        bool g_halo1HaveRecorded = false;
+    }
+
+    int CreateHalo1Hook(void* target, void* detour, void** original, const char* what) {
+        MH_STATUS s = MH_CreateHook(target, detour, original);
+        HMODULE h = GetModuleHandleA("halo1.dll");
+        ModId cur;
+        const bool haveCur = ReadIdentity(h, &cur);
+        if (s == MH_ERROR_ALREADY_CREATED) {
+            const CreateAction a = DecideCreateStatus(true, g_halo1HaveRecorded && haveCur, g_halo1Recorded, cur);
+            if (a == CreateAction::Refuse) {
+                printf("[hook] (%s) stale MinHook entry from another halo1.dll build (MH_ERROR_ALREADY_CREATED): hook stays off\n", what);
+                return static_cast<int>(s);
+            }
+            Pin pin;
+            if (!pin.Acquire("halo1.dll", h)) return static_cast<int>(s);
+            MH_RemoveHook(target);
+            s = MH_CreateHook(target, detour, original);
+            printf("[hook] (%s) replaced a stale MinHook entry of the same halo1.dll build: %s\n", what, s == MH_OK ? "ok" : "failed");
+        }
+        if (s == MH_OK && haveCur) {
+            g_halo1Recorded = cur;
+            g_halo1HaveRecorded = true;
+        }
+        return static_cast<int>(s);
+    }
+
     bool CallAtTargets(const uint8_t* site, const uint8_t* target) {
         if (!site || !target) return false;
         __try {

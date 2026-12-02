@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include "module_observer.h"
 
 // Native effect ops for Halo CE (ADR-005 phase B). Research: docs/research/item-effects-phase-b.md; QA conditions
 // docs/stage-reports/item-effects-b-research-qa.md (M1..M4, m1..m8). Object frames: "P" = the pointer 0xb389a4 returns
@@ -469,7 +470,7 @@ namespace haloap {
             N = Natives{};
             return false;
         }
-        if (MH_CreateHook(const_cast<uint8_t*>(ev), reinterpret_cast<void*>(DetourGateway), nullptr) != MH_OK ||
+        if (obs::CreateHalo1Hook(const_cast<uint8_t*>(ev), reinterpret_cast<void*>(DetourGateway), nullptr, "effects-native") != MH_OK ||
             MH_EnableHook(const_cast<uint8_t*>(ev)) != MH_OK) {
             printf("[effects-native] MinHook failed on the gateway: native effect items are off\n");
             MH_RemoveHook(const_cast<uint8_t*>(ev));

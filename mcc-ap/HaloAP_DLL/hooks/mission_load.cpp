@@ -13,6 +13,7 @@
 #include <psapi.h>
 
 #include "../item_handler.h"
+#include "module_observer.h"
 
 #pragma comment(lib, "psapi.lib")
 
@@ -205,8 +206,8 @@ namespace haloap {
         g_hookTarget = target;
         printf("[hook] (mission_load) BeginMissionLoad found at %p\n", target);
 
-        MH_STATUS status = MH_CreateHook(target, (void*)DetourBeginMissionLoad,
-            (void**)&g_originalBeginMissionLoad);
+        MH_STATUS status = (MH_STATUS)obs::CreateHalo1Hook(target, (void*)DetourBeginMissionLoad,
+            (void**)&g_originalBeginMissionLoad, "mission_load");
         if (status != MH_OK) {
             printf("[hook] (mission_load) MH_CreateHook failed: %d\n", status);
             return false;

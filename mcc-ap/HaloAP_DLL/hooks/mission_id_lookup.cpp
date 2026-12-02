@@ -4,6 +4,7 @@
 #include "shared/common.h"
 #include <cstdio>
 #include <intrin.h>
+#include "module_observer.h"
 
 namespace haloap {
 
@@ -66,8 +67,8 @@ namespace haloap {
         g_hookTarget = target;
         printf("[hook] (mission_id) GetMissionIdFromPath found at %p\n", target);
 
-        MH_STATUS status = MH_CreateHook(target, (void*)DetourGetMissionId,
-            (void**)&g_originalGetMissionId);
+        MH_STATUS status = (MH_STATUS)obs::CreateHalo1Hook(target, (void*)DetourGetMissionId,
+            (void**)&g_originalGetMissionId, "mission_id");
         if (status != MH_OK) {
             printf("[hook] (mission_id) MH_CreateHook failed: %d\n", status);
             return false;

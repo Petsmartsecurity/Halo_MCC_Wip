@@ -67,6 +67,18 @@ namespace obs {
         return intact < enabled ? Reattach::DropChanged : Reattach::None;
     }
 
+    // What a hook install does with the status MinHook gave for MH_CreateHook (QA fix-halo1-reload-hooks). A stale entry
+    // (MH_ERROR_ALREADY_CREATED) is left by a mapping of the module that was unloaded before its hooks could be restored. Same build
+    // as the one the entry was made for (PE timestamp + image size): the saved bytes are identical, so remove the entry and create
+    // again. Another build, or nothing recorded: refuse, the hook stays off. Every other status passes through unchanged.
+    enum class CreateAction { Proceed, RemoveAndRetry, Refuse };
+    inline CreateAction DecideCreateStatus(bool alreadyCreated, bool haveRecorded, const ModId& recorded, const ModId& current) {
+        if (!alreadyCreated) return CreateAction::Proceed;
+        if (haveRecorded && recorded.stamp == current.stamp && recorded.size == current.size && current.size != 0)
+            return CreateAction::RemoveAndRetry;
+        return CreateAction::Refuse;
+    }
+
     // The worker's per-slice comparison of the loaded module handle with the one we are attached to (both as integers).
     enum class Presence { Absent, Same, Attach, Replaced, Unloaded };
     inline Presence ClassifyPresence(uintptr_t attached, uintptr_t current) {

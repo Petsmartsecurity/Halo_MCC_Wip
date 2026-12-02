@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <intrin.h>
 #include <psapi.h>
+#include "module_observer.h"
 
 #pragma comment(lib, "psapi.lib")
 
@@ -146,8 +147,8 @@ namespace haloap {
 
         g_hookTarget = slot3;
 
-        MH_STATUS status = MH_CreateHook(slot3, (void*)DetourShellCommand,
-            (void**)&g_original);
+        MH_STATUS status = (MH_STATUS)obs::CreateHalo1Hook(slot3, (void*)DetourShellCommand,
+            (void**)&g_original, "shell_cmd");
         if (status != MH_OK) {
             printf("[hook] (shell_cmd) MH_CreateHook failed: %d\n", status);
             return false;

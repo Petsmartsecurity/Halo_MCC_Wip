@@ -82,3 +82,7 @@
 - Resolve such a target from the table that names it (HS function table: name string -> entry -> evaluate), then verify the body (bytes + call/jmp targets equal to unique signatures). A body signature alone is not unique: sibling cheats have the same 27 bytes with other rel32.
 - Two threads, one request: a four-state slot (Idle/Requested/Running/Done) gives "at most one execution" and a safe timeout (cancel only from Requested). The detour takes no mutex that the teardown detour takes.
 - Natives the engine exposes as `(handle, mask)` lookups return null for the wrong class: validate player -> unit -> biped -> alive -> not seated before every write, and read tag magazine counts before any ammo native (count 0 reads through a null pointer).
+
+## 2026-12-02 - Every halo1.dll hook installs through obs::CreateHalo1Hook
+- Symptom (user session): after a visit to Halo 3, MCC unloaded halo1.dll and mapped it again at the same base; the old Remove/Disable could not restore the unmapped image, MinHook kept the entries, and every CE hook failed with MH_ERROR_ALREADY_CREATED (checks, kills, effects dead for the session).
+- Rule: any MH_CreateHook on a game-module target goes through the shared helper (same build, by PE stamp+size: remove stale entry and recreate; other build: refuse loudly); never a raw MH_CreateHook, and a new hook site is not done until it uses it.

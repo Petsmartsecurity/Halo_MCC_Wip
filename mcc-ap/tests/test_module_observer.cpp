@@ -183,6 +183,17 @@ static void TestForgetHook() {
     CHECK(MH_Uninitialize() == MH_OK);
 }
 
+static void TestCreateStatus() {
+    using obs::CreateAction;
+    obs::ModId prev{ 0x1000, 0xAAAA, 0x5000 }, same{ 0x1000, 0xAAAA, 0x5000 }, other{ 0x1000, 0xBBBB, 0x5000 }, otherSize{ 0x1000, 0xAAAA, 0x6000 };
+    CHECK(obs::DecideCreateStatus(true, true, prev, same) == CreateAction::RemoveAndRetry);   // same build: drop the stale entry
+    CHECK(obs::DecideCreateStatus(true, true, prev, other) == CreateAction::Refuse);          // other timestamp
+    CHECK(obs::DecideCreateStatus(true, true, prev, otherSize) == CreateAction::Refuse);      // other size
+    CHECK(obs::DecideCreateStatus(true, false, prev, same) == CreateAction::Refuse);          // nothing recorded: not ours to remove
+    CHECK(obs::DecideCreateStatus(false, true, prev, same) == CreateAction::Proceed);         // any other status passes through
+    CHECK(obs::DecideCreateStatus(false, false, prev, other) == CreateAction::Proceed);
+}
+
 int main() {
     TestMsg();
     TestReattach();
@@ -192,6 +203,7 @@ int main() {
     TestCallScan();
     TestObserveSetting();
     TestForgetHook();
+    TestCreateStatus();
     std::printf("test_module_observer: %d checks, %d failures\n", g_checks, g_failures);
     return g_failures ? 1 : 0;
 }

@@ -40,6 +40,13 @@ namespace obs {
     };
     // (moved here from module_observer.cpp in F3a: the H2 effect post pins the module around its call too, QA E0 m7)
 
+    // The one MH_CreateHook for every halo1.dll target (CE hooks, kill, effects, skull, shell vtable slots). Same as MH_CreateHook,
+    // plus: on MH_ERROR_ALREADY_CREATED (MCC unloaded halo1.dll for another game and mapped it again at the same base, so the old
+    // entries were never restored) and the same halo1 build as at the previous install, the stale entry is removed and the hook
+    // created again; another build refuses with the original status and a console line. Returns an MH_STATUS (int, 0 = MH_OK).
+    // Worker / monitor thread only. `what` names the hook in the console line.
+    int CreateHalo1Hook(void* target, void* detour, void** original, const char* what);
+
     // The switch for the whole feature (launcher config `observe_logging`, default on). Off = no observer installs a hook,
     // and a running one removes its hooks at the next tick.
     void SetObserveLogging(bool on);

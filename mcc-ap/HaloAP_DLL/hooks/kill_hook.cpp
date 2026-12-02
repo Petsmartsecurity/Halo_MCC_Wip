@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <cstdint>
 #include <cstring>
+#include "module_observer.h"
 
 // Verified against halo1.dll build 2025.08.16.178512.1 (docs/research/h1-kill-path.md section 5).
 // Each signature matches exactly once (gate: hook-patterns), and tools/h1/ce_symbols.py re-resolves the patterns and
@@ -270,7 +271,7 @@ namespace haloap {
         }
 
         bool Hook(void* target, void* detour, void** original, const char* name) {
-            MH_STATUS s = MH_CreateHook(target, detour, original);
+            MH_STATUS s = (MH_STATUS)obs::CreateHalo1Hook(target, detour, original, name);
             if (s != MH_OK) {
                 printf("[hook] (kill) MH_CreateHook %s failed: %d (%s)\n", name, s, MH_StatusToString(s));
                 return false;
