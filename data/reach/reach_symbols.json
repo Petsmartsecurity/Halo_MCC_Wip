@@ -1,0 +1,22 @@
+{
+ "kStartPattern": "0xa411c",
+ "kChangePattern": "0xa2e80",
+ "kRevertPattern": "0x16658",
+ "kRestartPattern": "0x35464",
+ "kWonPattern": "0x59330",
+ "kTitlePattern": "0x1b45b4",
+ "kShellPattern": "0xf1bc",
+ "kDiedPattern": "0x6aa488",
+ "kDeletePattern": "0x6a8828",
+ "kSegmentPattern": "0xdb578",
+ "kResetMapPattern": "0xa2a80",
+ "kUpdatePattern": "0xa2d50",
+ "kCkptPattern": "0x16bd8",
+ "kMenuPattern": "0xa3ffc",
+ "kGlobalsPattern": "0x586c4",
+ "kUnitDiePattern": "0x489aac",
+ "kAiKillPattern": "0x6aa3a8",
+ "kWonEvalPattern": "0x1b0810",
+ "kTlsIndexOp": "0xc17b18",
+ "kScnPtrOp": "0xc1a230"
+}

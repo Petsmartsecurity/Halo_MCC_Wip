@@ -53,8 +53,8 @@ death per kill, vehicle drivers, Flood, co-op.
   `Kill hook not installed` (with an MH_ error), restart MCC through the launcher; nothing is being recorded.
 - Reverting to a checkpoint is fine; the analysis de-duplicates by actor and mission load.
 
-## Switching the Halo 2 / Halo 3 / ODST observe logging off
-The Halo 2, Halo 3 and ODST observe hooks are on by default (that is what writes the `H2:` / `H3:` / `ODST:` telemetry lines). `observe_logging=0` also removes the ODST hooks (they have no lock to keep). To turn all three off, add a
+## Switching the Halo 2 / Halo 3 / ODST / Reach observe logging off
+The Halo 2, Halo 3, ODST and Reach observe hooks are on by default (that is what writes the `H2:` / `H3:` / `ODST:` / `REACH:` telemetry lines). `observe_logging=0` also removes the ODST and Reach hooks (they have no lock to keep). To turn all of them off, add a
 line `observe_logging=0` below the MCC folder path in `haloap_config.txt` (next to the launcher; `1`, `on` or no line = on). Off also disables Halo 2 effect items (they need the same hooks; items just wait). The launcher
 prints `Halo 2 / Halo 3 observe logging: on|off` after the DLL connects and tells the DLL; when off, the Halo 2 / Halo 3 hooks are removed
 within a tick of the DLL hearing it (a game loaded before the launcher connects may have them, and log a line or two, for that moment) and are not installed again (the DLL console shows `[pipe] Observe logging ...: off`). The CE hooks are not affected.
@@ -136,6 +136,28 @@ telemetry file (`ev":"odst"`). CE, Halo 2 and Halo 3 keep working as before. Use
     and reads, per map: loads / resets / continues, `level_advance` (id, `n`, `once`, `hub`), wins, gp sets and store words, beacons, audio shorts, segment names, kills, and the anomalies list.
 
 If ODST crashes or hangs: say where you were and the last `[odst]` line. The ODST hooks only exist while `halo3odst.dll` is loaded.
+
+## Halo Reach observe-only session (PLAN 8.REACH.O)
+**Goal:** answer the research checklist (`docs/research/reach-base-hooks.md` section 10) from one session. Nothing is locked, checked or sent, and the build changes nothing in Reach (the forced-skull writer is off while `haloreach.dll` is loaded).
+Events only go into the telemetry file (`"ev":"reach"`). CE, Halo 2, Halo 3 and ODST keep working as before. Setup: the current `dist\HaloAP-release` folder (copy it somewhere, run `HaloAP_launcher.exe`), connected to **any local test room**
+with a throwaway slot (never a real player's slot); every mission may stay unlocked, since nothing is locked or checked. Then choose Halo: Reach in the MCC menu. Telemetry lands as `haloap_telemetry_*.jsonl` next to the launcher.
+
+1. **MCC menu (before any mission):** in the `HaloAP Dll Console` note the `[nav] Button: '...'` lines while you move the selection from Halo CE to Halo: Reach (copy the Reach one exactly), the `... (CE mission filter off)` line, the `Chapter tab setup ... N allocs` line, and how many mission rows Reach shows (12 expected: are Credits and Lone Wolf listed, and locked?) (checklist 1).
+2. Within a few seconds of Reach loading, the console shows 10 `[reach] hook ... installed` lines and no "not found", "ambiguous", "failed" or "not verified" line (copy any). The `install` line must show every anchor flag as 1 (`wonscript=1` included) (2). Don't select text in that window while playing.
+3. Start two missions from the MCC menu on **Easy** and **Legendary** (any two; Legendary only briefly is enough): `diffO` vs `diffG` and the raw words answer the difficulty question (4). Use one fresh start and one **Resume / Continue** of an old save (3): the Continue should show `change src=checkpoint` with the map.
+4. **Firefight:** start one Firefight round on any Firefight map (5): expect `gtype`, `mode`, `g11` of that start and a map id of 7000 or more, and no campaign counting. Campaign starts must read `gtype=3 mode=1`.
+5. **Completions (the key one):** finish 2-3 missions: one that ends from a wake script (for example Winter Contingency), one that ends from a startup script (for example Nightfall), and The Pillar of Autumn if you get there (6). Expect exactly one `won first=1 src=script` (`ret=1b0851`, `counts=1`) with `time` not 0, then the next `change` / `start` and who asked for it (queue ret, map, `null`, `quit`). Note what MCC shows next (next mission, or the menu).
+6. Noble Actual and the Credits level (`m70_a`): note whether `won` fires at all. Lone Wolf if listed: does it fire, and the `diffG` (7).
+7. **Death, revert, restart, quit** (8): die and let the checkpoint reload (`revert ret=33b51`); a failed revert if you can make one (the lines `revert` -> `restart` -> `start kind=reset` should appear together); Pause -> Restart mission; quit to the menu (`change quit=1`, shell id 13); and **Pause -> end game / quit mid-mission**: expect no `won` line, or only `src=forced` (`ret=355f1`) with `time=0`. Tell which of the two you got.
+8. **Chapters** (9): in 2 missions note each chapter card on screen, then the `title` lines: both calls of one card (`pre`, `post`, `changed`; the second call passes id 0), repeats after a revert / restart / insertion-point start (and the alternate corvette start in Long Night of Solace). `chapter=1` should appear once per card per load.
+9. Let one mission run long enough for its segment names: `segment name=...` lines (5-13 per map) tell us whether segment checks are possible at all in MCC (10).
+10. **Kills** (11): fight a few encounters, including a Banshee or Phantom crew if you meet one. The `died` / `erase` lines must show no `salt=bad`; `raw=` carries the actor dwords the kill logic will be built on.
+11. **Return to the MCC menu and start another game, then Reach again** (CE -> Reach -> CE -> Reach, loading one mission each time) (12): the `[reach] hook installed` lines should repeat each time with no stale-hook or duplicate warning, the `attach` sequence restarts, the base address may change, and the next game must not crash. Note roughly how long from the DLL appearing to the first `start` and whether first load differs from a menu return (13).
+12. Optional: co-op host and guest (14): `won src=` on the guest (expected `net`, `ret=18d128`), chapters and segments on both.
+13. Quit MCC from the game menu before closing the launcher. Send the newest `haloap_telemetry_*.jsonl` (each friend sends theirs) plus the console lines you copied. Claude folds them with `python -I tools/reach/summarize_telemetry.py <file> [<file> ...]`
+    and reads, per map: loads / resets / continues, difficulty fields, `won` source and win time (only `script` with `counts=1` is a completion), chapter titles due, segments, kills, a separate Firefight block, and the anomalies list.
+
+If Reach crashes or hangs: say where you were and the last `[reach]` line. The Reach hooks only exist while `haloreach.dll` is loaded.
 
 ## Halo 3 lock and checks session (8.H3.B3, ADR-007; build 8.H3.B2)
 **Goal:** the first Halo 3 build that REFUSES a locked mission and sends checks. Local throwaway room only, seed with `HALOAP_EXPERIMENTAL=1`

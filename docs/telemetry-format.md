@@ -20,6 +20,7 @@ ignored by the tools, so the format can grow.
 | `h2` | a DLL message starting `H2: ` (Halo 2 observe-only build, ADR-004 decision 5) | `msg`: the text after the prefix. Does not change `gen`; has no `mission` field. When the text carries ` diff=<n>` the line also gets the same `difficulty` field as `mission_load`. |
 | `h3` | a DLL message starting `H3: ` (Halo 3 observe-only build, PLAN 8.H3.2) | `msg`: the text after the prefix; same rules as `h2` (no `gen` change, no `mission` field, `difficulty` from a ` diff=<n>` token). |
 | `odst` | a DLL message starting `ODST: ` (Halo 3: ODST observe-only build, PLAN 8.ODST.O) | `msg`: the text after the prefix; same rules as `h2` / `h3` (no `gen` change, no `mission` field, `difficulty` from a ` diff=<n>` token). |
+| `reach` | a DLL message starting `REACH: ` (Halo: Reach observe-only build, PLAN 8.REACH.O) | `msg`: the text after the prefix; same rules as `h2` / `h3` (no `gen` change, no `mission` field, no `difficulty` field: Reach lines carry `diffO` / `diffG`, never a ` diff=` token, because the order is unproven). |
 | `effect` | DLL `EFFECT_APPLIED:` / `EFFECT_SKIPPED:` (ADR-005) | `mission`, `item` (AP item id), `index` (AP item index), `result` (`applied` or `skipped`). Does not change `gen`. |
 
 ## `gen`
@@ -104,6 +105,18 @@ ODST-only events: `level_advance` (**the mission completion**: `id` = the next l
 with the options and `w=idx:hex,...`, at most 12), `gp` (a `gp_bit_set` with value != 0: `id val src=script|other ret map`; script sets always, other callers the first 8 per load then every 32nd with `cnt`; id 0x6a2 =
 `gp_h100_from_mainmenu` is always logged), `beacon` (`id` 0x4ed..0x4f2 = sc100..sc150, `known`), `audio` (`raw` short), `segment` (`name`, <= 40 chars).
 `python -I tools/odst/summarize_telemetry.py <jsonl> ...` folds them (it reuses the line grammar of the H3 summariser).
+
+## `reach` lines (observe-only)
+
+Same pipe/launcher handling as `h3` / `odst` (`REACH: <text>` -> `{"ev":"reach",...,"msg":"<text>"}`, nothing else happens: no check, lock, goal). The text is `ev=<name> n=<seq> tid=<thread> k=v ...`
+(source `hooks/reach_observe.cpp`, evidence `docs/research/reach-base-hooks.md`). Events as for `odst` (`install`, `attach`/`unload`/`replaced`/`reattach`/`hookdrop`, `change`, `start`, `revert`, `restart`, `shell`, `died`, `erase`, `segment`)
+with the Reach deltas. Game-thread lines carry `gtype` (`*(int*)(G+0x14e8)`, 3 = campaign), `mode` (G[0x10]), `g11`, `gmap` (options map id, G+0x50) and `scn=<camp>/<map>` (scenario tag); `map` = the options map id (5005..5080 for the 12 campaign maps, `data/reach/missions.json`
+`legacy_map_id`; Firefight maps are 7000+, a separate gate). There is no `diff=` token on purpose: `diffO` (options +0x1D4) and `diffG` (G[0x1e4]) are raw, the order is R, so the file gets no `difficulty` field. `start` also has `zs` and `rawA` / `rawB` (raw option dwords).
+`change` has `src=queue|checkpoint|menu|other`, `null=1 quit=1` for a NULL request, `quit=1` for mode 4. `revert` has `ret` (33b51 = pump, 35587 = game-end handler) and `flags`; `restart` has `ret`; a failed revert shows `revert` -> `restart` -> `start kind=reset` together.
+Reach-only events: `won` (the `game_won_impl`: `first`, `was`/`lost` = the won / lost bytes before the call, `src=script|forced|net|packet|ending|other` by return address, `counts=1` = first call from the script path (ret 0x1b0851) on a campaign run, `ret`,
+`after`/`lostA`/`time` = the bytes and the win time `G[0x1eabc]` read after the call (0 = forced end), `n` calls this load, `mapgate` (map id in the 12-id set on both options and scenario), `gtype3`, `mode1`, `rep` on repeats; `install` has `wonscript=`);
+`title` (every chapter-title evaluate: `pre`/`post` = the store before/after, `changed`, `chapter=1` when it changed to a non-zero id and is new for this (load, map, sid), `gate=1` when the campaign gate (map-id set, `gtype` 3, mode 1) holds, as `mapgate`/`gtype3`/`mode1` on `won`, `n`, `fn`, `arg`); `died` / `erase` carry `fl` (actor +6) and `raw=` (eight dwords at actor +0x54..+0x70, the character field is R).
+`python -I tools/reach/summarize_telemetry.py <jsonl> ...` folds them (Firefight kept in its own block).
 
 ## `swarm` lines (log-only, PLAN 5.7)
 

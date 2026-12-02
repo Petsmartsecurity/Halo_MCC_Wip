@@ -31,6 +31,12 @@ LE = lambda v: struct.pack('<I', v)
 H3_BODY = [  # (struct const, function, bytes examined, how the const appears in the code bytes)
     ('kActorSize', 'Died', 0x200, 'le'), ('kGWon', 'Won', 0x100, 'le'), ('kGDifficulty', 'Diff', 0x30, 'le'),
     ('kTlsGlobals', 'Diff', 0x30, 'mov_edx'), ('kGMode', 'Diff', 0x30, 'cmp_cl'), ('kGActive', 'json:game_globals_valid', 0x40, 'le')]
+# Reach (no difficulty / mode function among its patterns): the same kind of check against the bytes of the functions that use each constant.
+REACH_BODY = [
+    ('kActorSize', 'Died', 0x200, 'le'), ('kGWon', 'Won', 0x100, 'le'), ('kGWinTime', 'Won', 0x100, 'le'), ('kGMode', 'Won', 0x40, 'cmp_r8'),
+    ('kGActive', 'Globals', 0x40, 'le'), ('kTlsGlobals', 'Globals', 0x40, 'mov_r8d'), ('kGWonMark', 'WonEval', 0x60, 'le'),
+    ('kChapterStore', 'Title', 0x100, 'le'), ('kTlsChapter', 'Title', 0x100, 'le'),
+    ('kGDifficulty', 'json:game_difficulty_get', 0x40, 'le'), ('kGType', 'json:game_type_reader', 0x80, 'le')]
 SPECS = {
     'kill_hook.cpp': dict(
         module='halo1', baseline='h1/ce_symbols.json',
@@ -95,6 +101,23 @@ SPECS = {
                ('P_CKPT', 'kCkptPattern', 'checkpoint_apply', None), ('P_MENU', 'kMenuPattern', 'return_to_menu', None),
                ('P_DIFF', 'kDiffPattern', 'difficulty', None), ('P_UNIT_DIE', 'kUnitDiePattern', 'unit_die', None),
                ('P_AI_KILL', 'kAiKillPattern', 'ai_kill', None), ('P_GP_SET', 'kGpSetPattern', 'gp_boolean_set', None)]),
+    'reach_observe.cpp': dict(
+        module='haloreach', baseline='reach/reach_symbols.json', facts_json='reach/reach_base_hooks.json', body=REACH_BODY,
+        rip_src={'kTlsIndexOp': 'Globals', 'kScnPtrOp': 'ResetMap'},
+        calls=[('Change', 'kStartFromChangeCall', 'Start', None, None), ('ResetMap', 'kStartFromResetCall', 'Start', None, None),
+               ('Update', 'kChangeFromUpdateCall', 'Change', None, None), ('Ckpt', 'kChangeFromCkptCall', 'Change', None, None),
+               ('Menu', 'kChangeFromMenuCall', 'Change', None, None), ('UnitDie', 'kDiedFromUnitDieCall', 'Died', None, None),
+               ('AiKill', 'kDiedFromAiKillCall', 'Died', None, None), ('WonEval', 'kWonFromEvalCall', 'Won', None, None)],
+        callers=[('Start', 'kStartCallSites', None), ('Won', 'kWonCallSites', None)],
+        table=[('P_START', 'kStartPattern', 'game_start', 'DetourStart'), ('P_CHANGE', 'kChangePattern', 'change_immediate', 'DetourChange'),
+               ('P_REVERT', 'kRevertPattern', 'revert', 'DetourRevert'), ('P_RESTART', 'kRestartPattern', 'restart', 'DetourRestart'),
+               ('P_WON', 'kWonPattern', 'game_won', 'DetourWon'), ('P_TITLE', 'kTitlePattern', 'title', 'DetourTitle'),
+               ('P_SHELL', 'kShellPattern', 'shell_msg', 'DetourShell'), ('P_DIED', 'kDiedPattern', 'actor_died', 'DetourDied'),
+               ('P_DELETE', 'kDeletePattern', 'actor_delete', 'DetourDelete'), ('P_SEGMENT', 'kSegmentPattern', 'segment', 'DetourSegment'),
+               ('P_RESET_MAP', 'kResetMapPattern', 'reset_map', None), ('P_UPDATE', 'kUpdatePattern', 'change_update', None),
+               ('P_CKPT', 'kCkptPattern', 'checkpoint_apply', None), ('P_MENU', 'kMenuPattern', 'return_to_menu', None),
+               ('P_GLOBALS', 'kGlobalsPattern', 'globals_valid', None), ('P_UNIT_DIE', 'kUnitDiePattern', 'unit_die', None),
+               ('P_AI_KILL', 'kAiKillPattern', 'ai_kill', None), ('P_WON_EVAL', 'kWonEvalPattern', 'won_evaluate', None)]),
 }
 
 # ---- source parsing ----------------------------------------------------------------------------------------------
@@ -103,13 +126,14 @@ def join_literals(text):
     return re.sub(r'"\s*(?://[^\n]*)?\s*\n\s*"', '', text)
 
 def target_module(text):
-    """A hook file scans halo1.dll / halo2.dll / halo3.dll / halo3odst.dll if it asks for it; otherwise the MCC exe (GetModuleHandleA(nullptr))."""
+    """A hook file scans halo1.dll / halo2.dll / halo3.dll / halo3odst.dll / haloreach.dll if it asks for it; otherwise the MCC exe (GetModuleHandleA(nullptr))."""
     mods = set()
     if re.search(r'GetModuleHandle[AW]?\(\s*L?"halo1\.dll"', text): mods.add('halo1')
     # halo2/halo3.dll by name, also through GetModuleHandleExA(flags, "halo2.dll", &h)
     if re.search(r'GetModuleHandle\w*\([^;]*?"halo2\.dll"', text): mods.add('halo2')
     if re.search(r'GetModuleHandle\w*\([^;]*?"halo3\.dll"', text): mods.add('halo3')
     if re.search(r'GetModuleHandle\w*\([^;]*?"halo3odst\.dll"', text): mods.add('halo3odst')
+    if re.search(r'GetModuleHandle\w*\([^;]*?"haloreach\.dll"', text): mods.add('haloreach')
     if re.search(r'GetModuleHandle[AW]?\(\s*(?:nullptr|NULL|0)\s*\)', text): mods.add('exe')
     return mods
 
@@ -369,15 +393,16 @@ def facts(fname, text, dll, scans, root=ROOT):
             if base in out and out[base] != out[lname]:
                 errors.append(f'{lname} {out[lname]} differs from {base} {out[base]}')
 
-    if 'facts_json' in spec:   # (Halo 3 and ODST) struct constants against the code bytes of the functions that use them
+    if 'facts_json' in spec:   # (Halo 3, ODST, Reach) struct constants against the code bytes of the functions that use them
         jfn = {f['name']: int(f['rva'], 16) for f in json.loads((root / 'data' / spec['facts_json']).read_text())['functions']}
-        for const, func, n, how in H3_BODY:
+        for const, func, n, how in spec.get('body', H3_BODY):
             rva = jfn.get(func[5:]) if func.startswith('json:') else fn.get(func)
             if rva is None or const not in ints:
                 errors.append(f'{const}: function or constant not available')
                 continue
             v = ints[const]
-            want = LE(v) if how == 'le' else bytes([0xBA, v, 0, 0, 0]) if how == 'mov_edx' else bytes([0x38, 0x41, v])
+            want = (LE(v) if how == 'le' else bytes([0xBA, v, 0, 0, 0]) if how == 'mov_edx' else bytes([0x41, 0xB8, v, 0, 0, 0]) if how == 'mov_r8d'
+                    else bytes([0x41, 0x80, 0x78, v, 0x01]) if how == 'cmp_r8' else bytes([0x38, 0x41, v]))   # cmp_cl: cmp [rcx+v],cl
             if want not in img.d[img.off(rva):img.off(rva) + n]:
                 errors.append(f'{const} {ints[const]:#x} not found in the first {n:#x} bytes of {func}')
 

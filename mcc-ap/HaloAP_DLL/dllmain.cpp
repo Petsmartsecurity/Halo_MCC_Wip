@@ -20,6 +20,7 @@
 #include "hooks/h2_observe.h"
 #include "hooks/h3_observe.h"
 #include "hooks/odst_observe.h"
+#include "hooks/reach_observe.h"
 #include "hooks/effects.h"
 #include "hooks/effect_native.h"
 #include "hooks/skull_live.h"
@@ -112,6 +113,7 @@ namespace
         haloap::UninstallH2Observe();
         haloap::UninstallH3Observe();
         haloap::UninstallOdstObserve();
+        haloap::UninstallReachObserve();
         haloap::UninstallMissionSelectBlockHook();
         UninstallVtableHooks();
         UninstallHalo1Hooks();
@@ -540,6 +542,7 @@ namespace
                 haloap::H2Tick(g_pipe);
                 haloap::H3Tick(g_pipe);
                 haloap::OdstTick(g_pipe);
+                haloap::ReachTick(g_pipe);
                 haloap::EffectsTick(g_pipe);
                 std::this_thread::sleep_for(std::chrono::milliseconds(100));
             }

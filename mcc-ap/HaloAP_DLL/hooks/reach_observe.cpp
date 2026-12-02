@@ -1,0 +1,691 @@
+#include "reach_observe.h"
+#include "reach_observe_logic.h"
+#include "module_observer.h"
+#include <intrin.h>
+#include <atomic>
+#include <cstdio>
+#include <cstdint>
+#include <cstring>
+
+// Verified against haloreach.dll (build in data/build_fingerprint.json) by tools/shared/check_hooks.py (gate: hook-symbols).
+// Evidence: docs/research/reach-base-hooks.md and its QA docs/stage-reports/phase8-reach-R1-qa.md, data/reach/reach_base_hooks.json.
+// OBSERVE ONLY (8.REACH.O, ADR-007): every detour reads, formats, queues one telemetry line and calls the original exactly once with
+// every argument it was given, returning the original's value. Nothing is locked, checked or written; no launcher message other than the
+// telemetry line leaves this file. Completion is NOT decided here: the `won` line says whether a later check would count it
+// (first call, source = the script path, campaign map-id gate and game type 3), and logs the win time after the call.
+namespace haloap {
+
+    namespace {
+        // ---- signatures (function prologues, address operands wildcarded; identical to data/reach/reach_base_hooks.json) ----
+        // game_start(game_options*) -> bool: post-hook.
+        const char* kStartPattern =
+            "48 8B C4 57 41 55 41 56 48 81 EC 80 00 00 00 48 C7 40 A8 FE FF FF FF 48 89 58 10 48 89 68 18 48 89 70 20 48 8B F9 48 81 C1 48 01 00";
+        // change_immediate(game_options* or NULL) -> bool: every load / quit-to-menu goes through it.
+        const char* kChangePattern =
+            "48 8B C4 57 41 54 41 57 48 83 EC 60 48 C7 40 B8 FE FF FF FF 48 89 58 08 48 89 70 20 48 8B F9 33 DB E8 ? ? ? ? 89 84 24 88 00 00";
+        // revert (checkpoint_load, void(uint flags ECX)): called from the pending-request pump and from the game-end handler.
+        const char* kRevertPattern =
+            "48 89 5C 24 08 48 89 6C 24 10 57 B8 50 EC 02 00 E8 ? ? ? ? 48 2B E0 48 8B 05 ? ? ? ? 48 33 C4 48 89 84 24 48 EC 02 00 80 3D";
+        // restart (void()): restart-mission request consumer (pump only).
+        const char* kRestartPattern =
+            "40 53 48 83 EC 20 E8 ? ? ? ? 84 C0 74 ? E8 ? ? ? ? 84 C0 75 ? 83 C9 FF E8 ? ? ? ? 8A 15 ? ? ? ? 8A 0D ? ? ? ?";
+        // game_won_impl (void()): the once-per-start guarded impl; five direct callers, only the script path is a completion.
+        const char* kWonPattern =
+            "48 83 EC 28 8B 0D ? ? ? ? 45 33 C9 65 48 8B 04 25 58 00 00 00 41 B8 48 00 00 00 48 8B 04 C8 4D 8B 04 00 45 38 88 B8 EA 01 00 75";
+        // chud_show_screen_chapter_title evaluate (short fn CX, u32 args EDX, bool R8B): the store at [TLS+0x5B0]+0x16C.
+        const char* kTitlePattern =
+            "40 53 48 83 EC 20 48 0F BF C1 8B DA 45 8A C8 48 8D 0D ? ? ? ? 48 8B ? C1 0F B7 51 38 4C 8D 41 3A 8B CB E8 ? ? ? ? 48 85 C0 74 ? "
+            "8B 15 ? ? ? ? 8B 00 65 48 8B 0C 25 58 00 00 00 41 B8 B0 05 00 00 48 8B 0C D1 4A 8B 14 01 8B CB 89 82 6C 01";
+        // engine slot 3 (engine, int msg, void* ctx): host shell messages, MCC thread.
+        const char* kShellPattern =
+            "48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 20 48 8B F1 49 8B F8 48 81 C1 40 0C 00 00 8B DA FF 15 ? ? ? ? 48 8B D0 33 C9 F0 09 0C";
+        // actor_died(actor handle): real deaths (from unit_die) and ai_kill actor kills.
+        const char* kDiedPattern =
+            "48 8B C4 48 89 ? ? 48 89 ? ? 48 89 ? ? 55 41 54 41 55 41 56 41 57 48 8D ? 24 80 48 81 EC 80 01 00 00 0F 29 ? ? 44 0F 29 ?";
+        // actor_delete(actor handle, died): died == 0 is an erase / despawn.
+        const char* kDeletePattern =
+            "88 54 ? ? 89 4C ? ? 55 53 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 58 44 8B 05 ? ? ? ? 41 83 C9 FF 65 48 8B 04 25 58";
+        // data_mine_set_mission_segment impl(const char* name).
+        const char* kSegmentPattern =
+            "4C 8B DC 49 89 5B 10 49 89 6B 18 49 89 73 20 57 41 54 41 55 41 56 41 57 48 83 EC 70 48 8B 05 ? ? ? ? 48 33 C4 48 89 44 24 68 4C";
+        // ---- not hooked: anchors only ----
+        // reset_map(char, char): its call to game_start is the map-reset return address; also holds the scenario tag pointer load.
+        const char* kResetMapPattern =
+            "40 55 41 56 41 57 48 8D AC 24 F0 15 FE FF B8 10 EB 01 00 E8 ? ? ? ? 48 2B E0 48 C7 44 24 60 FE FF FF FF 48 89 9C 24 30 EB 01 00";
+        // change_update(): per-frame queue consumer; calls change_immediate ignoring the result.
+        const char* kUpdatePattern =
+            "40 56 48 83 EC 20 80 3D ? ? ? ? 00 0F 84 ? ? ? ? 48 8B 0D ? ? ? ? 48 85 C9 74 ? 48 8B 01 FF 50 50 48 8B C8 48 8B 10 FF";
+        // checkpoint_apply(): a checkpoint "continue" into other options calls change_immediate from here (its result IS used).
+        const char* kCkptPattern =
+            "48 8B C4 48 89 ? ? 48 89 ? ? 48 89 ? ? 48 89 ? ? 41 56 48 83 EC 20 C6 81 FA 02 00 00 00 48 8D 99 30 01 00 00 BF 01 00 00 00";
+        // return_to_menu(): builds a mode-4 options block and calls change_immediate.
+        const char* kMenuPattern =
+            "40 53 B8 E0 EA 01 00 E8 ? ? ? ? 48 2B E0 48 C7 44 24 28 FE FF FF FF 48 8B 05 ? ? ? ? 48 33 C4 48 89 84 24 D0 EA 01 00 E8 ?";
+        // globals_valid(): its first instruction loads the DLL's own _tls_index; never hooked.
+        const char* kGlobalsPattern =
+            "8B 0D ? ? ? ? 33 D2 65 48 8B 04 25 58 00 00 00 41 B8 48 00 00 00 48 8B 04 C8 49 8B 0C 00 48 85 C9 74 ? 38 91 B0 EA 01 00 74 ?";
+        // unit_die(): only its call to actor_died is used (kill discriminator).
+        const char* kUnitDiePattern =
+            "48 89 5C ? ? 55 56 57 41 54 41 55 41 56 41 57 48 81 EC 80 00 00 00 0F 29 74 ? ? 48 8B 05 ? ? ? ? 48 33 C4 48 89 44 ? ? 65";
+        // ai_kill's per-actor worker: only its call to actor_died is used (script-kill discriminator).
+        const char* kAiKillPattern =
+            "48 89 5C ? ? 48 89 6C ? ? 48 89 74 ? ? 57 41 56 41 57 48 83 EC 30 44 8B 15 ? ? ? ? 45 8A F9 65 48 8B 04 25 58 00 00 00 41";
+        // game_won evaluate (short fn CX, u32 handle EDX, bool R8B): its call to game_won_impl is the script-path return address.
+        const char* kWonEvalPattern =
+            "48 83 EC 28 44 8B D2 E8 ? ? ? ? 84 C0 74 ? 8B 0D ? ? ? ? 65 48 8B 04 25 58 00 00 00 BA 48 00 00 00 48 8B 04 C8 48 8B 0C 02 "
+            "80 B9 B8 EA 01 00 00 75 ? C6 81 C0 EA 01 00 01 E8 ? ? ? ?";
+
+        // RIP-relative operand inside a matched function (see odst_observe.cpp).
+        struct RipOp { size_t offset; uint8_t op[3]; size_t opLen; };
+        constexpr RipOp kTlsIndexOp = { 0x0, { 0x8B, 0x0D, 0x00 }, 2 };    // globals_valid: mov ecx,[_tls_index]
+        constexpr RipOp kScnPtrOp   = { 0x106, { 0x48, 0x8B, 0x35 }, 3 };  // reset_map: mov rsi,[scenario tag pointer]
+
+        // Call-site facts: (function start + offset) = E8 rel32 to the stated callee. Checked at install, fail closed.
+        constexpr size_t kStartFromChangeCall = 0x2D5;   // change_immediate -> game_start   (fresh load)
+        constexpr size_t kStartFromResetCall = 0x20E;    // reset_map -> game_start          (map reset)
+        constexpr size_t kChangeFromUpdateCall = 0x115;  // change_update -> change_immediate (queued change)
+        constexpr size_t kChangeFromCkptCall = 0x8F;     // checkpoint_apply -> change_immediate
+        constexpr size_t kChangeFromMenuCall = 0x6A;     // return_to_menu -> change_immediate
+        constexpr size_t kDiedFromUnitDieCall = 0x4C1;   // unit_die -> actor_died          (real death)
+        constexpr size_t kDiedFromAiKillCall = 0xB4;     // ai_kill actor worker -> actor_died (script kill)
+        constexpr size_t kWonFromEvalCall = 0x3C;        // game_won evaluate -> game_won_impl (the script path, ret 0x1b0851)
+        constexpr size_t kCallLen = 5;
+        constexpr size_t kStartCallSites = 2;            // game_start has exactly two direct callers
+        constexpr size_t kWonCallSites = 5;              // game_won_impl has five direct callers (script, forced end, net, packet, ending)
+
+        // Struct fields read (V in the research doc; pinned by the hook-symbols gate and tests/test_reach_base_hooks.py where the bytes allow).
+        constexpr int kOptsMode = 0x00, kOptsCampaign = 0x3C, kOptsMapId = 0x40, kOptsPath = 0x44, kOptsPathChars = 0x104,
+                      kOptsZoneSet = 0x148, kOptsRawA = 0x14C, kOptsRawB = 0x1D0, kOptsDifficulty = 0x1D4;
+        constexpr int kRawADwords = 2, kRawBDwords = 7;  // opts +0x14C..+0x150 and +0x1D0..+0x1E8, logged raw (insertion point / difficulty layout is R)
+        constexpr int kTlsGlobals = 0x48, kTlsActors = 0x08, kDataArrayElems = 0x50, kTlsChapter = 0x5B0, kChapterStore = 0x16C;
+        constexpr int kGMode = 0x10, kGMode2 = 0x11, kGType = 0x14E8, kGOpts = 0x10, kGDifficulty = 0x1E4, kGActive = 0x1EAB0, kGWon = 0x1EAB8,
+                      kGLost = 0x1EAB9, kGWinTime = 0x1EABC, kGWonMark = 0x1EAC0;
+        constexpr int kScnCampaign = 0x0C, kScnMapId = 0x10;
+        constexpr int kCampaignId = 1;
+        constexpr int kActorUnit = 0x1C, kActorSquad = 0x3C, kActorRaw = 0x54, kActorFlags = 0x06;
+        constexpr uint32_t kActorSize = 0xD00;
+        constexpr uint32_t kWonRepeatLogCap = 4;
+
+        // ---- hook table (order of enum, kPatName, kPatText and kDetours must agree: the hook-symbols gate and tests/test_reach_base_hooks.py check the source) ----
+        enum Pat { P_START, P_CHANGE, P_REVERT, P_RESTART, P_WON, P_TITLE, P_SHELL, P_DIED, P_DELETE, P_SEGMENT,
+                   P_RESET_MAP, P_UPDATE, P_CKPT, P_MENU, P_GLOBALS, P_UNIT_DIE, P_AI_KILL, P_WON_EVAL, P_COUNT };
+        constexpr int kHookCount = P_RESET_MAP;  // the first ten patterns are hook targets
+        const char* const kPatName[P_COUNT] = { "game_start", "change_immediate", "revert", "restart", "game_won", "title",
+                                                "shell_msg", "actor_died", "actor_delete", "segment", "reset_map", "change_update",
+                                                "checkpoint_apply", "return_to_menu", "globals_valid", "unit_die", "ai_kill",
+                                                "won_evaluate" };
+        const char** const kPatText[P_COUNT] = { &kStartPattern, &kChangePattern, &kRevertPattern, &kRestartPattern, &kWonPattern,
+                                                 &kTitlePattern, &kShellPattern, &kDiedPattern, &kDeletePattern, &kSegmentPattern,
+                                                 &kResetMapPattern, &kUpdatePattern, &kCkptPattern, &kMenuPattern, &kGlobalsPattern,
+                                                 &kUnitDiePattern, &kAiKillPattern, &kWonEvalPattern };
+        static_assert(P_COUNT <= obs::kMaxPatterns && kHookCount <= obs::kMaxHooks, "observer caps");
+
+        // ---- state ---------------------------------------------------------------------------------------------
+        // Anchors written by the worker thread (obs::ModuleObserver commits them before a hook is enabled), read by detours.
+        std::atomic<uintptr_t> g_tlsVar{ 0 }, g_scnVar{ 0 }, g_base{ 0 };  // addresses of the game's _tls_index / scenario-tag pointer variables; module base
+        std::atomic<uintptr_t> g_loadRet{ 0 }, g_resetRet{ 0 }, g_queueRet{ 0 }, g_ckptRet{ 0 }, g_menuRet{ 0 },
+                               g_killRet{ 0 }, g_aiKillRet{ 0 }, g_wonScriptRet{ 0 };
+        std::atomic<int32_t> g_lastShell{ INT32_MIN };
+        std::atomic<uint32_t> g_shellRep{ 0 };
+        std::atomic<uint32_t> g_wonRep{ 0 };
+        std::atomic<uint32_t> g_eraseCount{ 0 };
+        // Per-load counters (reset at a fresh load in DetourStart and at attach / detach in ClearAnchors).
+        std::atomic<uint32_t> g_wonCalls{ 0 };    // game_won_impl calls since the load started
+        std::atomic<uint32_t> g_titleCalls{ 0 };  // chapter-title evaluates since the load started
+        std::atomic<int> g_curMap{ -1 };          // map id of the last load this module saw start; -1 = none
+        reach::ChapterSet g_chapters;             // (map, sid) chapters already marked due in this load
+
+        // The shared lifecycle (module watch, scan, install, retries, integrity, reattach, uninstall, line numbering, send).
+        extern obs::ModuleObserver g_obs;
+
+        // ---- SEH helpers: plain C functions, no objects with destructors ----------------------------------------
+        uintptr_t ResolveRip(const uint8_t* fn, const RipOp& r, uintptr_t base, uintptr_t size) {
+            if (!fn) return 0;
+            __try {
+                const uint8_t* ins = fn + r.offset;
+                if (memcmp(ins, r.op, r.opLen) != 0) return 0;
+                int32_t disp;
+                memcpy(&disp, ins + r.opLen, sizeof(disp));
+                auto target = reinterpret_cast<uintptr_t>(ins + r.opLen + 4 + disp);
+                return (target >= base && target < base + size) ? target : 0;
+            }
+            __except (EXCEPTION_EXECUTE_HANDLER) {
+                return 0;
+            }
+        }
+
+        // fn+off is `E8 rel32` to `callee`: returns the return address (fn+off+5), else 0.
+        uintptr_t VerifiedRet(const uint8_t* fn, size_t off, const uint8_t* callee) {
+            if (!fn || !callee || !obs::CallAtTargets(fn + off, callee)) return 0;
+            return reinterpret_cast<uintptr_t>(fn + off + kCallLen);
+        }
+
+        // ---- reads done inside the detours (all under SEH; never writes) --------------------------------------------
+        // This thread's TLS block of haloreach.dll: tls[_tls_index]. Only valid on a game thread (the MCC-owned shell thread has none).
+        bool TlsBlock(const uint8_t** block) {
+            uintptr_t var = g_tlsVar.load(std::memory_order_relaxed);
+            if (!var) return false;
+            __try {
+                uint32_t idx = *reinterpret_cast<const uint32_t*>(var);
+                auto tls = reinterpret_cast<void* const*>(__readgsqword(0x58));
+                if (!tls) return false;
+                *block = static_cast<const uint8_t*>(tls[idx]);
+                return *block != nullptr;
+            }
+            __except (EXCEPTION_EXECUTE_HANDLER) {
+                return false;
+            }
+        }
+
+        struct StartInfo {
+            bool ok = false;
+            int mode = -1, camp = -1, map = -1, zs = -1, diff = -1;
+            char path[40] = {};
+            uint32_t rawA[kRawADwords] = {}, rawB[kRawBDwords] = {};
+        };
+        void ReadStart(const uint8_t* opts, StartInfo* out) {
+            if (!opts) return;
+            __try {
+                out->mode = *(opts + kOptsMode);
+                out->camp = *reinterpret_cast<const int32_t*>(opts + kOptsCampaign);
+                out->map = *reinterpret_cast<const int32_t*>(opts + kOptsMapId);
+                out->zs = *reinterpret_cast<const int32_t*>(opts + kOptsZoneSet);
+                out->diff = *reinterpret_cast<const int8_t*>(opts + kOptsDifficulty);
+                char p[kOptsPathChars + 1];
+                int n = 0;
+                for (; n < kOptsPathChars; n++) {
+                    p[n] = *reinterpret_cast<const char*>(opts + kOptsPath + n);
+                    if (!p[n]) break;
+                }
+                p[n] = 0;
+                reach::SanitizePathTail(p, static_cast<size_t>(n), out->path, sizeof(out->path));
+                memcpy(out->rawA, opts + kOptsRawA, sizeof(out->rawA));
+                memcpy(out->rawB, opts + kOptsRawB, sizeof(out->rawB));
+                out->ok = true;
+            }
+            __except (EXCEPTION_EXECUTE_HANDLER) {
+            }
+        }
+
+        // The game globals G = *(TLS + 0x48). Every field stays at its -1 sentinel when unreadable.
+        struct GInfo {
+            bool ok = false;
+            int mode = -1, g11 = -1, gtype = -1, diff = -1, active = -1, won = -1, lost = -1, optsMap = -1;
+            uint32_t winTime = 0;
+        };
+        void ReadGlobals(GInfo* out) {
+            const uint8_t* block;
+            if (!TlsBlock(&block)) return;
+            __try {
+                const uint8_t* g = *reinterpret_cast<const uint8_t* const*>(block + kTlsGlobals);
+                if (!g) return;
+                out->mode = *(g + kGMode);
+                out->g11 = *(g + kGMode2);
+                out->gtype = *reinterpret_cast<const int32_t*>(g + kGType);
+                out->diff = *reinterpret_cast<const int8_t*>(g + kGDifficulty);
+                out->active = *(g + kGActive);
+                out->won = *(g + kGWon);
+                out->lost = *(g + kGLost);
+                out->winTime = *reinterpret_cast<const uint32_t*>(g + kGWinTime);
+                out->optsMap = *reinterpret_cast<const int32_t*>(g + kGOpts + kOptsMapId);
+                out->ok = true;
+            }
+            __except (EXCEPTION_EXECUTE_HANDLER) {
+            }
+        }
+
+        // The loaded scenario tag's campaign / map id (the second, independent identity source).
+        bool ReadScenario(int* camp, int* map) {
+            uintptr_t var = g_scnVar.load(std::memory_order_relaxed);
+            if (!var) return false;
+            __try {
+                const uint8_t* s = *reinterpret_cast<const uint8_t* const*>(var);
+                if (!s) return false;
+                *camp = *reinterpret_cast<const int32_t*>(s + kScnCampaign);
+                *map = *reinterpret_cast<const int32_t*>(s + kScnMapId);
+                return true;
+            }
+            __except (EXCEPTION_EXECUTE_HANDLER) {
+                return false;
+            }
+        }
+
+        // The chapter-title store: *(u32*)(*(TLS+0x5B0) + 0x16C), written by the evaluate when its argument resolves.
+        bool ReadChapterStore(uint32_t* out) {
+            const uint8_t* block;
+            if (!TlsBlock(&block)) return false;
+            __try {
+                const uint8_t* chud = *reinterpret_cast<const uint8_t* const*>(block + kTlsChapter);
+                if (!chud) return false;
+                *out = *reinterpret_cast<const uint32_t*>(chud + kChapterStore);
+                return true;
+            }
+            __except (EXCEPTION_EXECUTE_HANDLER) {
+                return false;
+            }
+        }
+
+        // A C string of the game (<= kSegmentChars + 1 bytes read), sanitised into out.
+        bool ReadSegmentName(const char* s, char* out, size_t cap) {
+            char raw[reach::kSegmentChars + 1] = {};
+            __try {
+                if (!s) return false;
+                for (size_t i = 0; i < reach::kSegmentChars; i++) {
+                    raw[i] = s[i];
+                    if (!raw[i]) break;
+                }
+            }
+            __except (EXCEPTION_EXECUTE_HANDLER) {
+                return false;
+            }
+            reach::SanitizeSegment(raw, out, cap);
+            return true;
+        }
+
+        struct ActorInfo {
+            bool ok = false, saltOk = false;
+            uint32_t unit = 0xFFFFFFFF, squad = 0xFFFFFFFF;
+            uint32_t raw[reach::kActorRawDwords] = {};
+            int flags = -1;
+        };
+        void ReadActor(uint32_t handle, ActorInfo* out) {
+            if (handle == 0xFFFFFFFFu) return;
+            const uint8_t* block;
+            if (!TlsBlock(&block)) return;
+            __try {
+                const uint8_t* hdr = *reinterpret_cast<const uint8_t* const*>(block + kTlsActors);
+                if (!hdr) return;
+                const uint8_t* data = *reinterpret_cast<const uint8_t* const*>(hdr + kDataArrayElems);
+                const uint8_t* a = reach::DataElement(data, handle, kActorSize, &out->saltOk);
+                if (!a) return;
+                out->unit = *reinterpret_cast<const uint32_t*>(a + kActorUnit);
+                out->squad = *reinterpret_cast<const uint32_t*>(a + kActorSquad);
+                memcpy(out->raw, a + kActorRaw, sizeof(out->raw));
+                out->flags = *(a + kActorFlags);
+                out->ok = true;
+            }
+            __except (EXCEPTION_EXECUTE_HANDLER) {
+                out->ok = false;
+            }
+        }
+
+        // ---- message plumbing (a bounded snprintf and SendAsync, nothing else) -------------------------------------
+        obs::Msg NewMsg(const char* ev) { return g_obs.NewMsg(ev); }
+        void Send(obs::Msg& m) { g_obs.Send(m); }
+        void AddRet(obs::Msg& m, const char* key, uintptr_t addr) { g_obs.AddRet(m, key, addr); }
+
+        void AddScenario(obs::Msg& m) {
+            int c, id;
+            if (ReadScenario(&c, &id)) m.Add("scn=%d/%d", c, id);
+            else m.Add("scn=-");
+        }
+
+        // The fields every game-thread line carries (research section 9): game type, mode bytes, options map id, scenario map id.
+        void AddCommon(obs::Msg& m, const GInfo& g) {
+            m.Add("gtype=%d mode=%d g11=%d gmap=%d", g.ok ? g.gtype : -1, g.ok ? g.mode : -1, g.ok ? g.g11 : -1, g.ok ? g.optsMap : -1);
+            AddScenario(m);
+        }
+
+        // The map-id gate (primary) and the game type / mode (secondary): the verdict a later check would use.
+        reach::RunGate GateOf(const GInfo& g) {
+            int c = -1, scn = -1;
+            ReadScenario(&c, &scn);
+            return reach::DecideGate(g.ok ? g.optsMap : -1, c == kCampaignId ? scn : -1, g.ok ? g.gtype : -1, g.ok ? g.mode : -1);
+        }
+
+        template <class Fn>
+        Fn Orig(int idx) { return reinterpret_cast<Fn>(g_obs.Orig(idx)); }
+
+        // The map the game is running now: the scenario tag (independent of the options), else the load this module saw start.
+        int CurrentMap() {
+            int c, id;
+            if (ReadScenario(&c, &id) && c == kCampaignId) return id;
+            return g_curMap.load(std::memory_order_relaxed);
+        }
+
+        // ---- detours -------------------------------------------------------------------------------------------
+        typedef bool (*StartFn)(void*);
+        typedef bool (*ChangeFn)(void*);
+        typedef void (*ShellFn)(void*, int, void*);
+        typedef void (*DiedFn)(uint32_t);
+        // Four integer argument registers in, rax out: forwards every register of a function whose exact prototype is not pinned
+        // (script evaluates, revert / restart / won impl, the segment impl, actor_delete). A void function simply returns whatever rax held.
+        typedef uint64_t (*Fn4)(uint64_t, uint64_t, uint64_t, uint64_t);
+
+        // Post-hook: the options pointer is the load being started (its difficulty is read from the argument, never from the
+        // game globals that still hold the previous load's value until the original has run).
+        bool DetourStart(void* opts) {
+            const uintptr_t ret = reinterpret_cast<uintptr_t>(_ReturnAddress());
+            StartInfo s;
+            ReadStart(static_cast<const uint8_t*>(opts), &s);  // before: the original must not be able to change what we report
+            const bool r = Orig<StartFn>(P_START)(opts);
+            // Note (QA m8): the per-load counters below reset after the original returned; harmless unless a title or won fires inside game_start.
+            reach::StartKind kind = reach::ClassifyStart(ret, g_loadRet.load(std::memory_order_relaxed), g_resetRet.load(std::memory_order_relaxed));
+            if (kind != reach::StartKind::Other) g_eraseCount.store(0, std::memory_order_relaxed);
+            if (kind == reach::StartKind::Load) {
+                g_curMap.store(s.ok ? s.map : -1, std::memory_order_relaxed);
+                g_wonCalls.store(0, std::memory_order_relaxed);   // the per-load counters and the chapter dedupe restart
+                g_titleCalls.store(0, std::memory_order_relaxed);
+                g_wonRep.store(0, std::memory_order_relaxed);
+                g_chapters.Clear();
+            }
+            GInfo g;
+            ReadGlobals(&g);
+            obs::Msg m = NewMsg("start");
+            m.Add("kind=%s ok=%d", reach::StartKindName(kind), r ? 1 : 0);
+            AddRet(m, "ret", ret);
+            if (s.ok) m.Add("mode=%d camp=%d map=%d zs=%d diffO=%d", s.mode, s.camp, s.map, s.zs, s.diff);
+            else m.Add("mode=- camp=- map=- zs=- diffO=-");
+            m.Add("diffG=%d", g.ok ? g.diff : -1);
+            AddCommon(m, g);
+            m.Add("path=%s", s.path[0] ? s.path : "-");
+            if (s.ok) {
+                char a[48], b[96];
+                reach::FormatRaw(s.rawA, kRawADwords, a, sizeof(a));
+                reach::FormatRaw(s.rawB, kRawBDwords, b, sizeof(b));
+                m.Add("rawA=%s rawB=%s", a, b);
+            }
+            Send(m);
+            return r;
+        }
+
+        // Pre-hook of every load / quit-to-menu: logs the request (and its caller) before the engine acts on it.
+        bool DetourChange(void* opts) {
+            const uintptr_t ret = reinterpret_cast<uintptr_t>(_ReturnAddress());
+            StartInfo s;
+            ReadStart(static_cast<const uint8_t*>(opts), &s);
+            reach::ChangeSrc src = reach::ClassifyChangeSrc(ret, g_queueRet.load(std::memory_order_relaxed),
+                                                            g_ckptRet.load(std::memory_order_relaxed), g_menuRet.load(std::memory_order_relaxed));
+            obs::Msg m = NewMsg("change");
+            m.Add("src=%s", reach::ChangeSrcName(src));
+            AddRet(m, "ret", ret);
+            if (!opts) m.Add("null=1 quit=1");
+            else if (s.ok) {
+                m.Add("mode=%d camp=%d map=%d diffO=%d", s.mode, s.camp, s.map, s.diff);  // not diff=: the telemetry file would label an unproven order
+                if (reach::IsQuit(false, s.mode)) m.Add("quit=1");
+                m.Add("path=%s", s.path[0] ? s.path : "-");
+            } else m.Add("mode=- bad=1");
+            Send(m);
+            return Orig<ChangeFn>(P_CHANGE)(opts);
+        }
+
+        // revert(uint flags ECX): ret 0x33b51 = the pump's real revert, 0x35587 = the game-end handler (flags 0). All registers forwarded.
+        uint64_t DetourRevert(uint64_t a1, uint64_t a2, uint64_t a3, uint64_t a4) {
+            const uintptr_t ret = reinterpret_cast<uintptr_t>(_ReturnAddress());
+            GInfo g;
+            ReadGlobals(&g);
+            obs::Msg m = NewMsg("revert");
+            AddRet(m, "ret", ret);
+            m.Add("flags=%x diffG=%d", static_cast<uint32_t>(a1), g.ok ? g.diff : -1);
+            AddCommon(m, g);
+            Send(m);
+            return Orig<Fn4>(P_REVERT)(a1, a2, a3, a4);
+        }
+
+        // restart(): a failed revert sets the restart flags and restart runs in the same pump tick (revert -> restart -> start kind=reset).
+        uint64_t DetourRestart(uint64_t a1, uint64_t a2, uint64_t a3, uint64_t a4) {
+            const uintptr_t ret = reinterpret_cast<uintptr_t>(_ReturnAddress());
+            GInfo g;
+            ReadGlobals(&g);
+            obs::Msg m = NewMsg("restart");
+            AddRet(m, "ret", ret);
+            m.Add("diffG=%d", g.ok ? g.diff : -1);
+            AddCommon(m, g);
+            Send(m);
+            return Orig<Fn4>(P_RESTART)(a1, a2, a3, a4);
+        }
+
+        // game_won_impl(): once-per-start guarded by G[0x1eab8]. The won / lost bytes are read BEFORE the call (the impl writes a word
+        // that also clears the lost byte); the win time G[0x1eabc] and the bytes AFTER (0 = forced end, the script path stores a time).
+        // `counts=1` marks the one call a later check would send: first, from the script path (ret 0x1b0851), campaign gate.
+        // All argument registers are forwarded, the result returned.
+        uint64_t DetourWon(uint64_t a1, uint64_t a2, uint64_t a3, uint64_t a4) {
+            const uintptr_t ret = reinterpret_cast<uintptr_t>(_ReturnAddress());
+            GInfo pre;
+            ReadGlobals(&pre);  // before: the original sets the won byte and the win time
+            const uint64_t r = Orig<Fn4>(P_WON)(a1, a2, a3, a4);
+            GInfo post;
+            ReadGlobals(&post);
+            const reach::WonSrc src = reach::ClassifyWonSrc(ret, g_wonScriptRet.load(std::memory_order_relaxed), g_base.load(std::memory_order_relaxed));
+            const reach::RunGate gate = GateOf(pre);
+            const reach::Completion c = reach::DecideCompletion(pre.ok ? pre.won : -1, src, gate);
+            const uint32_t n = g_wonCalls.fetch_add(1, std::memory_order_relaxed) + 1;
+            const uint32_t rep = c.first ? 0 : g_wonRep.load(std::memory_order_relaxed);
+            const reach::WonDecision d = reach::DecideWon(pre.ok ? pre.won : -1, rep, kWonRepeatLogCap);
+            if (d.first) g_wonRep.store(0, std::memory_order_relaxed);
+            else g_wonRep.fetch_add(1, std::memory_order_relaxed);
+            if (!d.log) return r;
+            obs::Msg m = NewMsg("won");
+            m.Add("first=%d was=%d lost=%d src=%s counts=%d", c.first ? 1 : 0, pre.ok ? pre.won : -1, pre.ok ? pre.lost : -1,
+                  reach::WonSrcName(src), c.counts ? 1 : 0);
+            if (!d.first) m.Add("rep=%u", rep + 1);
+            AddRet(m, "ret", ret);
+            m.Add("after=%d lostA=%d time=%u", post.ok ? post.won : -1, post.ok ? post.lost : -1, post.ok ? post.winTime : 0);
+            m.Add("n=%u mapgate=%d gtype3=%d mode1=%d map=%d diffG=%d", n, gate.map ? 1 : 0, gate.gtype ? 1 : 0, gate.mode ? 1 : 0,
+                  CurrentMap(), pre.ok ? pre.diff : -1);
+            AddCommon(m, pre);
+            Send(m);
+            return r;
+        }
+
+        // The chapter-title evaluate (short fn CX, u32 args EDX, bool R8B): forwards every register and returns the original's rax.
+        // The store before and after tells a pass that resolved its argument (changed=1) from one that did not or that passed id 0
+        // (the second call of f_hud_chapter). chapter=1 marks the call a later check would send: changed to a non-zero id, once per
+        // (load, map, sid).
+        uint64_t DetourTitle(uint64_t a1, uint64_t a2, uint64_t a3, uint64_t a4) {
+            uint32_t pre = 0, post = 0;
+            const bool preOk = ReadChapterStore(&pre);
+            const uint64_t r = Orig<Fn4>(P_TITLE)(a1, a2, a3, a4);
+            const bool postOk = ReadChapterStore(&post);
+            const int map = CurrentMap();
+            const uint32_t n = g_titleCalls.fetch_add(1, std::memory_order_relaxed) + 1;
+            const bool changed = reach::ChapterChanged(preOk, pre, postOk, post);
+            const bool due = changed && g_chapters.Insert(map, post);
+            char pb[12], qb[12];
+            reach::FormatU32(preOk, pre, pb, sizeof(pb));
+            reach::FormatU32(postOk, post, qb, sizeof(qb));
+            GInfo g;
+            ReadGlobals(&g);
+            obs::Msg m = NewMsg("title");
+            const reach::RunGate gate = GateOf(g);
+            m.Add("pre=%s post=%s changed=%d chapter=%d gate=%d n=%u map=%d fn=%u arg=%x", pb, qb, changed ? 1 : 0, due ? 1 : 0,
+                  gate.ok() ? 1 : 0, n, map, static_cast<unsigned>(static_cast<uint16_t>(a1)), static_cast<uint32_t>(a2));
+            AddCommon(m, g);
+            Send(m);
+            return r;
+        }
+
+        // data_mine_set_mission_segment(const char* RCX): the name is a pointer into the map's script string table (read under SEH).
+        uint64_t DetourSegment(uint64_t a1, uint64_t a2, uint64_t a3, uint64_t a4) {
+            char name[reach::kSegmentChars + 1];
+            const bool ok = ReadSegmentName(reinterpret_cast<const char*>(a1), name, sizeof(name));
+            GInfo g;
+            ReadGlobals(&g);
+            obs::Msg m = NewMsg("segment");
+            m.Add("name=%s map=%d", ok && name[0] ? name : "-", CurrentMap());
+            AddCommon(m, g);
+            Send(m);
+            return Orig<Fn4>(P_SEGMENT)(a1, a2, a3, a4);
+        }
+
+        void SendShell(int msg, uintptr_t ret, uint32_t rep, bool flush) {
+            obs::Msg m = NewMsg("shell");
+            m.Add("msg=%d", msg);
+            if (ret) AddRet(m, "ret", ret);
+            if (rep) m.Add("rep=%u", rep);
+            if (flush) m.Add("flush=1");
+            Send(m);
+        }
+
+        // Engine slot 3 runs on an MCC thread: no game TLS here, and ctx is never touched (an MCC-owned pointer for ids 0x10-0x13 / 0x18).
+        // Coalescing as in the Halo 3 set; pause (0/1), UI (2-4), quit (0xD) are never coalesced.
+        void DetourShell(void* engine, int msg, void* ctx) {
+            const uintptr_t ret = reinterpret_cast<uintptr_t>(_ReturnAddress());
+            const bool always = msg == 0 || msg == 1 || msg == 2 || msg == 3 || msg == 4 || msg == 0xD;
+            int32_t prev = g_lastShell.exchange(msg, std::memory_order_relaxed);
+            if (always) {
+                uint32_t rep = g_shellRep.exchange(0, std::memory_order_relaxed);
+                if (rep && prev != INT32_MIN && prev != msg) SendShell(prev, 0, rep, true);
+                SendShell(msg, ret, 0, false);
+            } else if (prev != msg) {
+                uint32_t rep = g_shellRep.exchange(0, std::memory_order_relaxed);
+                if (rep && prev != INT32_MIN) SendShell(prev, 0, rep, true);
+                SendShell(msg, ret, 0, false);
+            } else {
+                uint32_t c = g_shellRep.fetch_add(1, std::memory_order_relaxed) + 1;
+                if (reach::ShellRepeatDue(c)) SendShell(msg, ret, c, false);
+            }
+            Orig<ShellFn>(P_SHELL)(engine, msg, ctx);
+        }
+
+        void AddActor(obs::Msg& m, uint32_t handle, const ActorInfo& a) {
+            m.Add("ah=%x", handle);
+            if (a.ok) {
+                char raw[96];
+                reach::FormatRaw(a.raw, reach::kActorRawDwords, raw, sizeof(raw));
+                m.Add("unit=%x sq=%x fl=%x%s raw=%s", a.unit, a.squad, a.flags, a.saltOk ? "" : " salt=bad", raw);
+            } else {
+                m.Add("unit=- bad=1");
+            }
+        }
+
+        void DetourDied(uint32_t handle) {
+            const uintptr_t ret = reinterpret_cast<uintptr_t>(_ReturnAddress());
+            ActorInfo a;
+            ReadActor(handle, &a);  // before: the original frees the actor
+            GInfo g;
+            ReadGlobals(&g);
+            Orig<DiedFn>(P_DIED)(handle);
+            reach::DeathKind kind = reach::ClassifyDeath(ret, g_killRet.load(std::memory_order_relaxed), g_aiKillRet.load(std::memory_order_relaxed));
+            obs::Msg m = NewMsg("died");
+            m.Add("kind=%s", reach::DeathKindName(kind));
+            AddRet(m, "src", ret);
+            AddActor(m, handle, a);
+            m.Add("diffG=%d", g.ok ? g.diff : -1);
+            AddCommon(m, g);
+            Send(m);
+        }
+
+        // All four argument registers are passed through untouched; only died == 0 (an erase / despawn) is reported.
+        uint64_t DetourDelete(uint64_t a1, uint64_t a2, uint64_t a3, uint64_t a4) {
+            const uintptr_t ret = reinterpret_cast<uintptr_t>(_ReturnAddress());
+            if (static_cast<uint8_t>(a2) != 0) return Orig<Fn4>(P_DELETE)(a1, a2, a3, a4);
+            const uint32_t handle = static_cast<uint32_t>(a1);
+            const uint32_t count = g_eraseCount.fetch_add(1, std::memory_order_relaxed) + 1;
+            if (!reach::EraseLogDue(count)) return Orig<Fn4>(P_DELETE)(a1, a2, a3, a4);
+            ActorInfo a;
+            ReadActor(handle, &a);  // before: the original frees the actor
+            const uint64_t r = Orig<Fn4>(P_DELETE)(a1, a2, a3, a4);
+            GInfo g;
+            ReadGlobals(&g);
+            obs::Msg m = NewMsg("erase");
+            AddRet(m, "src", ret);
+            AddActor(m, handle, a);
+            m.Add("cnt=%u", count);
+            AddCommon(m, g);
+            Send(m);
+            return r;
+        }
+
+        void* const kDetours[kHookCount] = { reinterpret_cast<void*>(DetourStart), reinterpret_cast<void*>(DetourChange),
+                                             reinterpret_cast<void*>(DetourRevert), reinterpret_cast<void*>(DetourRestart),
+                                             reinterpret_cast<void*>(DetourWon), reinterpret_cast<void*>(DetourTitle),
+                                             reinterpret_cast<void*>(DetourShell), reinterpret_cast<void*>(DetourDied),
+                                             reinterpret_cast<void*>(DetourDelete), reinterpret_cast<void*>(DetourSegment) };
+
+        // ---- anchors and the observer description (worker thread only) -------------------------------------------
+        // Derived anchors are computed into a pending copy (seeded from the published ones) and published by Commit,
+        // pinned and before any jump exists.
+        struct Derived {
+            uintptr_t tlsVar = 0, scnVar = 0, base = 0, loadRet = 0, resetRet = 0, queueRet = 0, ckptRet = 0, menuRet = 0, killRet = 0,
+                      aiKillRet = 0, wonScriptRet = 0;
+        };
+
+        void ComputeDerived(HMODULE h, const obs::ModId& id, const uint8_t* const* a, Derived* d, char* notes, size_t noteCap) {
+            d->base = id.base;
+            if (!d->tlsVar) d->tlsVar = ResolveRip(a[P_GLOBALS], kTlsIndexOp, id.base, id.size);
+            if (!d->scnVar) d->scnVar = ResolveRip(a[P_RESET_MAP], kScnPtrOp, id.base, id.size);
+            if (!d->killRet) d->killRet = VerifiedRet(a[P_UNIT_DIE], kDiedFromUnitDieCall, a[P_DIED]);
+            if (!d->aiKillRet) d->aiKillRet = VerifiedRet(a[P_AI_KILL], kDiedFromAiKillCall, a[P_DIED]);
+            if (!d->queueRet) d->queueRet = VerifiedRet(a[P_UPDATE], kChangeFromUpdateCall, a[P_CHANGE]);
+            if (!d->ckptRet) d->ckptRet = VerifiedRet(a[P_CKPT], kChangeFromCkptCall, a[P_CHANGE]);
+            if (!d->menuRet) d->menuRet = VerifiedRet(a[P_MENU], kChangeFromMenuCall, a[P_CHANGE]);
+            if (!d->wonScriptRet) d->wonScriptRet = VerifiedRet(a[P_WON_EVAL], kWonFromEvalCall, a[P_WON]);
+            // game_start has exactly two direct callers: change_immediate (load) and reset_map (reset), both at the stated offsets.
+            if (!d->loadRet && a[P_CHANGE] && a[P_RESET_MAP] && a[P_START]) {
+                const uint8_t* sites[4] = {};
+                size_t n = obs::CallSitesInModule(h, a[P_START], sites, 4);
+                uintptr_t l = VerifiedRet(a[P_CHANGE], kStartFromChangeCall, a[P_START]);
+                uintptr_t r = VerifiedRet(a[P_RESET_MAP], kStartFromResetCall, a[P_START]);
+                if (n == kStartCallSites && l && r) { d->loadRet = l; d->resetRet = r; }
+                else snprintf(notes + strlen(notes), noteCap - strlen(notes), "game_start has %zu direct callers (expected %zu) or the call offsets differ: starts not classified. ", n, kStartCallSites);
+            }
+        }
+
+        Derived g_pending;
+
+        void Derive(const obs::DeriveCtx& c) {
+            Derived& d = g_pending;
+            d.tlsVar = g_tlsVar; d.scnVar = g_scnVar; d.base = g_base; d.loadRet = g_loadRet; d.resetRet = g_resetRet; d.queueRet = g_queueRet;
+            d.ckptRet = g_ckptRet; d.menuRet = g_menuRet; d.killRet = g_killRet; d.aiKillRet = g_aiKillRet; d.wonScriptRet = g_wonScriptRet;
+            ComputeDerived(c.h, c.id, c.addr, &d, c.notes, c.noteCap);
+        }
+
+        void Commit() {
+            const Derived& d = g_pending;
+            g_tlsVar = d.tlsVar; g_scnVar = d.scnVar; g_base = d.base; g_loadRet = d.loadRet; g_resetRet = d.resetRet; g_queueRet = d.queueRet;
+            g_ckptRet = d.ckptRet; g_menuRet = d.menuRet; g_killRet = d.killRet; g_aiKillRet = d.aiKillRet; g_wonScriptRet = d.wonScriptRet;
+        }
+
+        // Every per-load flag and counter, at attach and at detach: a value left over from the previous haloreach.dll must not leak into the
+        // next one (MCC reloads the game DLL on every return to its menu; ADR-007 d8).
+        void ClearAnchors() {
+            g_curMap = -1; g_wonCalls = 0; g_titleCalls = 0; g_eraseCount = 0; g_chapters.Clear();
+            g_wonRep = 0; g_lastShell = INT32_MIN; g_shellRep = 0;
+            g_tlsVar = 0; g_scnVar = 0; g_base = 0;
+            g_loadRet = 0; g_resetRet = 0; g_queueRet = 0; g_ckptRet = 0; g_menuRet = 0; g_killRet = 0; g_aiKillRet = 0; g_wonScriptRet = 0;
+        }
+
+        bool AnchorsMissing() {
+            return !g_tlsVar.load() || !g_scnVar.load() || !g_loadRet.load() || !g_resetRet.load() || !g_queueRet.load() ||
+                   !g_ckptRet.load() || !g_menuRet.load() || !g_killRet.load() || !g_aiKillRet.load() || !g_wonScriptRet.load();
+        }
+
+        void Report() {
+            if (!g_tlsVar.load()) printf("[reach] _tls_index not resolved: no game-globals / actor / chapter reads (gtype=-, unit=-, pre=-)\n");
+            if (!g_loadRet.load()) printf("[reach] game_start callers not verified: starts are reported as kind=other\n");
+            if (!g_killRet.load()) printf("[reach] unit_die -> actor_died link not verified: deaths are reported as kind=unknown\n");
+            if (!g_wonScriptRet.load()) printf("[reach] game_won evaluate -> game_won_impl link not verified: no won line is claimed as src=script\n");
+        }
+
+        // The module can attach (100 ms poll) after a mission already started: the scenario tag then says which map is running.
+        void InstallFields(obs::Msg& ins) {
+            int c, id;
+            if (g_curMap.load() == -1 && ReadScenario(&c, &id) && c == kCampaignId) {
+                g_curMap = id;
+                ins.Add("late=1 map=%d", id);
+            }
+            ins.Add("tls=%d scn=%d load=%d reset=%d queue=%d ckpt=%d menu=%d kill=%d aikill=%d wonscript=%d", g_tlsVar.load() ? 1 : 0,
+                    g_scnVar.load() ? 1 : 0, g_loadRet.load() ? 1 : 0, g_resetRet.load() ? 1 : 0, g_queueRet.load() ? 1 : 0,
+                    g_ckptRet.load() ? 1 : 0, g_menuRet.load() ? 1 : 0, g_killRet.load() ? 1 : 0, g_aiKillRet.load() ? 1 : 0,
+                    g_wonScriptRet.load() ? 1 : 0);
+        }
+
+        // keepWhenLoggingOff = nullptr: the observer has no other job, so observe_logging=0 removes its hooks (the telemetry gate of H3 / ODST).
+        const obs::ObserverSpec kSpec = { reach::kTag, "reach", "haloreach.dll", P_COUNT, kHookCount, kPatName, kPatText, kDetours,
+                                          nullptr, Derive, Commit, ClearAnchors, AnchorsMissing, Report, InstallFields, nullptr };
+        obs::ModuleObserver g_obs(kSpec);
+    }  // namespace
+
+    bool ReachLoaded() { return GetModuleHandleA("haloreach.dll") != nullptr; }
+
+    void ReachTick(PipeClient* pipe) {
+        HMODULE cur = GetModuleHandleA("haloreach.dll");  // no refcount: a compare only
+        g_obs.Tick(pipe, cur);
+    }
+
+    void UninstallReachObserve() {
+        g_obs.Uninstall();
+    }
+
+}  // namespace haloap

@@ -37,6 +37,8 @@ namespace haloap {
         void H3(const std::string& msg);
         // Observe-only Halo 3: ODST line (DLL message "ODST: <text>"): {"ev":"odst",...,"msg":"<text>"}, same rules as H2 (PLAN 8.ODST.O).
         void Odst(const std::string& msg);
+        // Observe-only Halo: Reach line (DLL message "REACH: <text>"): {"ev":"reach",...,"msg":"<text>"}, same rules as H2 (PLAN 8.REACH.O).
+        void Reach(const std::string& msg);
 
         // Log-only Flood infection-form death (DLL message "SWARM: ..."): {"ev":"swarm",...}. No squad line, no effect
         // on anything else (PLAN 5.7).
@@ -51,7 +53,7 @@ namespace haloap {
 
     private:
         void Event(const AiEvent& e, const char* ev, const std::string& mission);
-        void ObserveLine(const char* ev, const std::string& msg);  // shared by H2() / H3() / Odst()
+        void ObserveLine(const char* ev, const std::string& msg);  // shared by H2() / H3() / Odst() / Reach()
         void WriteLine(const std::string& ev, const std::string& fieldsAfterT);  // fieldsAfterT: e.g. ,"mission":"a10"
         std::string m_dir;
         std::string m_build;

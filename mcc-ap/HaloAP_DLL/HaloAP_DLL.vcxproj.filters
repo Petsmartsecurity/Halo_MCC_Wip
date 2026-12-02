@@ -107,6 +107,9 @@
     <ClCompile Include="hooks\odst_observe.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="hooks\reach_observe.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="hooks\module_observer.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -126,6 +129,12 @@
       <Filter>hooks</Filter>
     </ClInclude>
     <ClInclude Include="hooks\odst_observe_logic.h">
+      <Filter>hooks</Filter>
+    </ClInclude>
+    <ClInclude Include="hooks\reach_observe.h">
+      <Filter>hooks</Filter>
+    </ClInclude>
+    <ClInclude Include="hooks\reach_observe_logic.h">
       <Filter>hooks</Filter>
     </ClInclude>
     <ClCompile Include="hooks\mission_complete.cpp">
