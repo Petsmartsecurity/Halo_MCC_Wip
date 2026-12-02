@@ -25,6 +25,9 @@ Review tiers: T1 = gates + orchestrator diff read; T2 = T1 + Opus QA (rules in t
    Reach (`docs/research/reach-scoping.md`, QA GO-with-fixes): 8.REACH.1 shared-tools lift + maplib Reach mode -> 2 data
    (actors/missions) -> R1 hooks research -> O observe build -> A apworld row (unreleased until O's session) -> B locking/checks
    (ADR-007 Reach addendum first) -> K kills -> FX effects. Questions #22/#23 defaults applied.
+   Done while away: 8.REACH.1 (a3b84ad), 2 (ce1da3f), R1 (8ecd5af), O (aa4fa40); questions #19-#27 logged with defaults.
+   Waiting on the user: the combined session `playtest/PLAYTEST-next-session.md` (H3 locking, ODST observe, Reach observe),
+   then 8.REACH.A (apworld row, unreleased until the Reach observe session confirms the chapter list).
    Before Reach: the CE mission-select filter only re-runs unfiltered for <=8 or >20 allocs (H3's 11 missions are safe,
    Reach's 10 are not; H3-2 QA m1).
 3. **Resumed (user 2026-12-01): Halo 3 as a full game first (missions, locking, completion checks), then kill checks, then effects; built
