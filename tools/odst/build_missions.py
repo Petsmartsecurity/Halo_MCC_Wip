@@ -24,6 +24,20 @@ if 'h3_maplib' not in sys.modules:
     sys.modules['h3_maplib'] = maplib
     _spec.loader.exec_module(maplib)
 
+def _load(name):
+    p = pathlib.Path(__file__).resolve().parents[1] / 'shared' / (name + '.py')
+    spec = importlib.util.spec_from_file_location(name, p)
+    mod = sys.modules.get(name) or importlib.util.module_from_spec(spec)
+    if name not in sys.modules:
+        sys.modules[name] = mod
+        spec.loader.exec_module(mod)
+    return mod
+
+
+mc = _load('missions_common')
+sw = _load('scnr_script_walk')
+strip_line_comments = mc.strip_line_comments   # kept for callers/tests of the per-game module
+
 INDEX_BITS = 17                 # ODST stringid index bits (maplib.stringid docstring)
 SCNR_MAPTYPE, SCNR_SUBTYPE = 0x0, 0x1
 SQUAD_GROUPS, SQUADS, ZONES, SCRIPTS, TITLES, EXPRS, STRINGS = 0x3AC, 0x3B8, 0x3C4, 0x42C, 0x480, 0x4DC, 0x418
@@ -34,31 +48,8 @@ COMMON_SEGMENTS = {'questionaire', 'mission_start'}   # present in every map's s
 HUB = 'h100'
 
 
-def strip_line_comments(text):
-    out, i, in_str = [], 0, False
-    while i < len(text):
-        c = text[i]
-        if in_str:
-            out.append(c)
-            if c == chr(92):
-                out.append(text[i + 1]); i += 1
-            elif c == '"':
-                in_str = False
-        elif c == '"':
-            in_str = True; out.append(c)
-        elif text.startswith('//', i):
-            while i < len(text) and text[i] != '\n':
-                i += 1
-            continue
-        else:
-            out.append(c)
-        i += 1
-    return ''.join(out)
-
-
 def campaign(mcc):
-    raw = (pathlib.Path(mcc) / 'data' / 'BuiltInData' / 'Halo3ODST.json').read_bytes().decode('utf-8-sig')
-    return json.loads(strip_line_comments(raw))['CampaignMaps']
+    return mc.campaign(mcc, 'Halo3ODST.json')
 
 
 def display_name(map_id):
@@ -89,16 +80,7 @@ class Scenario:
     def locale_en(self):
         """{raw stringid: English text}. matg + 24 + 80*lang = {count, size, index offset, strings offset} (section-3
         addresses); entries are {stringid, offset}. R/Common/Gen3/LocaleIndex.cs:35-105."""
-        m = self.m
-        (g,) = m.find('matg')
-        cnt, _size, io, so = struct.unpack_from('<4i', m.m, g['off'] + 24)
-        ib, sb = m.s2f(3, io), m.s2f(3, so)
-        out = {}
-        for i in range(cnt):
-            sid, off = struct.unpack_from('<Ii', m.m, ib + 8 * i)
-            if off >= 0:
-                out.setdefault(sid, m.cstr(sb + off, 4096))
-        return out
+        return sw.english(self.m, 24)
 
     def calls(self, fname):
         """[(node index, line, [(value type, raw value, string or None)])] for every call of `fname`."""

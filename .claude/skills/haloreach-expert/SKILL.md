@@ -25,3 +25,5 @@ Status: **not started**. The mod supports only Halo CE today. Nothing below is v
 
 ## Peers
 `../halo-ap-orchestrator/ROSTER.md`. Lessons in `LESSONS.md`.
+
+- (8.REACH.1) Reader exists: `tools/reach/maplib.py` `ReachMap` (shared `tools/shared/gen3_maplib.py`, header 0xA000, ptr magic 0x50000000); `tests/test_reach_maplib.py` covers all 12 maps. Script walk/locale helpers: `tools/shared/scnr_script_walk.py` (utf-8 locale option, `follow_types=(8, 10)`). Enumeration is 8.REACH.2.

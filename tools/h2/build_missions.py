@@ -23,6 +23,20 @@ if 'h2_maplib' not in sys.modules:
     _spec.loader.exec_module(maplib)
 H2Map = maplib.H2Map
 
+def _load(name):
+    p = pathlib.Path(__file__).resolve().parents[1] / 'shared' / (name + '.py')
+    spec = importlib.util.spec_from_file_location(name, p)
+    mod = sys.modules.get(name) or importlib.util.module_from_spec(spec)
+    if name not in sys.modules:
+        sys.modules[name] = mod
+        spec.loader.exec_module(mod)
+    return mod
+
+
+mc = _load('missions_common')
+sw = _load('scnr_script_walk')
+strip_line_comments = mc.strip_line_comments   # kept for callers/tests of the per-game module
+
 TITLES = (0x1F0, 0x24)          # scnr.xml:2143
 CHAPTER_TEXT = 0x200            # tagRef {class, id}; id at +4
 SCRIPT_STRINGS = 0x1B0          # {size, offset}
@@ -59,39 +73,12 @@ K_ORDER = {
 VARIANTS = {'03b_newmombasa': [1, 2]}   # per-difficulty titles shown by one script (with title 0): one chapter slot
 
 
-def strip_line_comments(text):
-    """Halo2.json has // comments (and none inside strings that matter); a string-aware scan keeps URLs intact."""
-    out, i, in_str = [], 0, False
-    while i < len(text):
-        c = text[i]
-        if in_str:
-            out.append(c)
-            if c == chr(92):
-                out.append(text[i + 1]); i += 1
-            elif c == '"':
-                in_str = False
-        elif c == '"':
-            in_str = True; out.append(c)
-        elif text.startswith('//', i):
-            while i < len(text) and text[i] != '\n':
-                i += 1
-            continue
-        else:
-            out.append(c)
-        i += 1
-    return ''.join(out)
-
-
 def campaign(mcc):
-    raw = (pathlib.Path(mcc) / 'data' / 'BuiltInData' / 'Halo2.json').read_bytes().decode('utf-8-sig')
-    return json.loads(strip_line_comments(raw))['CampaignMaps']
+    return mc.campaign(mcc, 'Halo2.json')
 
 
 def display_name(map_id):
-    pre = '_map_id_halo2_'
-    if not map_id.startswith(pre):
-        raise ValueError(map_id)
-    return map_id[len(pre):].replace('_', ' ').title()
+    return mc.display_name('_map_id_halo2_', map_id)
 
 
 class Scenario:
@@ -151,21 +138,7 @@ class Scenario:
             name = img[b:b + 0x20].split(b'\0')[0].decode('latin1')
             typ, _, root = struct.unpack_from('<hhI', img, b + 0x20)
             scripts.append({'idx': si, 'name': name, 'type': typ, 'root': root})
-        owners = {}
-        for s in scripts:
-            stack = [s['root'] & 0xFFFF] if s['root'] != NULL else []
-            seen = set()
-            while stack:
-                q = stack.pop()
-                if q in seen or q >= ec:
-                    continue
-                seen.add(q)
-                owners.setdefault(q, set()).add(s['idx'])
-                nd = nodes[q]
-                if nd[4] != NULL:
-                    stack.append(nd[4] & 0xFFFF)
-                if nd[3] == NODE_GROUP and nd[6] != NULL:
-                    stack.append(nd[6] & 0xFFFF)
+        owners = sw.script_owners(scripts, nodes)
         return scripts, nodes, owners, S
 
     def title_scripts(self, n_titles):
@@ -278,18 +251,15 @@ def build(mcc):
     return {'rule': RULE, 'missions': [mission(n, e, maps_dir) for n, e in enumerate(campaign(mcc), 1)]}
 
 
-def to_json(data):
-    return json.dumps(data, indent=1, sort_keys=True, ensure_ascii=True) + '\n'
+to_json = mc.to_json
 
 
 if __name__ == '__main__':
     args = [a for a in sys.argv[1:] if a != '--check']
     text = to_json(build(args[0])).encode('utf-8')
     out = pathlib.Path(args[1])
-    if '--check' in sys.argv:
-        if not out.exists() or out.read_bytes() != text:
-            print(f'DRIFT: {out} differs from the maps'); sys.exit(1)
-        print('ok: missions.json up to date'); sys.exit(0)
-    out.write_bytes(text)
+    rc = mc.write_or_check(text, out, '--check' in sys.argv)
+    if rc or '--check' in sys.argv:
+        sys.exit(rc)
     for m in json.loads(text)['missions']:
         print(m['n'], m['code'], m['name'], [(c['k'], c['text']) for c in m['chapters'] if c['k']])
