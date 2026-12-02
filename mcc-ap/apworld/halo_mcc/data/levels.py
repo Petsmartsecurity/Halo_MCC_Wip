@@ -55,3 +55,10 @@ from .halo3_location_data import H3_MISSIONS
 
 for _name, (_n, _code, _offset) in H3_MISSIONS.items():
     LEVEL_DATA[_name] = LevelData(game="H3", offset=_offset)
+
+
+# Halo 3: ODST (ADR-007 d1, 8.ODST.A): generated table, MCC order, game digit 5. Prepare to Drop and Epilogue (cutscene-class) are not missions.
+from .halo3odst_location_data import ODST_MISSIONS
+
+for _name, (_n, _code, _offset) in ODST_MISSIONS.items():
+    LEVEL_DATA[_name] = LevelData(game="ODST", offset=_offset)

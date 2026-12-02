@@ -35,6 +35,10 @@ COMBOS = [
                          "h3_final_mission": "random_choice", "skullsanity": "all"}),
     ("all_three", {**BOTH, "h3_enabled": True, "ce_final_mission": "random_choice", "h2_final_mission": "random_choice",
                    "h3_final_mission": "random_choice", "effect_items": True}),
+    ("odst_only", {"ce_enabled": False, "odst_enabled": True, "odst_final_mission": "random_choice", "odst_beacon_checks": True,
+                   "odst_audio_log_checks": True}),
+    ("all_four_one_final", {**BOTH, "h3_enabled": True, "odst_enabled": True, "goal_mode": "one_final", "odst_final_mission": "random_choice",
+                            "h3_final_mission": "random_choice", "odst_beacon_checks": True}),
     ("all_three_one_final", {**BOTH, "h3_enabled": True, "goal_mode": "one_final", "h3_final_mission": "random_choice"}),
 ]
 

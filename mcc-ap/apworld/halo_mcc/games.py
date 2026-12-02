@@ -7,6 +7,7 @@ world.pools[code] is its non-final missions (every mission when its final is not
 from dataclasses import dataclass
 
 from .data.levels import LEVEL_DATA
+from .data.halo3odst_location_data import ODST_MISSIONS
 
 
 @dataclass(frozen=True)
@@ -32,5 +33,10 @@ GAMES: tuple[GameDef, ...] = (
     GameDef("H2", "h2_enabled", "h2_final_mission", 16, 2, "h2_final_mission", "h2_enabled", True),
     # Halo 3 (ADR-007): option value = the mission's MCC number n (2..10; 1 Arrival and 11 Epilogue are cutscenes, never missions)
     GameDef("H3", "h3_enabled", "h3_final_mission", 12, 2, "h3_final_mission", "h3_enabled", True),
+    # Halo 3: ODST (ADR-007 d1, 8.ODST.A): same value scheme as H3 (MCC n 2..10; Prepare to Drop n=1 and Epilogue n=11 are cutscenes)
+    GameDef("ODST", "odst_enabled", "odst_final_mission", 12, 2, "odst_final_mission", "odst_enabled", True),
 )
+# ODST's hub-and-spoke shape (odst-ap-design.md section 3): Mombasa Streets (map h100) reaches six flashbacks (maps sc100..sc150)
+ODST_HUB = next(n for n, (_, code, _id) in ODST_MISSIONS.items() if code == "h100")
+ODST_FLASHBACKS = [n for n, (_, code, _id) in ODST_MISSIONS.items() if code.startswith("sc")]
 GAME_BY_CODE = {g.code: g for g in GAMES}

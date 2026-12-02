@@ -27,15 +27,17 @@ class MCCWorld(World):
     starting_mission:str
     finals: dict[str, str]        # game code -> final mission, "" when the game is off or its final is not a goal (one_final); games.py
     pools: dict[str, list[str]]   # game code -> non-final missions (every mission when the game's final is not a goal: one_final)
-    goal_game:str            # one_final: "CE" / "H2" / "H3", the game whose final mission is the goal; "" = per_game
+    goal_game:str            # one_final: "CE" / "H2" / "H3" / "ODST", the game whose final mission is the goal; "" = per_game
 
     # the pre-registry names, kept read-only for slot_data and the tests
     final_mission = property(lambda self: self.finals["CE"])
     h2_final_mission = property(lambda self: self.finals["H2"])
     h3_final_mission = property(lambda self: self.finals["H3"])
+    odst_final_mission = property(lambda self: self.finals["ODST"])
     missions = property(lambda self: self.pools["CE"])
     h2_missions = property(lambda self: self.pools["H2"])
     h3_missions = property(lambda self: self.pools["H3"])
+    odst_missions = property(lambda self: self.pools["ODST"])
     ceskulls: list[str] = []
 
     #creates all logic for locations, entrances, and goal
@@ -71,7 +73,7 @@ class MCCWorld(World):
         generate_early.generate_early(self)
 
     def enabled_games(self) -> list[str]:
-        """Game codes in LEVEL_DATA (CE, H2, H3) that this slot plays, registry order."""
+        """Game codes in LEVEL_DATA (CE, H2, H3, ODST) that this slot plays, registry order."""
         return [g.code for g in GAMES if getattr(self.options, g.enabled)]
 
     def fill_slot_data(self) -> dict[str, Any]:
@@ -86,6 +88,12 @@ class MCCWorld(World):
             # without these keys reads as Halo 3 off. h3_final_mission "" = its final is not the goal (one_final)
             data["h3_enabled"] = 1
             data["h3_final_mission"] = self.h3_final_mission
+        if self.options.odst_enabled:
+            # likewise only with ODST on (every older seed's slot_data is unchanged); "" = its final is not the goal (one_final)
+            data["odst_enabled"] = 1
+            data["odst_final_mission"] = self.odst_final_mission
+            data["odst_beacon_checks"] = int(bool(self.options.odst_beacon_checks.value))
+            data["odst_audio_log_checks"] = int(bool(self.options.odst_audio_log_checks.value))
         return data
 
     def _slot_data(self) -> dict[str, Any]:

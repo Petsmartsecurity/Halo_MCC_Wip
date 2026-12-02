@@ -6,8 +6,9 @@ import json, pathlib, re, sys
 
 
 class GameSpec:
-    def __init__(self, tool, prefix, offset):
+    def __init__(self, tool, prefix, offset, extras=None):
         self.tool, self.prefix, self.offset = tool, prefix, offset      # e.g. 'h2/gen_apworld_missions.py', 'H2', 200000
+        self.extras = extras    # optional: callable(doc, missions) -> [(TABLE_NAME, {location name: (mission name, id)})] (ODST beacons/logs)
 
     @property
     def header(self):
@@ -18,13 +19,13 @@ def build(spec, doc):
     """({mission name: (n, code, id)}, {chapter location name: (mission name, id)}), both in MCC order."""
     missions, chapters = {}, {}
     for m in doc['missions']:
-        if m['cutscene']:
+        if m.get('cutscene', m.get('sub_type') == 'cinematic'):      # ODST's json has sub_type, no cutscene flag
             continue
         if m['name'] in missions or re.search('Access|Skull|Complete', m['name']):
             raise SystemExit(f"bad mission name: {m['name']}")   # create_item parses names by 'Access'/'Skull'
         base = spec.offset + 1000 * m['n']
         missions[m['name']] = (m['n'], m['code'], base)
-        for c in m['chapters']:
+        for c in m.get('chapters', []):      # ODST has no chapter cards (its segments are not checks yet)
             if c['k'] is None:
                 continue
             name = f"{m['name']} - {c['text']}"
@@ -34,7 +35,7 @@ def build(spec, doc):
     return missions, chapters
 
 
-def render(spec, missions, chapters):
+def render(spec, missions, chapters, extras=()):
     p = spec.prefix
     lines = [spec.header, 'from typing import Dict, Tuple\n\n',
              '# mission name -> (n in MCC order, map code, id of its Access item and Complete location)\n',
@@ -44,6 +45,10 @@ def render(spec, missions, chapters):
               f'{p}_CHAPTERS: Dict[str, Tuple[str, int]] = {{\n']
     lines += [f'    {k!r}: {v!r},\n' for k, v in chapters.items()]
     lines.append('}\n')
+    for table, rows in extras:
+        lines += ['\n', f'# {table}: location name -> (mission name, id)\n', f'{p}_{table}: Dict[str, Tuple[str, int]] = {{\n']
+        lines += [f'    {k!r}: {v!r},\n' for k, v in rows.items()]
+        lines.append('}\n')
     return ''.join(lines).encode('utf-8')
 
 
@@ -54,7 +59,9 @@ def main(spec, argv):
     if len(args) != 2:
         raise SystemExit(f'Usage: python -I {script} <missions.json> <location_data.py> [--check]')
     src, out = pathlib.Path(args[0]), pathlib.Path(args[1])
-    text = render(spec, *build(spec, json.loads(src.read_text(encoding='utf-8'))))
+    doc = json.loads(src.read_text(encoding='utf-8'))
+    missions, chapters = build(spec, doc)
+    text = render(spec, missions, chapters, spec.extras(doc, missions) if spec.extras else ())
     if check:
         if not out.exists() or out.read_bytes() != text:
             print(f'DRIFT: {out} is stale; run {script} without --check')

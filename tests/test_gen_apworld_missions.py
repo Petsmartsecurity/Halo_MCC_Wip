@@ -41,6 +41,39 @@ class TestGen(unittest.TestCase):
             self.assertEqual(r.returncode, 1)
 
 
+class TestGenOdst(unittest.TestCase):
+    """ODST spec (8.ODST.A): B = 500000 + 1000n, cutscene-class (sub_type cinematic) skipped, no chapters, beacon / audio-log tables."""
+    @classmethod
+    def setUpClass(cls):
+        import importlib.util
+        script = ROOT / 'tools' / 'odst' / 'gen_apworld_missions.py'
+        spec = importlib.util.spec_from_file_location('gen_apworld_missions_odst', script)
+        cls.g = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.g)
+        cls.src = ROOT / 'data' / 'odst' / 'missions.json'
+        cls.out = ROOT / 'mcc-ap' / 'apworld' / 'halo_mcc' / 'data' / 'halo3odst_location_data.py'
+        cls.script = script
+
+    def test_ids(self):
+        doc = json.loads(self.src.read_text(encoding='utf-8'))
+        missions, chapters = self.g.build(doc)
+        self.assertEqual((len(missions), len(chapters)), (9, 0))         # Prepare to Drop and Epilogue are cinematics
+        self.assertEqual(missions['Coastal Highway'], (10, 'l300', 510000))
+        extra = dict(self.g.extras(doc, missions))
+        self.assertEqual((len(extra['BEACONS']), len(extra['AUDIO_LOGS'])), (6, 30))
+        self.assertEqual(extra['BEACONS']['Mombasa Streets - Beacon (Kikowani Station)'], ('Mombasa Streets', 502806))
+        self.assertEqual(extra['AUDIO_LOGS']['Data Hive - Audio Log 1'], ('Data Hive', 509811))
+
+    def test_committed_output_current(self):
+        r = subprocess.run([sys.executable, '-I', str(self.script), str(self.src), str(self.out), '--check'], capture_output=True)
+        self.assertEqual(r.returncode, 0, r.stdout)
+        with tempfile.TemporaryDirectory() as d:
+            p = pathlib.Path(d) / 'x.py'
+            p.write_bytes(self.out.read_bytes() + b'#\n')
+            r = subprocess.run([sys.executable, '-I', str(self.script), str(self.src), str(p), '--check'], capture_output=True)
+            self.assertEqual(r.returncode, 1)
+
+
 class TestGenH3(unittest.TestCase):
     """Halo 3 spec of the shared generator (ADR-007): B = 300000 + 1000n, chapter B+10+k, cutscene-class missions skipped."""
     @classmethod

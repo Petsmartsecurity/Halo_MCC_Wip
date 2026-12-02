@@ -262,6 +262,48 @@ class H3FinalMission(Choice):
     option_random_choice = 12
 
 
+class OdstEnabled(Toggle):
+    """EXPERIMENTAL, not available in release seeds: Halo 3: ODST support is not in the launcher or the game DLL yet, so
+    generation refuses this option unless the environment variable HALOAP_EXPERIMENTAL=1 is set."""
+    display_name = "Enable Halo 3: ODST"
+    visibility = _H2_VISIBILITY
+    default = False
+
+
+class OdstFinalMission(Choice):
+    """EXPERIMENTAL (see odst_enabled). What the goal mission for ODST is. Prepare to Drop and the Epilogue are cutscenes and are never missions.
+    The values are the missions' MCC numbers (2..10), so random_choice is 12. Mombasa Streets is the hub: its Complete check is the hub exit,
+    which needs the Access items of all six flashbacks (QUESTIONS #19)."""
+    display_name = "Final ODST Mission"
+    visibility = _H2_VISIBILITY
+    default = 10
+    option_mombasa_streets = 2
+    option_tayari_plaza = 3
+    option_uplift_reserve = 4
+    option_kizingo_boulevard = 5
+    option_oni_alpha_site = 6
+    option_nmpd_hq = 7
+    option_kikowani_station = 8
+    option_data_hive = 9
+    option_coastal_highway = 10
+    option_random_choice = 12
+
+
+class OdstBeaconChecks(Toggle):
+    """EXPERIMENTAL (see odst_enabled). Adds one check per Mombasa Streets beacon (6). A beacon check needs that flashback's Access item."""
+    display_name = "ODST Beacon Checks"
+    visibility = _H2_VISIBILITY
+    default = False
+
+
+class OdstAudioLogChecks(Toggle):
+    """EXPERIMENTAL (see odst_enabled). Adds one check per audio log (30: 29 in Mombasa Streets, 1 in Data Hive). A Mombasa Streets log
+    needs the Access item of the flashback it belongs to."""
+    display_name = "ODST Audio Log Checks"
+    visibility = _H2_VISIBILITY
+    default = False
+
+
 class EffectItems(Toggle):
     """
     EXPERIMENTAL. Replaces the plain "filler" items with effect items that act on the running game when received:
@@ -338,6 +380,10 @@ class MCCOptions(PerGameCommonOptions):
     h2_skulls_required: H2SkullsRequired
     h3_enabled: H3Enabled
     h3_final_mission: H3FinalMission
+    odst_enabled: OdstEnabled
+    odst_final_mission: OdstFinalMission
+    odst_beacon_checks: OdstBeaconChecks
+    odst_audio_log_checks: OdstAudioLogChecks
     goal_mode: GoalMode
     effect_items: EffectItems
     trap_percentage: TrapPercentage

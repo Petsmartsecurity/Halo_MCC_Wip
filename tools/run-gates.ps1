@@ -22,6 +22,7 @@ $generated = @(
     @('kill-basis',        'h1\kill_basis.py',           "$root\data\h1\telemetry", "$root\data\h1\variant_teams.json", "$root\data\h1\kill_basis.json"),
     @('h2-missions',       'h2\gen_apworld_missions.py', "$root\data\halo2\missions.json", "$root\mcc-ap\apworld\halo_mcc\data\halo2_location_data.py"),
     @('h3-missions',       'h3\gen_apworld_missions.py', "$root\data\halo3\missions.json", "$root\mcc-ap\apworld\halo_mcc\data\halo3_location_data.py"),
+    @('odst-missions',     'odst\gen_apworld_missions.py', "$root\data\odst\missions.json", "$root\mcc-ap\apworld\halo_mcc\data\halo3odst_location_data.py"),
     @('h2-skulls',         'h2\build_skulls.py',        "$root\data\halo2\missions.json", "$root\data\halo2\skulls.json"),
     @('apworld-h2skulls',  'h2\gen_apworld_skulls.py',   "$root\data\halo2\skulls.json", "$root\mcc-ap\apworld\halo_mcc\data\halo2_skull_data.py"),
     @('launcher-h2skulls', 'h2\gen_launcher_skulls.py',  "$root\data\halo2\skulls.json", "$root\mcc-ap\HaloAP_launcher\Data\h2_skull_map.h"),

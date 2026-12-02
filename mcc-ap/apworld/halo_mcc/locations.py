@@ -3,6 +3,7 @@ from BaseClasses import ItemClassification, Location, LocationProgressType
 from .data.halo_ce_location_data import CE_LOCATION_DATA
 from .data.halo2_location_data import H2_CHAPTERS
 from .data.halo3_location_data import H3_CHAPTERS
+from .data.halo3odst_location_data import ODST_BEACONS, ODST_AUDIO_LOGS
 from .games import GAMES
 from .data.halo2_skull_data import H2_SKULLS
 from .data.halo_ce_kill_data import CE_KILL_DATA, CE_KILL_COUNTS, CE_KILL_BASIS, CE_KILL_BASIS_LEGENDARY
@@ -23,6 +24,8 @@ def get_location_name_to_id():
         **{name: loc_id for name, (_, loc_id) in H2_CHAPTERS.items()},
         **{name: loc_id for name, (_, loc_id, _l) in H2_SKULLS.items()},
         **{name: loc_id for name, (_, loc_id) in H3_CHAPTERS.items()},
+        **{name: loc_id for name, (_, loc_id) in ODST_BEACONS.items()},
+        **{name: loc_id for name, (_, loc_id) in ODST_AUDIO_LOGS.items()},
         # always present: the data package must not depend on options
         # species checks, and every milestone k = 1..max for every mission (the largest any option combination can ask for)
         **{name: kill_id for name, (_, _, kill_id) in CE_KILL_DATA.items()},
@@ -65,6 +68,14 @@ def create_locations(world):
         for name, (level, loc_id) in H3_CHAPTERS.items():
             region = world.get_region(level)
             region.locations.append(MCCLocation(world.player, name, loc_id, region))
+
+    if gameSettings["ODST"]:
+        # beacons and audio logs are YAML options (QUESTIONS #14, default off); no segment checks yet (QUESTIONS #20)
+        for enabled, table in ((world.options.odst_beacon_checks, ODST_BEACONS), (world.options.odst_audio_log_checks, ODST_AUDIO_LOGS)):
+            if enabled:
+                for name, (level, loc_id) in table.items():
+                    region = world.get_region(level)
+                    region.locations.append(MCCLocation(world.player, name, loc_id, region))
 
     if gameSettings["CE"]:
         for location, data in CE_LOCATION_DATA.items():

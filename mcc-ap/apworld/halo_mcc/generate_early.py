@@ -4,7 +4,7 @@ from Options import OptionError
 
 from .mcc_options import EXPERIMENTAL_ENV, GoalMode
 
-from .games import GAMES
+from .games import GAMES, ODST_HUB
 from .data.skulls import *
 
 # slot_data key -> option name, for the options a seed's slot_data carries (Universal Tracker regen, see _apply_passthrough)
@@ -15,7 +15,8 @@ PASSTHROUGH_OPTIONS = {
     "kill_infection_interval": "kill_infection_interval", "kill_species_checks": "kill_species_checks",
     "skulls_required": "skulls_required", "ce_enabled": "ce_enabled", "h2_enabled": "h2_enabled",
     "goal_mode": "goal_mode", "effect_items": "effect_items", "trap_percentage": "trap_percentage",
-    "h3_enabled": "h3_enabled", "h2_skullsanity": "h2_skullsanity", "h2_legendary_skulls": "h2_legendary_skulls", "h2_skulls_required": "h2_skulls_required",
+    "h3_enabled": "h3_enabled", "odst_enabled": "odst_enabled",
+    "odst_beacon_checks": "odst_beacon_checks", "odst_audio_log_checks": "odst_audio_log_checks", "h2_skullsanity": "h2_skullsanity", "h2_legendary_skulls": "h2_legendary_skulls", "h2_skulls_required": "h2_skulls_required",
 }
 
 
@@ -36,11 +37,12 @@ def generate_early(world):
     for g in GAMES:
         if g.experimental and on[g.code] and not slot and os.environ.get(EXPERIMENTAL_ENV) != "1":
             what = {"H2": "Halo 2 only observes in the game for now",
-                    "H3": "Halo 3 support is unfinished in the game (no launcher or DLL side yet)"}[g.code]
+                    "H3": "Halo 3 support is unfinished in the game (no launcher or DLL side yet)",
+                    "ODST": "Halo 3: ODST has no launcher or DLL side yet"}[g.code]
             raise OptionError(f"{world.player_name}: {g.enabled} is experimental ({what}) and "
                               f"is not available in release seeds; remove it, or set {EXPERIMENTAL_ENV}=1 to generate a test seed")
     if not any(on.values()):
-        raise OptionError(f"{world.player_name}: enable at least one game (ce_enabled, h2_enabled or h3_enabled)")
+        raise OptionError(f"{world.player_name}: enable at least one game (ce_enabled, h2_enabled, h3_enabled or odst_enabled)")
 
     # "" = that game is off; slot_data and the rules use these (world.finals / world.pools, see games.py)
     world.finals = {g.code: "" for g in GAMES}
@@ -82,7 +84,9 @@ def generate_early(world):
         print("final Mission: " + world.finals["CE"])  # after goal_mode, which may demote it (QA 6.G minor)
 
     # every enabled game's non-final missions, in registry order (CE, H2, H3): the starting mission is drawn from all of them
-    candidates = [m for g in GAMES for m in world.pools[g.code]]
+    # (the ODST hub never starts a seed: its only checks need flashback Access items, so a lone-ODST sphere 0 would be empty; the
+    # filter changes no other game's list, hence no older seed's draw)
+    candidates = [m for g in GAMES for m in world.pools[g.code] if m != ODST_HUB]
     world.starting_mission = world.random.choice(candidates)
     if slot and slot.get("starting_mission"):
         world.starting_mission = slot["starting_mission"]
