@@ -47,3 +47,11 @@ Spec: ADR-006 6 (+ F3b amendment), `docs/research/timed-skulls.md`, QA `phase8-f
 - m2: `InflightCounter` + RAII `Guard` (`H2SkullApplyScope` in the detours), plus a 10 s stale limit so a stuck count cannot hold the gate. m3: comments / ADR amendment corrected. m4: `AvailFor` = NotYet for 30 s after the first Commit before Unsupported. m5: `InstanceCounter` (bumped per publish, zeroed per observed unload); every read / write / mask check compares the snapshot right before the access, so a same-base reload never passes. m6: `ce_symbols.json` reorder reverted. m7: the CE gate counts CE skull rows only.
 - Tests: `test_skull_live.cpp` (mask ownership, guard incl. exception, stale, grace, same-base reload), `test_h2_effect_commands.py` (mask bits vs catalog).
 - Playtest check 1 repeated WITH a skull selected in MCC (mask != 0): `ev=skull_set` / `skull_apply` `mask=` nonzero, their order against `game_start`, then apply the same skull's trap: log "already on" (or the saved-mask owned path), stays on after expiry.
+
+## Playtest results (user, 2026-12-01, solo, Cairo Station)
+- All solo checks passed (user): mission signal, Medkit, Invulnerable, Shields Down (`begin` accepted), Moon Gravity, all six skulls,
+  owned skull (MCC menu skulls loaded: skull_apply mask=10), death revert, return to the MCC menu and start again.
+- Save and Quit 9 s into Invulnerable (halo2.dll reattach at t=399 s), Resume at t=724 s: damage works again, so the deferred
+  `object_can_take_damage` (F3a QA M1) was posted. Exit cleanup: MCC folder back to the original bink2w64.dll, no mod files left.
+- Log: telemetry `haloap_telemetry_20261201-222852.jsonl`; solo reads `sim=257 coop=0`, menu `sim=1`.
+- Open: the co-op check (two machines): every effect must be held on both; then the user decides how co-op effects work.
