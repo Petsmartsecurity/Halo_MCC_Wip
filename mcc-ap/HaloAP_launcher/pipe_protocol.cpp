@@ -2,6 +2,8 @@
 
 #include <charconv>
 #include <system_error>
+#include <utility>
+#include <vector>
 
 namespace haloap {
 
@@ -214,6 +216,122 @@ namespace haloap {
         }
         if (idx > 0x7FFFFFFF || *id > 0x7FFFFFFF) return std::nullopt;
         return EffectDone{ *id, static_cast<int>(idx), applied };
+    }
+
+    namespace {
+        // "key=value key=value ..." -> pairs; false on an empty token, a missing '=', or an empty key/value (a double space, a trailing space).
+        bool SplitKv(std::string_view r, std::vector<std::pair<std::string_view, std::string_view>>& out) {
+            while (!r.empty()) {
+                size_t sp = r.find(' ');
+                std::string_view tok = r.substr(0, sp);
+                r = (sp == std::string_view::npos) ? std::string_view() : r.substr(sp + 1);
+                if (sp != std::string_view::npos && r.empty()) return false;  // trailing space
+                size_t eq = tok.find('=');
+                if (eq == std::string_view::npos || eq == 0 || eq + 1 == tok.size()) return false;
+                out.emplace_back(tok.substr(0, eq), tok.substr(eq + 1));
+            }
+            return true;
+        }
+
+        // [a-z0-9_]{1,24}
+        bool IsToken(std::string_view t) {
+            if (t.empty() || t.size() > 24) return false;
+            for (char c : t) if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_')) return false;
+            return true;
+        }
+
+        // Plain decimal digits only, 1..9 chars, value > 0.
+        bool ParseSeq(std::string_view t, uint32_t& out) {
+            if (t.empty() || t.size() > 9) return false;
+            uint32_t v = 0;
+            for (char c : t) {
+                if (c < '0' || c > '9') return false;
+                v = v * 10 + static_cast<uint32_t>(c - '0');
+            }
+            if (v == 0) return false;
+            out = v;
+            return true;
+        }
+    }
+
+    std::optional<DeathReport> ParseDeathReport(std::string_view message) {
+        auto rest = AfterPrefix(message, "DEATH: ");
+        if (!rest) return std::nullopt;
+        std::vector<std::pair<std::string_view, std::string_view>> kv;
+        if (!SplitKv(*rest, kv) || kv.size() != 4) return std::nullopt;
+        DeathReport r{};
+        bool game = false, unit = false, ekf = false, tick = false;
+        for (auto& [k, v] : kv) {
+            int64_t n = 0;
+            if (k == "game" && !game) {
+                if (v != "ce" && v != "h2" && v != "h3") return std::nullopt;
+                r.game = std::string(v);
+                game = true;
+            } else if (k == "unit" && !unit) {
+                if (!ParseNum(v, n) || n < 0 || n > 0xFFFFFFFFll) return std::nullopt;
+                r.unit = static_cast<uint32_t>(n);
+                unit = true;
+            } else if (k == "ekf" && !ekf) {
+                if (!ParseNum(v, n) || n < 0 || n > 0xFF) return std::nullopt;
+                r.ekf = static_cast<uint32_t>(n);
+                ekf = true;
+            } else if (k == "tick" && !tick) {
+                if (!ParseNum(v, n) || n < 0 || n > 0xFFFFFFFFll) return std::nullopt;
+                r.tick = static_cast<uint32_t>(n);
+                tick = true;
+            } else {
+                return std::nullopt;  // unknown or repeated key
+            }
+        }
+        return r;
+    }
+
+    std::optional<DeathlinkDone> ParseDeathlinkDone(std::string_view message) {
+        auto rest = AfterPrefix(message, "DEATHLINK_DONE: ");
+        if (!rest) return std::nullopt;
+        size_t a = rest->find(' ');
+        if (a == std::string_view::npos) return std::nullopt;
+        DeathlinkDone d{};
+        if (!ParseSeq(rest->substr(0, a), d.seq)) return std::nullopt;
+        std::string_view tail = rest->substr(a + 1);
+        size_t b = tail.find(' ');
+        std::string_view result = tail.substr(0, b);
+        std::string_view reason = (b == std::string_view::npos) ? std::string_view() : tail.substr(b + 1);
+        if (result != "posted" && result != "applied" && result != "not_observed" && result != "dropped") return std::nullopt;
+        if (result == "dropped") {
+            if (!IsToken(reason)) return std::nullopt;
+        } else if (b != std::string_view::npos) {
+            return std::nullopt;
+        }
+        d.result = std::string(result);
+        d.reason = std::string(reason);
+        return d;
+    }
+
+    std::optional<DeathlinkCaps> ParseDeathlinkCaps(std::string_view message) {
+        auto rest = AfterPrefix(message, "DEATHLINK_CAPS: ");
+        if (!rest) return std::nullopt;
+        std::vector<std::pair<std::string_view, std::string_view>> kv;
+        if (!SplitKv(*rest, kv) || kv.size() != 3) return std::nullopt;
+        DeathlinkCaps c{};
+        bool send = false, recv = false, why = false;
+        for (auto& [k, v] : kv) {
+            if (k == "send" && !send && (v == "0" || v == "1")) { c.send = v == "1"; send = true; }
+            else if (k == "recv" && !recv && (v == "0" || v == "1")) { c.recv = v == "1"; recv = true; }
+            else if (k == "why" && !why && IsToken(v)) { c.why = std::string(v); why = true; }
+            else return std::nullopt;
+        }
+        return c;
+    }
+
+    std::string DeathlinkMessage(uint32_t seq) { return "DEATHLINK: " + std::to_string(seq); }
+
+    std::optional<uint32_t> ParseDeathlinkMessage(std::string_view message) {
+        auto rest = AfterPrefix(message, "DEATHLINK: ");
+        if (!rest) return std::nullopt;
+        uint32_t seq = 0;
+        if (!ParseSeq(*rest, seq)) return std::nullopt;
+        return seq;
     }
 
 }  // namespace haloap

@@ -59,4 +59,32 @@ namespace haloap {
     };
     std::optional<EffectDone> ParseEffectDone(std::string_view message);
 
+    // DeathLink (ADR-008).
+    // DLL -> launcher "DEATH: game=<ce|h2|h3> unit=0x<hex> ekf=0x<hex> tick=<uint>": the local player died (telemetry fields: unit handle,
+    // unit kill flags 0..0xFF, game tick). All keys required exactly once, any order, no trailing junk.
+    struct DeathReport {
+        std::string game;  // "ce" | "h2" | "h3"
+        uint32_t unit, ekf, tick;
+    };
+    std::optional<DeathReport> ParseDeathReport(std::string_view message);
+
+    // DLL -> launcher "DEATHLINK_DONE: <seq> <result>[ <reason>]": telemetry only. result = posted | applied | not_observed | dropped;
+    // reason = 1..24 chars of [a-z0-9_], required for `dropped`, not allowed for the others. seq > 0.
+    struct DeathlinkDone {
+        uint32_t seq;
+        std::string result, reason;
+    };
+    std::optional<DeathlinkDone> ParseDeathlinkDone(std::string_view message);
+
+    // DLL -> launcher "DEATHLINK_CAPS: send=<0|1> recv=<0|1> why=<token>" (token = 1..24 chars of [a-z0-9_]): what this game can do.
+    struct DeathlinkCaps {
+        bool send, recv;
+        std::string why;
+    };
+    std::optional<DeathlinkCaps> ParseDeathlinkCaps(std::string_view message);
+
+    // launcher -> DLL "DEATHLINK: <seq>" (seq > 0): a DeathLink arrived, kill the player if the game allows it.
+    std::string DeathlinkMessage(uint32_t seq);
+    std::optional<uint32_t> ParseDeathlinkMessage(std::string_view message);
+
 }  // namespace haloap

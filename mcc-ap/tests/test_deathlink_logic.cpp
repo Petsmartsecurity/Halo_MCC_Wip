@@ -1,0 +1,269 @@
+// Plain C++ tests for DeathLink in the game (hooks/deathlink_logic.h, ADR-008) with a fake clock: the received side's gates and
+// one-pending rule, the echo token, the send rules, the message parser and the fixed kill line.
+#include "hooks/deathlink_logic.h"
+
+#include <cstdio>
+#include <string>
+
+using namespace haloap::dl;
+
+static int g_checks = 0;
+static int g_failures = 0;
+#define CHECK(cond) do { ++g_checks; if (!(cond)) { ++g_failures; \
+    std::printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond); } } while (0)
+
+static TickIn Open() {
+    TickIn t;
+    t.game = LiveGame::Ce;
+    t.canPost = true;
+    t.cutscene = 0;
+    return t;
+}
+
+static void TestParse() {
+    CHECK(ParseMessage("DEATHLINK: 1") == 1u);
+    CHECK(ParseMessage("DEATHLINK: 999999999") == 999999999u);
+    CHECK(!ParseMessage("DEATHLINK: 0"));
+    CHECK(!ParseMessage("DEATHLINK: -3"));
+    CHECK(!ParseMessage("DEATHLINK: 1 "));
+    CHECK(!ParseMessage("DEATHLINK: 0x1"));
+    CHECK(!ParseMessage("DEATHLINK: 1000000000"));
+    CHECK(!ParseMessage("DEATHLINK:1"));
+    CHECK(!ParseMessage("DEATHLINK: "));
+    CHECK(!ParseMessage("DEATHLINK_DONE: 1 applied"));
+    CHECK(!ParseMessage("EFFECT: 81001 1"));
+}
+
+static void TestKillLine() {
+    const std::string l = kCeKillLine;
+    // the self-checking line: a dead player / no unit does nothing, decided on the game thread; the `effect-commands` gate type-checks it
+    CHECK(l.find("(if (> (unit_get_health (unit (list_get (players) 0))) 0) (unit_kill (unit (list_get (players) 0))))") == 0);
+    CHECK(l == "(if (> (unit_get_health (unit (list_get (players) 0))) 0) (unit_kill (unit (list_get (players) 0))))");
+    int depth = 0;
+    for (char c : l) { depth += c == '('; depth -= c == ')'; CHECK(depth >= 0); }
+    CHECK(depth == 0);
+}
+
+static void TestPostFlow() {
+    State s;
+    CHECK(s.OnReceive(7, 1000, 0) == Receive::Accepted);
+    s.OnMissionLoad(0);
+    // settle: held until 8 s after the load
+    Event e = s.Poll(1000, Open());
+    CHECK(e.act == Act::None && e.seq == 7 && std::string(e.reason) == "settle");
+    e = s.Poll(kSettleMs - 1, Open());
+    CHECK(e.act == Act::None && std::string(e.reason) == "settle");
+    e = s.Poll(kSettleMs, Open());
+    CHECK(e.act == Act::Post && e.seq == 7);
+    CHECK(s.HasPending());                 // still pending until the caller reports the post
+    CHECK(s.OnPosted(kSettleMs) == 7);
+    CHECK(!s.HasPending());
+    CHECK(s.Poll(kSettleMs + 100, Open()).act == Act::None);   // fire-once: no second post
+}
+
+static void TestGates() {
+    struct Case { const char* name; void (*f)(TickIn&); };
+    const Case cases[] = {
+        { "engine", [](TickIn& t) { t.canPost = false; } },
+        { "cutscene", [](TickIn& t) { t.cutscene = 1; } },
+        { "cutscene_unreadable", [](TickIn& t) { t.cutscene = -1; } },   // fail closed
+        { "invulnerable", [](TickIn& t) { t.invulnerable = true; } },
+        { "coop", [](TickIn& t) { t.coopHold = true; } },
+    };
+    for (const Case& c : cases) {
+        State s;
+        s.OnMissionLoad(0);
+        CHECK(s.OnReceive(1, 20000, 0) == Receive::Accepted);
+        TickIn in = Open();
+        c.f(in);
+        Event e = s.Poll(20100, in);
+        CHECK(e.act == Act::None && std::string(e.reason) == c.name);
+        // the gate opens inside the TTL: the kill goes
+        e = s.Poll(25000, Open());
+        CHECK(e.act == Act::Post);
+    }
+}
+
+static void TestTtl() {
+    State s;
+    s.OnMissionLoad(0);
+    CHECK(s.OnReceive(3, 20000, 0) == Receive::Accepted);
+    TickIn in = Open();
+    in.invulnerable = true;                          // held the whole time
+    CHECK(s.Poll(20000 + kTtlMs, in).act == Act::None);        // exactly 10 s: still held
+    Event e = s.Poll(20000 + kTtlMs + 1, in);
+    CHECK(e.act == Act::Drop && e.seq == 3 && std::string(e.reason) == "ttl");
+    CHECK(!s.HasPending());
+    // after the invulnerable expires, a NEW DeathLink kills
+    CHECK(s.OnReceive(4, 31000, 0) == Receive::Accepted);
+    CHECK(s.Poll(31100, Open()).act == Act::Post);
+}
+
+static void TestOutsideMission() {
+    State s;
+    CHECK(s.OnReceive(1, 100, 0) == Receive::Accepted);
+    Event e = s.Poll(100, TickIn{});                 // menu / between missions: dropped at once
+    CHECK(e.act == Act::Drop && std::string(e.reason) == "not_in_mission");
+    TickIn other = Open();
+    other.game = LiveGame::Other;                    // H2 / H3: no DeathLink yet
+    CHECK(s.OnReceive(2, 200, 0) == Receive::Accepted);
+    e = s.Poll(200, other);
+    CHECK(e.act == Act::Drop && std::string(e.reason) == "game");
+}
+
+static void TestLoadScreenCountsAsMission() {
+    State s;
+    s.OnMissionLoad(50000);                          // g_game is set by the load hook: the load screen is "in mission"
+    CHECK(s.OnReceive(1, 50100, 0) == Receive::Accepted);
+    Event e = s.Poll(50200, Open());
+    CHECK(e.act == Act::None && std::string(e.reason) == "settle");
+    CHECK(s.Poll(50000 + kSettleMs, Open()).act == Act::Post);   // within 10 s of receipt: fires when the settle gate opens
+}
+
+static void TestOnePending() {
+    State s;
+    s.OnMissionLoad(0);
+    CHECK(s.OnReceive(1, 20000, 0) == Receive::Accepted);
+    for (uint32_t i = 2; i <= 5; i++) CHECK(s.OnReceive(i, 20000 + i * 100, 0) == Receive::Pending);   // five in two seconds = one
+    CHECK(s.Poll(21000, Open()).seq == 1);
+    s.OnPosted(21000);
+    CHECK(s.OnReceive(6, 21500, 0) == Receive::Cooldown);                // 5 s after the post
+    CHECK(s.OnReceive(7, 21000 + kCooldownMs - 1, 0) == Receive::Cooldown);
+    CHECK(s.OnReceive(8, 21000 + kCooldownMs, 0) == Receive::Accepted);
+}
+
+static void TestDead() {
+    State s;
+    CHECK(s.OnReceive(1, 30000, 28000) == Receive::Dead);                // the player died 2 s ago
+    CHECK(s.OnReceive(2, 28000 + kDeadWindowMs, 28000) == Receive::Accepted);
+    State t;
+    CHECK(t.OnReceive(1, 100, 0) == Receive::Accepted);                  // never died
+}
+
+static void TestPostFailed() {
+    State s;
+    s.OnMissionLoad(0);
+    s.OnReceive(1, 20000, 0);
+    CHECK(s.Poll(20000, Open()).act == Act::Post);
+    s.OnPostFailed(20000);
+    CHECK(s.HasPending());
+    Event e = s.Poll(20000 + kRetryMs - 1, Open());
+    CHECK(e.act == Act::None && std::string(e.reason) == "retry");
+    CHECK(s.Poll(20000 + kRetryMs, Open()).act == Act::Post);            // the normal 2 s retry, until the TTL
+    s.OnPostFailed(26000);
+    CHECK(s.Poll(20000 + kTtlMs + 1, Open()).act == Act::Drop);
+}
+
+static void TestEnteredFromNone() {
+    State s;
+    CHECK(s.Poll(0, TickIn{}).act == Act::None);                         // no mission yet
+    CHECK(s.Poll(40000, Open()).act == Act::None);                       // enters a mission here (nothing pending)
+    CHECK(s.OnReceive(1, 41000, 0) == Receive::Accepted);
+    Event e = s.Poll(41000, Open());
+    CHECK(e.act == Act::None && std::string(e.reason) == "settle");      // the settle clock restarted when the mission went live
+    CHECK(s.Poll(40000 + kSettleMs, Open()).act == Act::Post);
+}
+
+static void TestEchoToken() {
+    EchoToken t;
+    CHECK(t.Consume(100, 0x20) == 0 && t.Expire(100) == 0 && !t.Armed());
+    t.Arm(9, 1000);
+    CHECK(t.Armed());
+    CHECK(t.Consume(1000 + kArmMs, 0x20) == 9);                                // exactly one death is consumed
+    CHECK(t.Consume(1000 + kArmMs, 0x20) == 0);
+    CHECK(!t.Armed());
+    CHECK(t.Expire(99999) == 0);                                         // consumed: no "not observed"
+    t.Arm(10, 2000);
+    CHECK(t.Expire(2000 + kArmMs) == 0);                                 // still inside the window
+    CHECK(t.Expire(2000 + kArmMs + 1) == 10);                            // window over, no death: "not observed", once
+    CHECK(t.Expire(2000 + kArmMs + 2) == 0);
+    CHECK(t.Consume(2000 + kArmMs + 3, 0x20) == 0);
+    t.Arm(11, 3000);
+    CHECK(t.Consume(3000 + kArmMs + 1, 0x20) == 0);                            // a death after the window is a real one
+    t.Arm(12, 4000);
+    t.Clear();
+    CHECK(!t.Armed());
+}
+
+static void TestEchoScopedToOurKill() {
+    EchoToken t;
+    t.Arm(5, 1000);
+    CHECK(t.Consume(2000, 0x00) == 0);                 // a real death (no scripted flag) inside the window is NOT swallowed
+    CHECK(t.Consume(2000, 0x40) == 0);
+    CHECK(t.Consume(2000, 0xFF) == 0);                 // unreadable flags: not ours either
+    CHECK(t.Armed());                                  // still armed for the death our kill really causes
+    CHECK(t.Consume(2500, 0x20) == 5);                 // our unit_kill carries 0x20
+    CHECK(!t.Armed());
+}
+
+static void TestKillHeldAcrossDeathIsDropped() {
+    State s;
+    s.OnMissionLoad(0);
+    CHECK(s.OnReceive(1, 20000, 0) == Receive::Accepted);
+    TickIn in = Open();
+    in.invulnerable = true;                            // held ...
+    CHECK(s.Poll(21000, in).act == Act::None);
+    in.lastPlayerDeathMs = 22000;                      // ... the player dies naturally (and reverts) meanwhile
+    in.invulnerable = false;
+    Event e = s.Poll(25000, in);
+    CHECK(e.act == Act::Drop && std::string(e.reason) == "died");   // never posted at the revived player
+    CHECK(!s.HasPending());
+    // a death BEFORE the receipt does not drop it (that is the "dead" window of OnReceive)
+    State t;
+    t.OnMissionLoad(0);
+    CHECK(t.OnReceive(2, 30000, 0) == Receive::Accepted);
+    TickIn in2 = Open();
+    in2.lastPlayerDeathMs = 29000;
+    CHECK(t.Poll(30100, in2).act == Act::Post);
+}
+
+static void TestSendRules() {
+    DeathSeen d;
+    d.isPlayer = true; d.inMission = true; d.cutscene = 0; d.ekf = 0x00; d.now = 100000;
+    CHECK(DecideSend(d) == SendRule::Send);
+    DeathSeen x = d; x.isPlayer = false;
+    CHECK(DecideSend(x) == SendRule::NotPlayer);
+    x = d; x.feign = true;
+    CHECK(DecideSend(x) == SendRule::Feign);
+    x = d; x.inErase = true;
+    CHECK(DecideSend(x) == SendRule::Erase);
+    x = d; x.inMission = false;
+    CHECK(DecideSend(x) == SendRule::NotInMission);
+    x = d; x.cutscene = 1;
+    CHECK(DecideSend(x) == SendRule::Cutscene);
+    x = d; x.cutscene = -1;                                              // unreadable: fail closed
+    CHECK(DecideSend(x) == SendRule::Cutscene);
+    x = d; x.ekf = 0x20;                                                 // unit_kill: a mission script (and our own kill)
+    CHECK(DecideSend(x) == SendRule::Scripted);
+    x = d; x.ekf = 0x60;
+    CHECK(DecideSend(x) == SendRule::Scripted);
+    x = d; x.ekf = 0x40;                                                 // 0x40 is sent (QA m1)
+    CHECK(DecideSend(x) == SendRule::Send);
+    x = d; x.ekf = 0xFF;                                                 // unreadable flags: sent (echo token and cooldown still guard)
+    CHECK(DecideSend(x) == SendRule::Send);
+    x = d; x.lastSentMs = 98000;
+    CHECK(DecideSend(x) == SendRule::Cooldown);
+    x.lastSentMs = 100000 - kCooldownMs;
+    CHECK(DecideSend(x) == SendRule::Send);
+    CHECK(std::string(SendRuleName(SendRule::Scripted)) == "scripted");
+}
+
+int main() {
+    TestParse();
+    TestKillLine();
+    TestPostFlow();
+    TestGates();
+    TestTtl();
+    TestOutsideMission();
+    TestLoadScreenCountsAsMission();
+    TestOnePending();
+    TestDead();
+    TestPostFailed();
+    TestEnteredFromNone();
+    TestEchoToken();
+    TestEchoScopedToOurKill();
+    TestKillHeldAcrossDeathIsDropped();
+    TestSendRules();
+    std::printf("test_deathlink_logic: %d checks, %d failed\n", g_checks, g_failures);
+    return g_failures == 0 ? 0 : 1;
+}

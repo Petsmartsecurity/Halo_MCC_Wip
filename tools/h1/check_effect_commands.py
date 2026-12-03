@@ -121,6 +121,7 @@ DENY = ('unit_kill', 'damage_', 'game_revert', 'game_save', 'cheat_teleport', 'p
 T_VOID, T_BOOL, T_REAL, T_SHORT, T_OBJLIST, T_OBJECT, T_UNIT = 4, 5, 6, 7, 0x17, 0x25, 0x26
 # special forms whose script-table entry does not describe their syntax: unit = cast of one object, set = (set global value)
 SPECIAL = {'unit': (T_UNIT, [T_OBJECT])}
+FLOW = {'if', '>', '<', '>=', '<=', '='}
 
 
 def parse_sexpr(text):
@@ -153,8 +154,9 @@ def parse_sexpr(text):
     return tree
 
 
-def type_check(node, img, errors, label, want=None):
-    """returns the node's type id; appends errors for unknown functions, arity, argument types, denied names"""
+def type_check(node, img, errors, label, want=None, allow=()):
+    """returns the node's type id; appends errors for unknown functions, arity, argument types, denied names. `allow`: deny-list names
+    that are permitted in this expression (the DeathLink line may call unit_kill; no effect row may)"""
     if isinstance(node, str):
         if re.fullmatch(r'-?\d+(\.\d+)?', node):
             got = T_REAL if '.' in node or want == T_REAL else T_SHORT
@@ -173,23 +175,44 @@ def type_check(node, img, errors, label, want=None):
         return None
     head, args = node[0], node[1:]
     for bad in DENY:
+        if head in allow:
+            continue
         if head.startswith(bad) or (bad.endswith('_') is False and head == bad):
             errors.append(f"{label}: '{head}' is on the deny list")
     if head == 'set':
         if len(args) != 2 or not isinstance(args[0], str) or not args[0].startswith('cheat_') or args[1] not in ('true', 'false'):
             errors.append(f"{label}: only (set cheat_<flag> true|false) is allowed")
         return T_VOID
+    if head in FLOW:   # `if` and the comparisons have no usable signature in the table (variadic / passthrough): checked by shape
+        if img.kind(head) != 'function':
+            errors.append(f"{label}: '{head}' is not a function in halo1.dll's script table")
+        if head == 'if':
+            if len(args) not in (2, 3):
+                errors.append(f"{label}: (if ...) takes 2 or 3 arguments, got {len(args)}")
+                return None
+            cond = type_check(args[0], img, errors, label, T_BOOL, allow)
+            if cond not in (None, T_BOOL):
+                errors.append(f"{label}: the condition of (if ...) is type {cond:#x}, expected boolean")
+            kinds = [type_check(a, img, errors, label, None, allow) for a in args[1:]]
+            return kinds[0]
+        if len(args) < 2:
+            errors.append(f"{label}: ({head} ...) needs at least 2 arguments")
+        for a in args:
+            got = type_check(a, img, errors, label, T_REAL, allow)
+            if got not in (None, T_REAL, T_SHORT):
+                errors.append(f"{label}: argument of ({head} ...) is type {got:#x}, expected a number")
+        return T_BOOL
     sig = SPECIAL.get(head) or img.entry(head)
     if sig is None:
         errors.append(f"{label}: '{head}' has no function entry in halo1.dll")
         for a in args:
-            type_check(a, img, errors, label)
+            type_check(a, img, errors, label, None, allow)
         return None
     ret, params = sig
     if len(args) != len(params):
         errors.append(f"{label}: ({head} ...) takes {len(params)} argument(s), got {len(args)}")
     for a, p in zip(args, params):
-        got = type_check(a, img, errors, label, p)
+        got = type_check(a, img, errors, label, p, allow)
         if got is not None and got != p and not (p == T_OBJECT and got == T_UNIT) and not (p == T_REAL and got == T_SHORT):
             errors.append(f"{label}: argument of ({head} ...) is type {got:#x}, expected {p:#x}")
     return ret
@@ -275,6 +298,39 @@ def check(rows, dll, ops=None, skulls=None):
     return resolved, errors
 
 
+DEATHLINK_LINE = re.compile(r'kCeKillLine\s*=\s*"([^"]*)";')
+
+
+def check_deathlink(logic_text, dll):
+    """ADR-008: the one HaloScript line DeathLink posts (kCeKillLine in hooks/deathlink_logic.h). Every name must be a function of the live
+    script table and the line must type-check; unit_kill is allowed here only, and only as the then-branch of an `if` whose condition
+    reads the player's health, so a dead player / no unit does nothing (the line is self-checking). -> (resolved names, errors)"""
+    m = DEATHLINK_LINE.search(logic_text)
+    if not m:
+        return {}, ['deathlink: kCeKillLine not found in deathlink_logic.h']
+    line = m.group(1)
+    img = Image(dll)
+    errors, resolved = [], {}
+    heads, _, others = tokens(line)
+    for name in sorted(heads | others):
+        if re.fullmatch(r'-?\d+(\.\d+)?', name):
+            continue   # a number literal
+        resolved[name] = img.kind(name)
+        if resolved[name] != 'function' and not re.fullmatch(r'\d+', name):
+            errors.append(f"deathlink: '{name}' is not a function in halo1.dll's script table ({resolved[name]})")
+    try:
+        tree = parse_sexpr(line)
+    except ValueError as e:
+        return resolved, errors + [f'deathlink: {e}']
+    type_check(tree, img, errors, 'deathlink', allow=('unit_kill',))
+    ok = (isinstance(tree, list) and tree[0] == 'if' and len(tree) == 3 and isinstance(tree[2], list) and tree[2][0] == 'unit_kill'
+          and isinstance(tree[1], list) and tree[1][0] == '>' and 'unit_get_health' in line.split('unit_kill')[0]
+          and line.count('unit_kill') == 1)
+    if not ok:
+        errors.append('deathlink: the line must be (if (> (unit_get_health ...) 0) (unit_kill ...)): unit_kill only behind a health check')
+    return resolved, errors
+
+
 def main(argv):
     flags = [a for a in argv if a.startswith('--')]
     args = [a for a in argv if not a.startswith('--')]
@@ -289,6 +345,14 @@ def main(argv):
     skl = pathlib.Path(args[0]).with_name('skull_live_logic.h')
     skulls = skull_table(skl.read_text(encoding='utf-8')) if skl.exists() else None
     resolved, errors = check(rows, pathlib.Path(args[1]).read_bytes(), ops, skulls)
+    dll = pathlib.Path(args[1]).read_bytes()
+    dlogic = pathlib.Path(args[0]).with_name('deathlink_logic.h')
+    if dlogic.exists():
+        dres, derr = check_deathlink(dlogic.read_text(encoding='utf-8'), dll)
+        resolved.update(dres)
+        errors += derr
+    else:
+        errors.append('deathlink_logic.h not found next to the effect table')
     if len(args) > 2:
         base = pathlib.Path(args[2])
         if '--write' in flags:
@@ -301,7 +365,7 @@ def main(argv):
         print('FAIL', e)
     natives = sum(1 for r in rows if r['apply'].startswith('native:'))
     nsk = sum(1 for r in rows if r['apply'].startswith('skull:') and r.get('game', 'ce') == 'ce')
-    print(f'effect-commands: {len(rows)} cells ({natives} native, {nsk} skull), {len(resolved)} script names checked, {len(errors)} problems')
+    print(f'effect-commands: {len(rows)} cells ({natives} native, {nsk} skull) + the DeathLink line, {len(resolved)} script names checked, {len(errors)} problems')
     return 1 if errors else 0
 
 

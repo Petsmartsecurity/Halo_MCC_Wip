@@ -511,6 +511,37 @@ int main() {
         CHECK(std::string_view(FindCell(81101, Game::H2)->apply).find("object_set_shield (list_get (players) 0) 0") != std::string_view::npos);
     }
 
+    // DeathLink (ADR-008): GroupActive / EndGroup
+    {
+        EffectQueue q;
+        q.Tick(0, Playing());                                           // enters the mission at t=0
+        CHECK(!q.GroupActive("deathless"));
+        q.EndGroup("deathless");                                        // nothing active: a no-op
+        CHECK(q.DeferredUndos() == 0);
+        q.Add(81011, 1);                                                 // Invulnerable: 20 s timer in group "deathless"
+        auto acts = q.Tick(kSettleMs, Playing());
+        CHECK(acts.size() == 1 && acts[0].id == 81011);
+        CHECK(q.GroupActive("deathless"));
+        CHECK(!q.GroupActive("gravity"));
+        q.EndGroup("deathless");                                        // the player died: the timer ends
+        CHECK(!q.GroupActive("deathless"));
+        CHECK(q.ActiveTimers() == 0);
+        CHECK(q.DeferredUndos() == 1);                                  // its neutral command still runs once, in a playable window
+        auto next = q.Tick(kSettleMs + 100, Playing());                 // not at the original expiry: no early / duplicate undo
+        bool undo = false;
+        for (const auto& a2 : next) if (a2.kind == Action::Cleanup && a2.command == "(set cheat_deathless_player false)") undo = true;
+        CHECK(undo);
+        CHECK(q.DeferredUndos() == 0);
+        CHECK(q.Tick(kSettleMs + 30000, Playing()).empty());            // the expiry never fires a second undo
+        // a new Invulnerable after the death is accepted normally and is active again
+        q.Add(81011, 2);
+        CHECK(q.Tick(kSettleMs + 40000, Playing()).size() == 1);
+        CHECK(q.GroupActive("deathless"));
+        // a mission change clears it too (existing rule), so the group is not active afterwards
+        q.OnMissionLoad(kSettleMs + 41000);
+        CHECK(!q.GroupActive("deathless"));
+    }
+
     std::printf("effects tests: %d checks, %d failed\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;
 }

@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 import os
 
-from Options import PerGameCommonOptions, Toggle, Choice, Range, Visibility
+from Options import PerGameCommonOptions, Toggle, Choice, Range, Visibility, DeathLink
 
 # Halo 2 is observe-only on the DLL side (ADR-004 decision 5): it cannot be selected in a release seed. Generation fails
 # with an OptionError unless HALOAP_EXPERIMENTAL=1 (checked in generate_early.py); the options are hidden from the template.
@@ -388,3 +388,5 @@ class MCCOptions(PerGameCommonOptions):
     goal_mode: GoalMode
     effect_items: EffectItems
     trap_percentage: TrapPercentage
+    # AP's standard toggle (ADR-008). Halo CE only for now; needs a launcher >= 1.2.11 (the world then requires it of the client)
+    death_link: DeathLink

@@ -17,7 +17,11 @@ PASSTHROUGH_OPTIONS = {
     "goal_mode": "goal_mode", "effect_items": "effect_items", "trap_percentage": "trap_percentage",
     "h3_enabled": "h3_enabled", "odst_enabled": "odst_enabled",
     "odst_beacon_checks": "odst_beacon_checks", "odst_audio_log_checks": "odst_audio_log_checks", "h2_skullsanity": "h2_skullsanity", "h2_legendary_skulls": "h2_legendary_skulls", "h2_skulls_required": "h2_skulls_required",
+    "death_link": "death_link",
 }
+
+
+DEATHLINK_CLIENT_VERSION = (1, 2, 11)   # first launcher with DeathLink (HaloAP_launcher/compat.h)
 
 
 def passthrough_slot_data(world):
@@ -33,6 +37,9 @@ def generate_early(world):
         for key, name in PASSTHROUGH_OPTIONS.items():
             if key in slot:
                 getattr(world.options, name).value = int(slot[key])
+    if world.options.death_link:
+        # ADR-008: only DeathLink seeds need a launcher that sends the tag and kills the player; every other seed keeps the class value
+        world.required_client_version = DEATHLINK_CLIENT_VERSION
     on = {g.code: bool(getattr(world.options, g.enabled).value) for g in GAMES}
     for g in GAMES:
         if g.experimental and on[g.code] and not slot and os.environ.get(EXPERIMENTAL_ENV) != "1":

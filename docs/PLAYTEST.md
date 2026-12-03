@@ -226,6 +226,28 @@ Phase B checklist (R items from the research): drop heading and ground contact; 
 engine plays its own depleted sound on top of ours; `GetCurrentThreadId` of the gateway vs the worker; a mission restart (checkpoint revert) with an item in flight; two items back to back (10 s gap);
 quit to the menu with an item queued (nothing posted, no crash).
 
+## DeathLink session (DL1, Halo CE, ADR-008, EXPERIMENTAL)
+**Goal:** prove send and receive of DeathLink in CE with two throwaway slots, and answer the open runtime checks R1-R5 (`docs/research/deathlink.md` section 9).
+**Safety (both enforced by the probe, exit 2):** the probe only connects to `localhost` / `127.0.0.1` / `::1` and only as a slot starting `DLTest`. Never use a friend's slot or room.
+**Setup:** a local room (port 38282 as for the H3 sheet) with two slots of Halo The Master Chief Collection, CE only: `DLTestA` and `DLTestB`, both `death_link: true`
+(CE is released, so no experimental flag is needed). You play A with the launcher (server `localhost:38282`, slot `DLTestA`, launcher 1.2.11+).
+B is driven by the probe: `python -I tools\shared\ap_deathlink_probe.py 127.0.0.1:38282 DLTestB` (type `send` + Enter to send a DeathLink, `quit` to leave;
+`--no-tag` = the option-off variant; `--send-after 12` sends once after 12 s). Read: the launcher console, A's telemetry (`"ev":"deathlink"`), the DLL console (`[deathlink]`), the probe output.
+1. **Option off:** generate A with `death_link` false (the only way to test it: AP routes a Bounce by the RECEIVER's tags, so A would still die if A has the tag, whatever the probe's tag). The launcher prints `death_link = 0` and no `DeathLink tag added`; the probe sends and A does not die; A dies by hand: the probe stays silent, telemetry `send dropped off`. Probe `--no-tag` (B without the tag) only means B does not receive A's deaths: A's death with `death_link` on still reaches the room, B just does not see it.
+2. **On:** the launcher prints `DeathLink tag added`; the DLL console prints `[deathlink] caps: send=1 recv=1 why=ok` (and the launcher prints no `unavailable`).
+3. **Send:** die once in a10: exactly one `BOUNCED` at the probe (source `DLTestA`, cause `DLTestA died in a10 (Halo CE)`, a `time` near the server time, a `haloap_id`).
+4. **False-positive sweep, each must give 0 Bounces:** checkpoint revert after the death (no second send), quit to menu, restart mission, load another mission, mission complete, the a10 intro cutscene (R5 stays open until step 7b), entering a vehicle, paused for over 30 s, `game_save`.
+5. **Real-death sweep, each exactly 1 Bounce:** grenade, fall, vehicle explosion, melee, being splattered, dying in a Warthog / Ghost, plasma overload. Write down every death's `ekf` from the DLL line `[deathlink] ev=player_death ... ekf=0x..`: any `ekf != 0x00` goes in the result (0x20 = scripted, not sent; 0x40 is sent).
+6. **Receive:** with A alive in a mission, 10 s in, the probe sends: A dies, the probe sees **0** new Bounces (echo / loop check), the DLL prints `kill N posted` then `ev=player_death src=deathlink`, telemetry `recv applied`, A reverts normally. Repeat with A **in a Warthog** (R2).
+7. **Timing:** the probe sends (a) during a mission load screen: A dies once the 8 s settle gate opens if that is within 10 s of receipt, else nothing; (b) in a cutscene (a10 intro, **R5**): write down whether the kill fires inside it, after it, or is dropped; (c) at the main menu and between missions: dropped at once (`DEATHLINK_DONE dropped not_in_mission`), no death later.
+8. **Burst:** the probe sends `send` five times in 2 s: one death.
+9. **Already dead:** the probe sends while A is dead and waiting for the revert: dropped (`dead` or `cooldown`), no second death after the revert.
+10. **Invulnerable:** `/send DLTestA "Effect: Invulnerable (20 s)"` from the server console: the DeathLink is held (`kill N held: invulnerable`), A lives, dropped at 10 s; after the effect ends a new one kills. After a CE death plus revert during an Invulnerable timer the console prints `the player died: the Invulnerable timer ends` and a DeathLink is no longer held. Note R3 (does `unit_kill` bypass deathless) only if cheap.
+11. **Offline:** restart the server while A lives; A dies while offline: no Bounce on reconnect, telemetry `send dropped offline`; the probe's later `send` still works.
+12. Kill checks still count in the same session (milestones unchanged) and the `death` lines still have no player unit.
+13. **Regression:** the same seed without DeathLink behaves as before (all gates, a CE kill check).
+Record: R1 (every real death reaches `unit_death` exactly once; revert / restart / quit / complete never do; the multiplayer kill path is silent in the campaign), R2 (the kill works on foot and in a vehicle, nothing happens for a dead player), R3, R4 (informational), R5 (cutscene).
+
 ## If something goes wrong
 - The game won't start, or stays modded after a crash: verify the files in Steam (Halo MCC -> Properties ->
   Installed Files -> Verify integrity), as the upstream setup guide says.

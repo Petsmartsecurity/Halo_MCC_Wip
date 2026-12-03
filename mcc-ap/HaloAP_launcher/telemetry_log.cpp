@@ -193,6 +193,15 @@ namespace haloap {
             + ",\"result\":" + JsonString(applied ? "applied" : "skipped"));
     }
 
+    void TelemetryLog::Deathlink(const DeathlinkEvent& e) {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        std::string f = ",\"dir\":" + JsonString(e.dir) + ",\"result\":" + JsonString(e.result) + ",\"reason\":" + JsonString(e.reason)
+            + ",\"game\":" + JsonString(e.game) + ",\"mission\":" + JsonString(e.mission) + ",\"source\":" + JsonString(e.source);
+        if (e.ekf >= 0) f += ",\"ekf\":" + std::to_string(e.ekf);
+        if (e.tick >= 0) f += ",\"tick\":" + std::to_string(e.tick);
+        WriteLine("deathlink", f);
+    }
+
     void TelemetryLog::Death(const std::string& mission, const AiEvent& e) { Event(e, "death", mission); }
     void TelemetryLog::Erase(const std::string& mission, const AiEvent& e) { Event(e, "erase", mission); }
 

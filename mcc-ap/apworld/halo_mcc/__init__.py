@@ -94,6 +94,9 @@ class MCCWorld(World):
             data["odst_final_mission"] = self.odst_final_mission
             data["odst_beacon_checks"] = int(bool(self.options.odst_beacon_checks.value))
             data["odst_audio_log_checks"] = int(bool(self.options.odst_audio_log_checks.value))
+        if self.options.death_link:
+            # likewise only with DeathLink on (ADR-008), so every other seed's slot_data stays exactly what it was (the goldens)
+            data["death_link"] = 1
         return data
 
     def _slot_data(self) -> dict[str, Any]:

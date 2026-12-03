@@ -1,11 +1,14 @@
 {
  "cheat_deathless_player": "global",
  "game_speed": "function",
+ "if": "function",
  "list_get": "function",
  "physics_constants_reset": "function",
  "physics_set_gravity": "function",
  "players": "function",
  "set": "function",
  "unit": "function",
+ "unit_get_health": "function",
+ "unit_kill": "function",
  "unit_set_current_vitality": "function"
 }

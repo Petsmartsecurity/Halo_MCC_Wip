@@ -11,4 +11,6 @@
 namespace haloap {
     bool InstallKillHook(PipeClient* pipe);
     void UninstallKillHook();
+    // True when the unit_death detour is installed (DeathLink send needs it; it is optional and fail-closed).
+    bool KillHookUnitDeathInstalled();
 }  // namespace haloap

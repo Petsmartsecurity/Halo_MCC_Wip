@@ -6,6 +6,7 @@
 #include "shell_level_load.h"
 #include "h2_observe.h"
 #include "h2_observe_logic.h"
+#include "deathlink.h"
 #include <windows.h>
 #include <cstdio>
 #include <atomic>
@@ -23,6 +24,8 @@ namespace haloap {
         // The game whose hooks last reported "in mission" (None = no mission). CE and H2 each clear only their own report, so a late CE
         // unload can never end a Halo 2 mission (ADR-006 3).
         fx::Game g_game = fx::Game::None;
+        std::atomic<bool> g_ceLive{ false };  // g_game == Ce, readable without the lock (the unit_death detour, DeathLink)
+        uint32_t g_seenDeathSeq = 0;          // DeathLinkPlayerDeathSeq() as of the last tick
         bool g_loadPending = false;  // a mission load happened since the last tick: restart the queue's settle clock
         char g_h2Map[32] = {};       // mission code of the live H2 mission (GroupBlockedOnMap)
         h2::TickWatch g_h2Tick;      // checkpoint-revert detector (QA E0 M1); reset at every H2 mission boundary
@@ -79,7 +82,10 @@ namespace haloap {
         } else if (g_game == fx::Game::Ce) {
             g_game = fx::Game::None;
         }
+        g_ceLive.store(g_game == fx::Game::Ce);
     }
+
+    bool EffectsCeLive() { return g_ceLive.load(); }
 
     void EffectsSetH2InMission(bool inMission, const char* mapCode) {
         std::lock_guard<std::mutex> lock(g_mutex);
@@ -253,7 +259,16 @@ namespace haloap {
     void EffectsTick(PipeClient* pipe) {
         const uint64_t now = GetTickCount64();
         std::lock_guard<std::mutex> lock(g_mutex);
-        if (g_loadPending) { g_queue.OnMissionLoad(now); g_loadPending = false; }
+        if (g_loadPending) { g_queue.OnMissionLoad(now); DeathLinkOnMissionLoad(now); g_loadPending = false; }
+        // The player died (the unit_death detour bumped the counter): an Invulnerable timer is over with the death (effects are lost on
+        // death, QUESTIONS #15). Without this a stale timer would hold DeathLink for up to its remaining 20 s after the revert.
+        if (const uint32_t ds = DeathLinkPlayerDeathSeq(); ds != g_seenDeathSeq) {
+            g_seenDeathSeq = ds;
+            if (g_queue.GroupActive("deathless")) {
+                g_queue.EndGroup("deathless");
+                printf("[effects] the player died: the Invulnerable timer ends\n");
+            }
+        }
         PollNative(pipe, now);
         for (auto [id, index] : g_queue.TakeFoldedAcks()) Ack(pipe, id, index);  // folded by a failed apply (QA F1 m1)
         fx::Gate gate;
@@ -277,6 +292,8 @@ namespace haloap {
         } else {
             gate.engineReady = CanPostHaloScript();  // CE (or no mission: the queue holds anyway)
         }
+        // DeathLink (ADR-008): own state, own gates; never goes through the effect queue or its gap. Same lock as the post.
+        DeathLinkTick(pipe, now, g_game == fx::Game::Ce, g_game == fx::Game::H2, g_queue.GroupActive("deathless"), gate.coopHold);
         int h2Posts = 0;
         for (const auto& a : g_queue.Tick(now, gate)) {
             if (a.kind != fx::Action::Apply && a.game != gate.game) {  // an undo of the other game: waits for its game (QA F1 M1)

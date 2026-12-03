@@ -6,6 +6,8 @@
 #include "data/kill_map.h"
 #include "pipe_protocol.h"
 #include <atomic>
+#include <chrono>
+#include <random>
 #include <iostream>
 #include <vector>
 #include <set>
@@ -37,7 +39,143 @@ namespace haloap {
         }
     }
 
-    APBridge::APBridge() : m_killTracker(std::make_unique<KillTracker>(GetKillTables())) {}
+    namespace {
+        double MonoSeconds() {
+            return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+        }
+
+        // Text from the network onto the console: printable ASCII only, cut short.
+        std::string ConsoleSafe(const std::string& s, size_t max = 160) {
+            std::string o;
+            for (unsigned char c : s) {
+                if (o.size() >= max) { o += "..."; break; }
+                o += (c >= 0x20 && c < 0x7f) ? static_cast<char>(c) : '?';
+            }
+            return o;
+        }
+    }
+
+    APBridge::APBridge() : m_killTracker(std::make_unique<KillTracker>(GetKillTables())), m_deathPolicy([] {
+            std::random_device rd;
+            return MakeRunId((static_cast<uint64_t>(rd()) << 32) ^ rd() ^ static_cast<uint64_t>(std::chrono::steady_clock::now().time_since_epoch().count()));
+        }()) {}
+
+    void APBridge::TelemetryDeathlink(const char* dir, const std::string& result, const std::string& reason, const std::string& game,
+        const std::string& mission, const std::string& source, int ekf, int64_t tick) {
+        if (!m_telemetry) return;
+        TelemetryLog::DeathlinkEvent e;
+        e.dir = dir; e.result = result; e.reason = reason; e.game = game; e.mission = mission; e.source = source; e.ekf = ekf; e.tick = tick;
+        m_telemetry->Deathlink(e);
+    }
+
+    // Pipe thread. The local player died (DLL `DEATH:`). Decides, stores one pending report; the poll thread sends it.
+    void APBridge::HandleDeathReport(const DeathReport& r) {
+        SendVerdict v;
+        {
+            std::lock_guard<std::mutex> lock(m_deathMutex);
+            v = m_deathPolicy.OnDeathReport(m_deathLinkOn.load(), m_slotConnected.load(), MonoSeconds());
+            if (v == SendVerdict::Send) {
+                m_deathPending.have = true;
+                m_deathPending.mission = m_mission;
+                m_deathPending.game = r.game;
+                m_deathPending.ekf = r.ekf;
+                m_deathPending.tick = r.tick;
+            }
+        }
+        if (v != SendVerdict::Send) {
+            TelemetryDeathlink("send", "dropped", SendVerdictReason(v), r.game, m_mission, "", static_cast<int>(r.ekf), r.tick);
+            if (v != SendVerdict::Off) std::cout << "[ap] DeathLink: your death was not sent (" << SendVerdictReason(v) << ")\n";
+        }
+    }
+
+    // Poll thread. Sends the pending death report, if any, as a DeathLink Bounce.
+    void APBridge::FlushDeathReport() {
+        PendingDeath p;
+        {
+            std::lock_guard<std::mutex> lock(m_deathMutex);
+            if (!m_deathPending.have) return;
+            p = m_deathPending;
+            m_deathPending = PendingDeath();
+        }
+        if (!m_client || !m_deathLinkOn.load() || !m_slotConnected.load()) {
+            TelemetryDeathlink("send", "dropped", "offline", p.game, p.mission, "", static_cast<int>(p.ekf), p.tick);
+            return;
+        }
+        const double t = m_client->get_server_time();
+        {
+            std::lock_guard<std::mutex> lock(m_deathMutex);
+            m_deathPolicy.NoteSent(t);  // before the send: the server's echo of it is then recognised
+        }
+        nlohmann::json data = { {"time", t}, {"source", m_slot}, {"cause", DeathCause(m_slot, p.mission, p.game)},
+                                {"haloap_id", m_deathPolicy.RunId()} };
+        if (m_client->Bounce(data, {}, {}, { "DeathLink" })) {
+            std::cout << "[ap] DeathLink sent: " << data["cause"].get<std::string>() << "\n";
+            TelemetryDeathlink("send", "sent", "", p.game, p.mission, m_slot, static_cast<int>(p.ekf), p.tick);
+        } else {
+            std::cout << "[ap] DeathLink not sent (not connected)\n";
+            TelemetryDeathlink("send", "dropped", "send_failed", p.game, p.mission, "", static_cast<int>(p.ekf), p.tick);
+        }
+    }
+
+    // Poll thread. A Bounced packet; only DeathLink ones matter. Forwarded as `DEATHLINK: <seq>` when the policy allows.
+    void APBridge::OnBounced(const nlohmann::json& packet) {
+        BounceInfo b;
+        if (packet.contains("tags") && packet["tags"].is_array())
+            for (const auto& t : packet["tags"]) if (t.is_string() && t.get<std::string>() == "DeathLink") b.hasDeathLinkTag = true;
+        if (packet.contains("data") && packet["data"].is_object()) {
+            const auto& d = packet["data"];
+            if (d.contains("time") && d["time"].is_number()) { b.timeIsNumber = true; b.time = d["time"].get<double>(); }
+            if (d.contains("source") && d["source"].is_string()) b.source = d["source"].get<std::string>();
+            if (d.contains("cause") && d["cause"].is_string()) b.cause = d["cause"].get<std::string>();
+            if (d.contains("haloap_id") && d["haloap_id"].is_string()) b.haloapId = d["haloap_id"].get<std::string>();
+        }
+        RecvVerdict v;
+        std::string mission;
+        {
+            std::lock_guard<std::mutex> lock(m_deathMutex);
+            v = m_deathPolicy.OnBounce(b, m_deathLinkOn.load(), MonoSeconds());
+            mission = m_deathMission;
+        }
+        if (v == RecvVerdict::NotDeathLink) return;
+        const std::string source = ConsoleSafe(b.source, 64);
+        if (v != RecvVerdict::Forward) {
+            TelemetryDeathlink("recv", "dropped", RecvVerdictReason(v), "", mission, source);
+            if (v == RecvVerdict::Cooldown || v == RecvVerdict::BadTime)
+                std::cout << "[ap] DeathLink from " << source << " ignored (" << RecvVerdictReason(v) << ")\n";
+            return;
+        }
+        std::cout << "[ap] DeathLink from " << source << ": " << ConsoleSafe(b.cause) << "\n";
+        if (!m_pipeUp.load() || !m_sendToDll) {
+            std::cout << "[ap] DeathLink dropped: the game is not running\n";
+            TelemetryDeathlink("recv", "dropped", "no_game", "", mission, source);
+            return;
+        }
+        const uint32_t seq = ++m_deathSeq;
+        m_sendToDll(DeathlinkMessage(seq));
+        TelemetryDeathlink("recv", "forwarded", "", "", mission, source);
+    }
+
+    void APBridge::SyncDeathMission() {
+        std::lock_guard<std::mutex> lock(m_deathMutex);
+        m_deathMission = m_mission;
+    }
+
+    void APBridge::NoteDeathlinkCaps() {
+        if (!m_deathLinkOn.load() || !m_capsKnown.load()) return;
+        std::string why;
+        {
+            std::lock_guard<std::mutex> lock(m_deathMutex);
+            why = m_capsWhy;
+        }
+        if (!m_capsSend.load()) {
+            std::cout << "[ap] DeathLink send unavailable in this game (" << why << "): your deaths will not be sent\n";
+            TelemetryDeathlink("send", "unavailable", why, "", "");
+        }
+        if (!m_capsRecv.load()) {
+            std::cout << "[ap] DeathLink receive unavailable in this game (" << why << "): you will not be killed\n";
+            TelemetryDeathlink("recv", "unavailable", why, "", "");
+        }
+    }
 
     // Caller holds m_killMutex. Sends the earned IDs that are locations of this slot; the rest (e.g. a milestone
     // above the seed's cap) are dropped. SendLocation only queues + persists, so it is safe from either thread.
@@ -132,6 +270,7 @@ namespace haloap {
         m_client->set_slot_refused_handler([this](const std::list<std::string>& reasons) { OnSlotRefused(reasons); });
         m_client->set_items_received_handler([this](const std::list<APClient::NetworkItem>& items) { OnItemsReceived(items); });
         m_client->set_print_json_handler([this](const APClient::PrintJSONArgs& args) { OnPrintJson(args); });
+        m_client->set_bounced_handler([this](const nlohmann::json& packet) { OnBounced(packet); });
         m_client->set_location_checked_handler([this](const std::list<int64_t>& locs) { OnLocationChecked(locs); });
         // Without this, apclientpp marks our own checks done locally and never reports the server's echo,
         // so pending checks would never be confirmed during a session (Phase 2 QA B1).
@@ -145,6 +284,7 @@ namespace haloap {
         if (m_stopped.load()) return;
         if (m_client) {
             m_client->poll();
+            FlushDeathReport();
             if (m_flushRequested.load() || m_goalRequested.load()) FlushPending();
         }
     }
@@ -155,6 +295,7 @@ namespace haloap {
         m_client.reset();
         m_socketConnected.store(false);
         m_slotConnected.store(false);
+        m_deathLinkOn.store(false);
     }
 
     bool APBridge::HandleDllMessage(const std::string& message) {
@@ -168,6 +309,7 @@ namespace haloap {
             const std::string& missionCode = *parsedCode;
             if (m_telemetry) m_telemetry->MissionEnd(missionCode, "won");
             m_mission.clear();  // events until the next valid MISSION_LOAD have no mission
+            SyncDeathMission();
             {
                 std::lock_guard<std::mutex> lock(m_killMutex);
                 m_killTracker->OnMissionLoad("");
@@ -254,7 +396,36 @@ namespace haloap {
             }
             return true;
         }
+        if (message.rfind("DEATH: ", 0) == 0) {
+            if (auto d = ParseDeathReport(message)) HandleDeathReport(*d);
+            else std::cerr << "[ap] malformed DEATH message ignored\n";
+            return true;
+        }
+        if (message.rfind("DEATHLINK_DONE: ", 0) == 0) {
+            if (auto d = ParseDeathlinkDone(message)) {
+                std::cout << "[ap] DeathLink " << d->seq << ": " << d->result << (d->reason.empty() ? "" : " (" + d->reason + ")") << "\n";
+                std::string mission;
+                { std::lock_guard<std::mutex> lock(m_deathMutex); mission = m_deathMission; }
+                TelemetryDeathlink("recv", d->result, d->reason, "", mission);
+            } else {
+                std::cerr << "[ap] malformed DEATHLINK_DONE message ignored\n";
+            }
+            return true;
+        }
+        if (message.rfind("DEATHLINK_CAPS: ", 0) == 0) {
+            if (auto c = ParseDeathlinkCaps(message)) {
+                { std::lock_guard<std::mutex> lock(m_deathMutex); m_capsWhy = c->why; }
+                m_capsSend.store(c->send);
+                m_capsRecv.store(c->recv);
+                m_capsKnown.store(true);
+                NoteDeathlinkCaps();
+            } else {
+                std::cerr << "[ap] malformed DEATHLINK_CAPS message ignored\n";
+            }
+            return true;
+        }
         if (message.rfind("HELLO", 0) == 0) {
+            m_capsKnown.store(false);  // a (re)started DLL reports its DeathLink support again after install
             // The DLL sends HELLO once when its pipe connects; a second HELLO means it reconnected.
             NotePipeState(true);
             return false;  // keep existing "not handled" behaviour for HELLO
@@ -269,6 +440,7 @@ namespace haloap {
             } else {
                 m_mission.clear();  // don't tag later events with the previous mission
             }
+            SyncDeathMission();
             {
                 std::lock_guard<std::mutex> lock(m_killMutex);
                 // new run: per-run kill count resets; a Halo 2 mission has no kill table, so track nothing
@@ -479,6 +651,12 @@ namespace haloap {
     void APBridge::OnSocketDisconnected() {
         m_socketConnected.store(false);
         m_slotConnected.store(false);
+        m_deathLinkOn.store(false);  // the tag is re-added by OnSlotConnected on the next connect
+        {
+            std::lock_guard<std::mutex> lock(m_deathMutex);
+            m_deathPolicy.OnDisconnect();
+            m_deathPending = PendingDeath();  // a death is never replayed after a reconnect
+        }
         m_inFlight.clear();  // anything unconfirmed gets resent after reconnect
         std::cout << "[ap] socket disconnected (will auto-reconnect)\n";
     }
@@ -596,6 +774,18 @@ namespace haloap {
             std::cout << "[ap] kill_milestone_interval = " << interval << ", kill_infection_interval = " << infection << ", kill_species_checks = " << speciesOn << "\n";
             // Everything earned so far under these settings (kills before the slot connected) is sent now.
             SendKillChecks(m_killTracker->SetConfig(interval, speciesOn, infection));
+        }
+        // DeathLink (ADR-008): the option arrives in slot_data, after the (tagless) Connect, so the tag is added now with ConnectUpdate.
+        {
+            const bool dl = slotData.contains("death_link") && slotData["death_link"].is_number_integer() && slotData["death_link"].get<int>() == 1;
+            m_deathLinkOn.store(dl);
+            if (dl) {
+                m_client->ConnectUpdate(false, 0, true, { "DeathLink" });  // the whole tag list: Connect sent none
+                std::cout << "[ap] DeathLink tag added (death_link is on in this seed)\n";
+                NoteDeathlinkCaps();
+            } else {
+                std::cout << "[ap] death_link = 0\n";
+            }
         }
         m_slotConnected.store(true);
         m_flushRequested.store(true);

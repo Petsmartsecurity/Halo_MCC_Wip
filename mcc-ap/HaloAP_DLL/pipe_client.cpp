@@ -2,6 +2,7 @@
 #include "item_handler.h"
 #include "hooks/skull_hook.h"
 #include "hooks/effects.h"
+#include "hooks/deathlink.h"
 #include "hooks/module_observer.h"
 #include "hooks/gen3_lock_logic.h"
 #include "shared/observe_setting.h"
@@ -242,6 +243,12 @@ void PipeClient::HandleMessage(const std::string& message)
     if (message.rfind("EFFECT: ", 0) == 0)
     {
         haloap::EffectsOnMessage(this, message);
+        return;
+    }
+
+    if (message.rfind("DEATHLINK: ", 0) == 0)
+    {
+        haloap::DeathLinkOnMessage(this, message);
         return;
     }
 

@@ -4,6 +4,7 @@
 
 #include <chrono>
 #include <fstream>
+#include <cstdint>
 #include <mutex>
 #include <string>
 
@@ -47,6 +48,19 @@ namespace haloap {
         // An effect item the DLL applied (EFFECT_APPLIED) or could never apply (EFFECT_SKIPPED): {"ev":"effect",...}. Does not
         // change `gen`.
         void Effect(const std::string& mission, int64_t id, int index, bool applied);
+
+        // A DeathLink event (ADR-008): {"ev":"deathlink","dir":"send|recv","result":...}. Does not change `gen`.
+        struct DeathlinkEvent {
+            std::string dir;     // "send" | "recv"
+            std::string result;  // sent | dropped | forwarded | posted | applied | not_observed
+            std::string reason;  // why (dropped / not_observed), may be empty
+            std::string game;    // ce | h2 | h3, may be empty
+            std::string mission; // current mission code, may be empty
+            std::string source;  // recv: the dying player's slot name, may be empty
+            int ekf = -1;        // send: unit kill flags, -1 = n/a
+            int64_t tick = -1;   // send: game tick, -1 = n/a
+        };
+        void Deathlink(const DeathlinkEvent& e);
 
         // Path of the open file, empty until the first write succeeded.
         std::string Path();

@@ -486,10 +486,108 @@ static void TestTelemetry() {
     fs::remove_all(dir, ec);
 }
 
+static void TestDeathlinkProtocol() {
+    // DLL -> launcher DEATH (strict: every key once, any order, hex ranges, no junk)
+    auto d = ParseDeathReport("DEATH: game=ce unit=0xe1a40021 ekf=0x00 tick=8812");
+    CHECK(d && d->game == "ce" && d->unit == 0xe1a40021u && d->ekf == 0 && d->tick == 8812u);
+    auto d2 = ParseDeathReport("DEATH: tick=1 ekf=0x40 unit=0x00010002 game=h3");
+    CHECK(d2 && d2->game == "h3" && d2->ekf == 0x40 && d2->unit == 0x00010002u && d2->tick == 1u);
+    CHECK(ParseDeathReport("DEATH: game=h2 unit=0xffffffff ekf=0xff tick=4294967295"));
+    CHECK(!ParseDeathReport("DEATH: game=ce unit=0x1 ekf=0x00"));                       // missing tick
+    CHECK(!ParseDeathReport("DEATH: game=ce unit=0x1 ekf=0x00 tick=1 tick=2"));         // repeated key
+    CHECK(!ParseDeathReport("DEATH: game=ce unit=0x1 ekf=0x00 tick=1 extra=1"));        // unknown key, 5 pairs
+    CHECK(!ParseDeathReport("DEATH: game=ce unit=0x1 ekf=0x00 tick=1 "));               // trailing space
+    CHECK(!ParseDeathReport("DEATH: game=ce  unit=0x1 ekf=0x00 tick=1"));               // double space
+    CHECK(!ParseDeathReport("DEATH: game=ce unit=0x1 ekf=0x00 tick=1\n"));              // trailing junk
+    CHECK(!ParseDeathReport("DEATH: game=odst unit=0x1 ekf=0x00 tick=1"));              // unknown game
+    CHECK(!ParseDeathReport("DEATH: game=CE unit=0x1 ekf=0x00 tick=1"));
+    CHECK(!ParseDeathReport("DEATH: game=ce unit=0x100000000 ekf=0x00 tick=1"));        // unit > u32
+    CHECK(!ParseDeathReport("DEATH: game=ce unit=0x1 ekf=0x100 tick=1"));               // ekf > 0xFF
+    CHECK(!ParseDeathReport("DEATH: game=ce unit=0x1 ekf=-1 tick=1"));
+    CHECK(!ParseDeathReport("DEATH: game=ce unit=0x1 ekf=0x00 tick=4294967296"));
+    CHECK(!ParseDeathReport("DEATH: game=ce unit=zz ekf=0x00 tick=1"));
+    CHECK(!ParseDeathReport("DEATH: game= unit=0x1 ekf=0x00 tick=1"));
+    CHECK(!ParseDeathReport("DEATH:game=ce unit=0x1 ekf=0x00 tick=1"));
+    CHECK(!ParseDeathReport("KILL: game=ce unit=0x1 ekf=0x00 tick=1"));
+    CHECK(!ParseDeathReport(""));
+
+    // launcher -> DLL DEATHLINK: <seq>, round trip
+    CHECK(DeathlinkMessage(7) == "DEATHLINK: 7");
+    CHECK(ParseDeathlinkMessage(DeathlinkMessage(1)) == 1u);
+    CHECK(ParseDeathlinkMessage(DeathlinkMessage(999999999)) == 999999999u);
+    CHECK(ParseDeathlinkMessage("DEATHLINK: 42") == 42u);
+    CHECK(!ParseDeathlinkMessage("DEATHLINK: 0"));
+    CHECK(!ParseDeathlinkMessage("DEATHLINK: -1"));
+    CHECK(!ParseDeathlinkMessage("DEATHLINK: +1"));
+    CHECK(!ParseDeathlinkMessage("DEATHLINK: 1 "));
+    CHECK(!ParseDeathlinkMessage("DEATHLINK: 1 2"));
+    CHECK(!ParseDeathlinkMessage("DEATHLINK: 0x10"));
+    CHECK(!ParseDeathlinkMessage("DEATHLINK: 1000000000"));   // > 9 digits
+    CHECK(!ParseDeathlinkMessage("DEATHLINK: "));
+    CHECK(!ParseDeathlinkMessage("DEATHLINK:5"));
+    CHECK(!ParseDeathlinkMessage("DEATHLINK_DONE: 5 applied"));  // the prefixes do not collide
+
+    // DLL -> launcher DEATHLINK_DONE (telemetry)
+    auto a = ParseDeathlinkDone("DEATHLINK_DONE: 3 applied");
+    CHECK(a && a->seq == 3 && a->result == "applied" && a->reason.empty());
+    auto p = ParseDeathlinkDone("DEATHLINK_DONE: 4 posted");
+    CHECK(p && p->result == "posted");
+    CHECK(ParseDeathlinkDone("DEATHLINK_DONE: 4 not_observed"));
+    auto dr = ParseDeathlinkDone("DEATHLINK_DONE: 5 dropped not_in_mission");
+    CHECK(dr && dr->seq == 5 && dr->result == "dropped" && dr->reason == "not_in_mission");
+    CHECK(!ParseDeathlinkDone("DEATHLINK_DONE: 5 dropped"));              // dropped needs a reason
+    CHECK(!ParseDeathlinkDone("DEATHLINK_DONE: 5 dropped Bad-Reason"));
+    CHECK(!ParseDeathlinkDone("DEATHLINK_DONE: 5 dropped " + std::string(25, 'a')));
+    CHECK(!ParseDeathlinkDone("DEATHLINK_DONE: 5 applied extra"));         // only dropped carries a reason
+    CHECK(!ParseDeathlinkDone("DEATHLINK_DONE: 0 applied"));
+    CHECK(!ParseDeathlinkDone("DEATHLINK_DONE: 5 exploded"));
+    CHECK(!ParseDeathlinkDone("DEATHLINK_DONE: 5"));
+    CHECK(!ParseDeathlinkDone("DEATHLINK_DONE: 5  applied"));
+    CHECK(!ParseDeathlinkDone("DEATHLINK_DONE: x applied"));
+
+    // DLL -> launcher DEATHLINK_CAPS
+    auto c = ParseDeathlinkCaps("DEATHLINK_CAPS: send=1 recv=0 why=no_post_channel");
+    CHECK(c && c->send && !c->recv && c->why == "no_post_channel");
+    auto c2 = ParseDeathlinkCaps("DEATHLINK_CAPS: why=ok recv=1 send=1");
+    CHECK(c2 && c2->send && c2->recv && c2->why == "ok");
+    CHECK(!ParseDeathlinkCaps("DEATHLINK_CAPS: send=1 recv=1"));
+    CHECK(!ParseDeathlinkCaps("DEATHLINK_CAPS: send=2 recv=1 why=ok"));
+    CHECK(!ParseDeathlinkCaps("DEATHLINK_CAPS: send=1 recv=1 why=OK"));
+    CHECK(!ParseDeathlinkCaps("DEATHLINK_CAPS: send=1 send=1 why=ok"));
+    CHECK(!ParseDeathlinkCaps("DEATHLINK_CAPS: send=1 recv=1 why=ok junk"));
+    CHECK(!ParseDeathlinkCaps("DEATHLINK_CAPS: send=1 recv=1 why="));
+}
+
+static void TestDeathlinkTelemetry() {
+    namespace fs = std::filesystem;
+    fs::path dir = fs::temp_directory_path() / ("haloap_dlt_" + std::to_string(
+        std::chrono::steady_clock::now().time_since_epoch().count()));
+    fs::create_directories(dir);
+    {
+        TelemetryLog log(dir.string() + "/", "b", "0.1");
+        log.MissionLoad("a10");
+        TelemetryLog::DeathlinkEvent e;
+        e.dir = "send"; e.result = "sent"; e.game = "ce"; e.mission = "a10"; e.source = "Me\"x"; e.ekf = 0x40; e.tick = 77;
+        log.Deathlink(e);
+        TelemetryLog::DeathlinkEvent r;
+        r.dir = "recv"; r.result = "dropped"; r.reason = "own_echo";
+        log.Deathlink(r);
+        std::string got = NormT(ReadAll(log.Path()));
+        CHECK(got.find("{\"ev\":\"deathlink\",\"t\":N,\"gen\":1,\"dir\":\"send\",\"result\":\"sent\",\"reason\":\"\",\"game\":\"ce\","
+            "\"mission\":\"a10\",\"source\":\"Me\\\"x\",\"ekf\":64,\"tick\":77}\n") != std::string::npos);
+        CHECK(got.find("\"dir\":\"recv\",\"result\":\"dropped\",\"reason\":\"own_echo\",\"game\":\"\",\"mission\":\"\",\"source\":\"\"}\n") != std::string::npos);
+        if (got.find("deathlink") == std::string::npos) std::printf("got:\n%s\n", got.c_str());
+    }
+    std::error_code ec;
+    fs::remove_all(dir, ec);
+}
+
 int main() {
     TestAiEvent();
     TestSwarmEvent();
     TestTelemetry();
+    TestDeathlinkProtocol();
+    TestDeathlinkTelemetry();
     TestReconcile();
     TestLocationChecked();
     TestMissionComplete();

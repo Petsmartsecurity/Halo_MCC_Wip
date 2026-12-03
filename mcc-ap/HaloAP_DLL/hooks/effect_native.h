@@ -26,6 +26,16 @@ namespace haloap {
     // The slot shared with the detour (worker thread side: Request / Take / Cancel).
     fx::OpSlot& NativeSlot();
 
+    // DeathLink (ADR-008). Both are plain guarded reads, never a game call from the worker thread.
+    // Worker thread: the cutscene byte [cinematic state + 10]. One SEH-guarded read with halo1.dll pinned and identity-checked.
+    // 1 = cutscene, 0 = none, -1 = unreadable (not installed, module changed, fault): callers fail closed.
+    int NativeCutsceneState(bool pin = true);   // pin = false only on the game thread inside a halo1 detour
+    // Game thread only (the unit_death detour): player 0's unit handle through the engine's own player lookup, SEH-guarded.
+    // False when the natives are not installed or nothing is readable (then the unit is not a player's, nothing is reported).
+    bool NativePlayerUnit(uint32_t* unit);
+    // True when both of the above can work (the natives resolved): DeathLink send / receive availability.
+    bool NativePlayerReadable();
+
     // Name of the weapon tag the last drop created (empty before the first drop); the future on-screen notice names it.
     const char* NativeLastDropName();
 }

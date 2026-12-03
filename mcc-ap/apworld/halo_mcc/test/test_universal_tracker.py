@@ -39,6 +39,7 @@ COMBOS = [
                    "odst_audio_log_checks": True}),
     ("all_four_one_final", {**BOTH, "h3_enabled": True, "odst_enabled": True, "goal_mode": "one_final", "odst_final_mission": "random_choice",
                             "h3_final_mission": "random_choice", "odst_beacon_checks": True}),
+    ("ce_deathlink", {"death_link": True}),
     ("all_three_one_final", {**BOTH, "h3_enabled": True, "goal_mode": "one_final", "h3_final_mission": "random_choice"}),
 ]
 

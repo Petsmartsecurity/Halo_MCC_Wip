@@ -20,6 +20,8 @@ $cmd += " && cl /nologo /std:c++20 /EHsc /W4 /WX /I`"$dll`" /Fe`"$out\test_effec
 $cmd += " && cl /nologo /std:c++20 /EHsc /W4 /WX /I`"$dll`" /Fe`"$out\test_effect_native.exe`" `"$root\mcc-ap\tests\test_effect_native.cpp`" && `"$out\test_effect_native.exe`""
 $cmd += " && cl /nologo /std:c++20 /EHsc /W4 /WX /I`"$dll`" /Fe`"$out\test_skull_live.exe`" `"$root\mcc-ap\tests\test_skull_live.cpp`" && `"$out\test_skull_live.exe`""
 $cmd += " && cl /nologo /std:c++20 /EHsc /W4 /WX /I`"$src`" /I`"$root\mcc-ap\HaloAP_Shared`" /Fe`"$out\test_effect_cursor.exe`" `"$root\mcc-ap\tests\test_effect_cursor.cpp`" `"$src\effect_cursor.cpp`" `"$src\pipe_protocol.cpp`" && `"$out\test_effect_cursor.exe`""
+$cmd += " && cl /nologo /std:c++20 /EHsc /W4 /WX /I`"$dll`" /Fe`"$out\test_deathlink_logic.exe`" `"$root\mcc-ap\tests\test_deathlink_logic.cpp`" && `"$out\test_deathlink_logic.exe`""
+$cmd += " && cl /nologo /std:c++20 /EHsc /W4 /WX /I`"$src`" /Fe`"$out\test_deathlink_policy.exe`" `"$root\mcc-ap\tests\test_deathlink_policy.cpp`" `"$src\deathlink_policy.cpp`" && `"$out\test_deathlink_policy.exe`""
 Push-Location $out   # object files land in the cwd
 try { $log = cmd /c $cmd 2>&1; $code = $LASTEXITCODE } finally { Pop-Location }
 $log | Select-Object -Last 12

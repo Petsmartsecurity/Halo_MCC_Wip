@@ -1,6 +1,6 @@
 # ADR-008: DeathLink (CE first, then Halo 2 and Halo 3)
 
-Status: **proposed** (draft from step DL0, 2026-12-02; revised after Opus QA `docs/stage-reports/dl0-deathlink-qa.md`, GO-with-fixes; the user's answer to QUESTIONS #29 pending). Nothing here is built.
+Status: **proposed** (draft from step DL0, 2026-12-02; revised after Opus QA `docs/stage-reports/dl0-deathlink-qa.md`, GO-with-fixes; the user's answer to QUESTIONS #29 pending). DL1 (Halo CE) built 2026-12-03, `docs/stage-reports/dl1-deathlink.md`; H2/H3 not built.
 Evidence and tags (V/H/R): `docs/research/deathlink.md`. Builds on ADR-005/006 (effects queue, gates, post paths) and ADR-003 (kill hook, `unit_death`).
 
 ## Context
@@ -27,3 +27,14 @@ Invulnerable blocks the kill; mission-scripted (0x20) player kills do not send; 
 - A new first-of-its-kind player-death hook path and a kill write path enter the game: hence T2 and the R1/R2 checks before friends get it.
 - The apworld option exists before H2/H3 support; until DL2/DL3 the DLL answers `dropped game` there and the YAML text says CE only.
 - Dependency: H3 receive needs an H3 post path (8.H3.FX or DL3 builds the `HS:` channel use itself).
+
+## Amendments (DL1 build, 2026-12-03)
+- Pipe `DEATHLINK_DONE: <seq> <result>[ <reason>]`: result `posted` (kill line posted), `applied` (the echo token consumed the resulting death), `not_observed` (window ended with no death), `dropped <reason>` (`pending`, `cooldown`, `dead`, `not_in_mission`, `game`, `ttl`).
+- `DEATHLINK_CAPS` recv=1 means the player/cinematic natives resolved; whether the post channel is ready is decided per kill by the `engine` gate (held, then dropped at the TTL), not at install.
+- "Dead" for a received DeathLink = within 5 s of the player's last death (no revive signal exists in CE); the posted line's own health check covers the rest.
+- `EndGroup("deathless")` runs on every real player death regardless of DeathLink (the effect is lost on death, QUESTIONS #15).
+- Unreadable cutscene byte: receive holds, send does not report (fail closed both ways).
+- QA fixes (2026-12-03): a pending kill is dropped as `died` when the player dies after receipt (a natural death, then a revert, must not be followed by our kill); the echo token only consumes a death with the scripted-kill flag (`ekf & 0x20`), so a real death inside the 5 s window is reported normally; `DEATHLINK_CAPS` is re-sent when the pipe reconnects; the game-thread cutscene read skips the loader pin and the detour looks the player up once.
+- The load screen between two missions (after `MISSION_COMPLETE`, before the next load hook) counts as "not in a mission": a DeathLink there is dropped at once (#29 c).
+- `playerHandle` returns the first player WITH a unit, the kill line uses `(list_get (players) 0)`: equal in single player; revisit for co-op (DL2, #18).
+- DONE reasons also include `died`.

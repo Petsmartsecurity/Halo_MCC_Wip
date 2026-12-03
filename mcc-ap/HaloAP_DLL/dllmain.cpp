@@ -22,6 +22,7 @@
 #include "hooks/odst_observe.h"
 #include "hooks/reach_observe.h"
 #include "hooks/effects.h"
+#include "hooks/deathlink.h"
 #include "hooks/effect_native.h"
 #include "hooks/skull_live.h"
 
@@ -82,6 +83,7 @@ namespace
             printf("Kill hook not installed: kill events (telemetry / killsanity) are off this session.\n");
         }
         haloap::InstallNativeEffects();  // effect items, phase B: logs its own failures; native items then skip cleanly
+        haloap::DeathLinkSendCaps(g_pipe, haloap::KillHookUnitDeathInstalled());  // DeathLink (ADR-008): what this game can do
     }
 
     void UninstallHalo1Hooks()

@@ -241,6 +241,18 @@ namespace fx {
             return out;
         }
 
+        // DeathLink (ADR-008): is a timed effect of this undo group running (e.g. "deathless" = Invulnerable)?
+        bool GroupActive(const std::string& group) const { return m_active.count(group) != 0; }
+        // The player died: a timed effect of this group is over (the effect is lost with the death, QUESTIONS #15). Its timer ends and its
+        // neutral command is queued once for the next playable window (like a mission change would), so a stale timer neither blocks
+        // DeathLink nor leaves the effect on. No-op when the group is not active.
+        void EndGroup(const std::string& group) {
+            auto it = m_active.find(group);
+            if (it == m_active.end()) return;
+            m_cleanup.insert({ it->second.game, it->second.undo, group });
+            m_active.erase(it);
+        }
+
         size_t Pending() const { return m_pending.size(); }
         size_t ActiveTimers() const { return m_active.size(); }
         size_t DeferredUndos() const { return m_cleanup.size(); }

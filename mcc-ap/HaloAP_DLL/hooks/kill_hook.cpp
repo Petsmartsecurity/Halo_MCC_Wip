@@ -6,6 +6,9 @@
 #include <cstdint>
 #include <cstring>
 #include "module_observer.h"
+#include "deathlink.h"
+#include "effect_native.h"
+#include "effects.h"
 
 // Verified against halo1.dll build 2025.08.16.178512.1 (docs/research/h1-kill-path.md section 5).
 // Each signature matches exactly once (gate: hook-patterns), and tools/h1/ce_symbols.py re-resolves the patterns and
@@ -257,7 +260,24 @@ namespace haloap {
 
         // unit_death(unit, feign, p3, p4). Log-only: reads, calls the original with the untouched arguments, sends one line.
         // A feign (dl != 0) is not a death; a unit with no swarm actor is not a swarm member; inside actor_erase it is a removal.
+        // The unit's kill flags for DeathLink, SEH-guarded (0xFF = unreadable).
+        uint32_t SafeKillFlags(uint32_t unit) {
+            __try {
+                return UnitKillFlags(unit);
+            }
+            __except (EXCEPTION_EXECUTE_HANDLER) {
+                return 0xFF;
+            }
+        }
+
         void DetourUnitDeath(uint64_t unit, uint64_t feign, uint64_t p3, uint64_t p4) {
+            // DeathLink (ADR-008): player 0's unit dies. Read BEFORE the original, reported by deathlink.cpp (never blocks: SendAsync).
+            // The player is not an actor, so the swarm check below and actor_died never see it.
+            {
+                uint32_t pu;
+                if (NativePlayerUnit(&pu) && pu == static_cast<uint32_t>(unit))
+                    DeathLinkOnUnitDeath(g_pipe, pu, SafeKillFlags(pu), (feign & 0xFF) != 0, t_eraseDepth != 0);
+            }
             SwarmInfo w;
             bool swarm = (feign & 0xFF) == 0 && t_eraseDepth == 0 && ReadSwarm(static_cast<uint32_t>(unit), &w);
             g_origUnitDeath(unit, feign, p3, p4);
@@ -343,6 +363,8 @@ namespace haloap {
         InstallSwarmHook(halo1);  // optional and log-only: any failure leaves the kill hook as it is
         return true;
     }
+
+    bool KillHookUnitDeathInstalled() { return g_unitDeathTarget != nullptr; }
 
     void UninstallKillHook() {
         if (g_unitDeathTarget) {  // first: stop reporting swarm deaths

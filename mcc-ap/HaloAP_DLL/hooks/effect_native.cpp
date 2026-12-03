@@ -112,6 +112,7 @@ namespace haloap {
         std::atomic<uint32_t> g_available{ 0 };  // bit per fx::Op
         std::atomic<bool> g_hooked{ false };
         void* g_gatewayTarget = nullptr;
+        HMODULE g_nativeMod = nullptr;  // halo1.dll the natives were resolved against (DeathLink reads pin and compare it)
         fx::OpSlot g_slot;
         char g_lastDrop[128] = "";
         int g_threadLogs = 0;
@@ -478,6 +479,7 @@ namespace haloap {
             return false;
         }
         g_gatewayTarget = const_cast<uint8_t*>(ev);
+        g_nativeMod = h;
         g_hooked.store(true);
 
         const bool ammo = N.tagData && N.setAmmo && N.battery && N.weaponMark;
@@ -495,6 +497,49 @@ namespace haloap {
         for (int i = 1; i < static_cast<int>(Op::Count); i++)
             if (!((mask >> i) & 1u)) printf("[effects-native] op %s disabled (missing native)\n", fx::OpLabel(static_cast<Op>(i)));
         return true;
+    }
+
+    // ---- DeathLink accessors (plain C helpers: __try needs no objects with destructors) --------------------------------------------
+    static int ReadCutsceneByte(uint8_t** var) {
+        __try {
+            uint8_t* cin = *var;
+            if (!cin) return -1;
+            return cin[10] != 0 ? 1 : 0;
+        } __except (EXCEPTION_EXECUTE_HANDLER) {
+            return -1;
+        }
+    }
+
+    static bool ReadPlayerUnit(void** playersVar, uint32_t* unit) {
+        __try {
+            void* arr = *playersVar;
+            if (!arr) return false;
+            const uint32_t player = N.playerHandle();
+            if (player == 0xFFFFFFFFu) return false;
+            uint8_t* d = static_cast<uint8_t*>(N.datum(arr, static_cast<int32_t>(player)));
+            if (!d) return false;
+            *unit = *reinterpret_cast<uint32_t*>(d + kPlayerUnit);
+            return *unit != 0xFFFFFFFFu;
+        } __except (EXCEPTION_EXECUTE_HANDLER) {
+            return false;
+        }
+    }
+
+    int NativeCutsceneState(bool pinModule) {
+        if (!g_hooked.load() || !g_nativeMod || !N.cinematicVar) return -1;
+        if (!pinModule) return ReadCutsceneByte(N.cinematicVar);
+        obs::Pin pin;  // the module cannot unload between the identity check and the read
+        if (!pin.Acquire("halo1.dll", g_nativeMod)) return -1;
+        return ReadCutsceneByte(N.cinematicVar);
+    }
+
+    bool NativePlayerUnit(uint32_t* unit) {
+        if (!unit || !g_hooked.load() || !N.playersVar || !N.playerHandle || !N.datum) return false;
+        return ReadPlayerUnit(N.playersVar, unit);
+    }
+
+    bool NativePlayerReadable() {
+        return g_hooked.load() && N.playersVar && N.playerHandle && N.datum && N.cinematicVar;
     }
 
     void UninstallNativeEffects() {

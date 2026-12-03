@@ -5,6 +5,7 @@ import pathlib, re, unittest
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 H = (ROOT / 'mcc-ap/HaloAP_launcher/compat.h').read_text(encoding='utf-8')
 INIT = (ROOT / 'mcc-ap/apworld/halo_mcc/__init__.py').read_text(encoding='utf-8')
+GEN = (ROOT / 'mcc-ap/apworld/halo_mcc/generate_early.py').read_text(encoding='utf-8')
 BRIDGE = (ROOT / 'mcc-ap/HaloAP_launcher/ap_bridge.cpp').read_text(encoding='utf-8')
 UPSTREAM_LAUNCHER = (1, 2, 0)
 
@@ -13,7 +14,10 @@ class TestCompat(unittest.TestCase):
     def test_sent_version_equals_required(self):
         sent = tuple(int(re.search(r'kClientVersion%s = (\d+);' % n, H).group(1)) for n in ('Major', 'Minor', 'Build'))
         required = tuple(int(x) for x in re.search(r'required_client_version = \((\d+), (\d+), (\d+)\)', INIT).groups())
-        self.assertEqual(sent, required)
+        # ordinary seeds require 1.2.10; DeathLink seeds require what DEATHLINK_CLIENT_VERSION says (ADR-008); the launcher sends the newest
+        dl = tuple(int(x) for x in re.search(r'DEATHLINK_CLIENT_VERSION = \((\d+), (\d+), (\d+)\)', GEN).groups())
+        self.assertEqual(sent, dl)
+        self.assertLessEqual(required, dl)
         self.assertGreater(required, UPSTREAM_LAUNCHER)  # AP compares tuples: minver > sent -> IncompatibleVersion
         self.assertIn('{ kClientVersionMajor, kClientVersionMinor, kClientVersionBuild }', BRIDGE)
 

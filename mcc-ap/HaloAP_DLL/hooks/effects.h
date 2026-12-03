@@ -20,6 +20,9 @@ namespace haloap {
     // and it is unknown whether MCC also sends 0x1 on a plain unpause.
     void EffectsSetInMission(bool inMission);
 
+    // Lock-free: a CE mission is live (the unit_death detour asks it for DeathLink).
+    bool EffectsCeLive();
+
     // halo1.dll is being unloaded or reloaded: forget the timed-skull restore records and write nothing (QA M1).
     void EffectsOnHalo1Gone();
 
