@@ -25,6 +25,14 @@ Follow `docs/PLAYTEST.md` section "Halo Reach observe-only session" with the sam
 one mission played to the end (completion must come from the win script); a chapter title or two; revert/restart/quit once; and
 a CE -> Reach -> CE -> Reach round trip through the MCC menu (hooks re-install, no `ALREADY_CREATED`). Optional: one Firefight round.
 
+## Part 4: DeathLink in CE (separate room; about 20 min)
+Seed `playtest/seed-deathlink/AP_54324302837424848447.zip` (two CE slots `DLTestA`, `DLTestB`, both `death_link: true`). Ask
+Claude to start its server on **port 38283** (38282 is the Halo 3 room). You play `DLTestA` with the launcher
+(`ws://localhost:38283`); Claude or you run the probe as `DLTestB`:
+`python -I tools\shared\ap_deathlink_probe.py 127.0.0.1:38283 DLTestB` (type `send` + Enter to kill A; `quit` to leave).
+Follow `docs/PLAYTEST.md` "DeathLink session" with port 38283 in place of 38282. Most important: one death of yours shows up at
+the probe exactly once (and a revert / quit / restart never does), and a `send` from the probe kills you once, also in a Warthog.
+
 ## Afterwards
 Quit MCC from its menu, then the launcher. Paste the DLL console here; Claude reads the telemetry, the server log, and folds ODST
 with `tools/odst/summarize_telemetry.py`.

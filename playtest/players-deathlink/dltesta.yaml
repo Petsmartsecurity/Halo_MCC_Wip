@@ -1,0 +1,9 @@
+# Throwaway slot for the DeathLink playtest (DL1). Local room only; never reuse on a real multiworld.
+name: DLTestA
+game: Halo The Master Chief Collection
+requires:
+  version: 0.6.8
+Halo The Master Chief Collection:
+  ce_enabled: true
+  death_link: true
+  skullsanity: "off"
