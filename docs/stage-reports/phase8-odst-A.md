@@ -30,3 +30,11 @@ Beacon/log toggles off; log/beacon need their flashback; segments (72) not built
 
 ## For QA / later
 Launcher/DLL side (8.ODST.B): slot keys above, beacon ids 0x4ed..0x4f2 -> k = id-0x4ed+1, hub exit 0x4f4 -> `Mombasa Streets Complete`. Segment checks need frozen k-order first.
+
+## Follow-up: QUESTIONS #19 = C (2026-12-02)
+- Hub (Mombasa Streets) has no Complete location. Generator `tools/odst/gen_apworld_missions.py` now emits `ODST_NO_COMPLETE` (hub, 502000); `locations.py` skips it in the data package and in `create_locations`. Hub Access item and region kept. Pool of Complete locations = 8 (7 with a non-hub final). Id 502000 is a reserved location gap, never reused; every other id unchanged.
+- Logic: the only rule that existed for the hub Complete (all six flashback gates) is removed from `rules.py`. Beacon/log rules unchanged; Data Hive and Coastal Highway are gated only by their own Access items (each entered from mission select), so nothing else depended on the hub exit.
+- #20 d (hub never starts) still holds, more strongly: the hub's only checks are options-gated beacons/logs needing flashback Access items.
+- `test_odst.py`: frozen-id test expects the gap; the hub-Complete test is now "hub has no Complete location"; counts and one_final/hub-final tests updated. `ce_golden`/`h2_golden`/`h3_golden` unchanged.
+- 8.ODST.B: the DLL's hub exit id 0x4f4 must NOT map to a location (ignore it); the "hub exit -> `Mombasa Streets Complete`" line above is superseded.
+- Hub as the FINAL mission (option value 2 or random_choice): no logic change was needed. The goal is `CanReachEntrance("Menu -> <final>")`, and a final's entrance requires the Access item of every other ODST mission (`world.pools`), which includes all six flashbacks (stricter than vanilla: also Data Hive and Coastal Highway). New tests (`TestHubFinalAndGate`) check fixed final 2 (full and minimal) and random_choice seeds that draw the hub: removing any one flashback Access item (including a precollected start) makes `has_beaten_game` false, all of them make it true, `can_beat_game` and `playthrough_reaches_all` hold, and no hub Complete location exists. `OdstFinalMission` docstring updated.

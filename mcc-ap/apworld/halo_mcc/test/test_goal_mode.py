@@ -152,4 +152,6 @@ class TestDataPackageUnchangedByMode(MCCTestBase):
         # a final that turns ordinary (one_final) needs no new ID: every mission already has both entries
         for level, data in LEVEL_DATA.items():
             self.assertEqual(self.world.item_name_to_id[f"{level} Access"], data.offset)
+            if level == "Mombasa Streets":      # ODST hub: no Complete location (QUESTIONS #19 = C)
+                continue
             self.assertEqual(self.world.location_name_to_id[f"{level} Complete"], data.offset)

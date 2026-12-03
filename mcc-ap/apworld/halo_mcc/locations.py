@@ -3,7 +3,7 @@ from BaseClasses import ItemClassification, Location, LocationProgressType
 from .data.halo_ce_location_data import CE_LOCATION_DATA
 from .data.halo2_location_data import H2_CHAPTERS
 from .data.halo3_location_data import H3_CHAPTERS
-from .data.halo3odst_location_data import ODST_BEACONS, ODST_AUDIO_LOGS
+from .data.halo3odst_location_data import ODST_BEACONS, ODST_AUDIO_LOGS, ODST_NO_COMPLETE
 from .games import GAMES
 from .data.halo2_skull_data import H2_SKULLS
 from .data.halo_ce_kill_data import CE_KILL_DATA, CE_KILL_COUNTS, CE_KILL_BASIS, CE_KILL_BASIS_LEGENDARY
@@ -18,7 +18,7 @@ class MCCLocation(Location):
 #map all locations to their id
 def get_location_name_to_id():
     location_map = {
-        **{f"{level} Complete": data.offset for level, data in LEVEL_DATA.items()},
+        **{f"{level} Complete": data.offset for level, data in LEVEL_DATA.items() if level not in ODST_NO_COMPLETE},   # ODST hub: none (QUESTIONS #19 = C)
         **{f"{data.level} - {name}": data.id for name, data in CE_LOCATION_DATA.items() if data.type == "Chapter"},
         **{f"{data.level} - {name}": data.id for name, data in CE_LOCATION_DATA.items() if data.type == "Skull"},
         **{name: loc_id for name, (_, loc_id) in H2_CHAPTERS.items()},
@@ -46,7 +46,7 @@ def create_locations(world):
     finals = world.finals.values()
     for level, data in LEVEL_DATA.items():
         if gameSettings[data.game]:
-            if level not in finals:
+            if level not in finals and level not in ODST_NO_COMPLETE:
                 region = world.get_region(level)
                 location = MCCLocation(world.player, f"{level} Complete", data.offset, region)
                 region.locations.append(location)

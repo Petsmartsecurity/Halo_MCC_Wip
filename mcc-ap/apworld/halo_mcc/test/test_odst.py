@@ -1,5 +1,5 @@
 """Halo 3: ODST in the apworld (ADR-007, step 8.ODST.A): frozen ids, no collision with any block, ODST-only / with CE, H2, H3 generation
-(fill, beatable, accessibility full and minimal, several seeds), hub-and-spoke logic (QUESTIONS #19 default A), beacon and audio-log
+(fill, beatable, accessibility full and minimal, several seeds), hub-and-spoke logic (QUESTIONS #19 = C: no hub Complete), beacon and audio-log
 options (QUESTIONS #14), goal_mode with four games, slot_data keys only with ODST on, the HALOAP_EXPERIMENTAL gate."""
 import os
 import unittest
@@ -10,7 +10,8 @@ from Options import OptionError
 from .bases import MCCTestBase
 from .test_halo2 import gen, Common
 from .test_halo3 import playthrough_reaches_all
-from ..data.halo3odst_location_data import ODST_AUDIO_LOGS, ODST_BEACONS, ODST_CHAPTERS, ODST_MISSIONS
+from ..data.halo3odst_location_data import (ODST_AUDIO_LOGS, ODST_BEACONS, ODST_CHAPTERS, ODST_MISSIONS,
+                                              ODST_NO_COMPLETE)
 from ..data.levels import LEVEL_DATA
 from ..games import ODST_FLASHBACKS, ODST_HUB
 from ..mcc_options import EXPERIMENTAL_ENV, OdstFinalMission
@@ -24,6 +25,7 @@ EXTRAS = {"odst_beacon_checks": True, "odst_audio_log_checks": True}
 ONE = {"goal_mode": "one_final"}
 
 # ADR-007 d1, hand-frozen: released ids never move. B = 500000 + 1000*n (MCC order; n=1 Prepare to Drop and n=11 Epilogue have none)
+# Access item ids; the hub's 502000 is ALSO a reserved location-id gap (Q19 = C: no hub Complete location, never reused)
 FROZEN_MISSIONS = {
     "Mombasa Streets": 502000, "Tayari Plaza": 503000, "Uplift Reserve": 504000, "Kizingo Boulevard": 505000, "ONI Alpha Site": 506000,
     "NMPD HQ": 507000, "Kikowani Station": 508000, "Data Hive": 509000, "Coastal Highway": 510000,
@@ -49,12 +51,17 @@ class TestFrozenIds(MCCTestBase):
         self.assertNotIn("Prepare to Drop Complete", self.world.location_name_to_id)      # cutscene-class, no id
         self.assertNotIn("Epilogue Access", self.world.item_name_to_id)
         self.assertEqual((ODST_HUB, len(ODST_FLASHBACKS)), ("Mombasa Streets", 6))
+        self.assertEqual(ODST_NO_COMPLETE, {"Mombasa Streets": ("Mombasa Streets", 502000)})
 
     def test_datapackage_ids(self):
         items, locs = self.world.item_name_to_id, self.world.location_name_to_id
         for name, base in FROZEN_MISSIONS.items():
             self.assertEqual(items[f"{name} Access"], base)
-            self.assertEqual(locs[f"{name} Complete"], base)
+            if name == ODST_HUB:
+                self.assertNotIn(f"{name} Complete", locs)      # Q19 = C; id 502000 is a reserved gap
+                self.assertNotIn(base, locs.values())
+            else:
+                self.assertEqual(locs[f"{name} Complete"], base)
         for name, loc_id in {**FROZEN_BEACONS, **FROZEN_LOGS}.items():
             self.assertEqual(locs[name], loc_id)       # always in the data package, whatever the options
 
@@ -63,7 +70,7 @@ class TestFrozenIds(MCCTestBase):
         self.assertEqual(len(set(items.values())), len(items))
         self.assertEqual(len(set(locs.values())), len(locs))
         mine = set(FROZEN_MISSIONS.values()) | set(FROZEN_BEACONS.values()) | set(FROZEN_LOGS.values())
-        self.assertEqual(len(mine), 9 + 6 + 30)
+        self.assertEqual(len(mine), 9 + 6 + 30)       # 9 Access ids (8 are also Complete ids; the hub's is a gap)
         self.assertTrue(all(500000 < i < 512000 for i in mine))
         others = [v for k, v in {**items, **locs}.items() if v not in mine]
         self.assertFalse([v for v in others if 500000 <= v < 512000])
@@ -99,7 +106,7 @@ class TestOdstOnlyDefaults(Without, Common, MCCTestBase):
     options = {**ODST_ONLY, "skullsanity": "all", "kill_milestone_interval": 25, "effect_items": True}
 
     def test_content(self):
-        self.assertEqual(set(self.locs()), {f"{m} Complete" for m in ODST_NAMES if m != "Coastal Highway"})   # beacons/logs off
+        self.assertEqual(set(self.locs()), {f"{m} Complete" for m in ODST_NAMES if m not in ("Coastal Highway", ODST_HUB)})   # beacons/logs off; 8 pool - final = 7
         self.assertEqual({r.name for r in self.multiworld.get_regions(self.player)}, {"Menu", *ODST_NAMES})
         for n in self.pool():
             self.assertTrue(n == "filler" or n.endswith(" Access"), n)      # no ODST effect cells: filler only
@@ -134,16 +141,10 @@ class TestOdstOnlyDefaults(Without, Common, MCCTestBase):
             st.collect(i, True)
         self.assertTrue(self.multiworld.has_beaten_game(st))
 
-    def test_hub_complete_needs_all_six_flashbacks(self):         # QUESTIONS #19 default A
-        loc = self.locs()["Mombasa Streets Complete"]
-        every = [self.world.create_item(f"{m} Access") for m in ODST_NAMES]
-        for skip in ODST_FLASHBACKS:
-            self.assertFalse(loc.can_reach(self.without(skip)), skip)
-        st = CollectionState(self.multiworld)
-        for i in every:
-            st.collect(i, True)
-        self.assertTrue(loc.can_reach(st))
-
+    def test_hub_has_no_complete_location(self):                  # QUESTIONS #19 = C
+        self.assertNotIn("Mombasa Streets Complete", self.locs())
+        self.assertEqual(list(self.world.get_region(ODST_HUB).locations), [])      # beacons/logs are off
+        self.assertEqual(len([n for n in self.world.location_name_to_id if n.endswith(" Complete") and n[:-9] in ODST_NAMES]), 8)
 
 
 class TestOdstExtras(Without, Common, MCCTestBase):
@@ -151,7 +152,7 @@ class TestOdstExtras(Without, Common, MCCTestBase):
 
     def test_locations(self):
         locs = self.locs()
-        self.assertEqual(set(locs) - {f"{m} Complete" for m in ODST_NAMES}, set(FROZEN_BEACONS) | set(FROZEN_LOGS))
+        self.assertEqual(set(locs) - {f"{m} Complete" for m in ODST_NAMES if m != ODST_HUB}, set(FROZEN_BEACONS) | set(FROZEN_LOGS))
         for name, loc_id in {**FROZEN_BEACONS, **FROZEN_LOGS}.items():
             want = "Data Hive" if name.startswith("Data Hive") else "Mombasa Streets"
             self.assertEqual((locs[name].parent_region.name, locs[name].address), (want, loc_id))
@@ -244,8 +245,9 @@ class TestOneFinalFourGames(unittest.TestCase):
                 allnames = {l.name for l in mw.get_locations(1)}
                 pool = [i.name for i in mw.itempool] + [i.name for i in mw.precollected_items[1]]
                 self.assertNotIn(f"{goal} Complete", allnames)
+                self.assertNotIn("Mombasa Streets Complete", allnames)
                 for m in (n for names in NAMES.values() for n in names):
-                    if m != goal:
+                    if m != goal and m != ODST_HUB:
                         self.assertIn(f"{m} Complete", allnames, m)
                         self.assertIn(f"{m} Access", pool, m)
                 slot = w.fill_slot_data()
@@ -268,9 +270,46 @@ class TestHubFinalAndGate(unittest.TestCase):
             mw = gen({**ODST_ONLY, **EXTRAS, "odst_final_mission": final, "accessibility": "full"}, 7)
             w = mw.worlds[1]
             names = {l.name for l in mw.get_locations(1)}
-            self.assertEqual("Mombasa Streets Complete" in names, w.odst_final_mission != "Mombasa Streets")
+            self.assertNotIn("Mombasa Streets Complete", names)
             self.assertTrue(mw.can_beat_game(CollectionState(mw)))
             self.assertEqual(playthrough_reaches_all(mw), (True, True), final)
+
+    def check_hub_final_victory(self, mw, label):
+        """Hub as the goal: the goal is the hub exit, which vanilla reaches only after all six beacons (each loads its flashback,
+        which the lock refuses without that flashback's Access item), so victory needs all six flashback Access items."""
+        w = mw.worlds[1]
+        self.assertEqual(w.odst_final_mission, ODST_HUB, label)
+        self.assertNotIn("Mombasa Streets Complete", {l.name for l in mw.get_locations(1)})       # Q19 = C
+        access = [i for i in mw.itempool if i.name.endswith(" Access")] + [i for i in mw.precollected_items[1] if i.name.endswith(" Access")]
+        self.assertEqual({i.name for i in access} & {f"{m} Access" for m in ODST_FLASHBACKS}, {f"{m} Access" for m in ODST_FLASHBACKS}, label)
+        for skip in ODST_FLASHBACKS:
+            st = CollectionState(mw)
+            for i in access:
+                if i.name != f"{skip} Access":
+                    st.collect(i, True)
+                elif i in mw.precollected_items[1]:
+                    st.remove(i)                  # the starting mission is precollected: take it back out
+            self.assertFalse(mw.has_beaten_game(st), (label, skip))
+        st = CollectionState(mw)
+        for i in access:
+            st.collect(i, True)
+        self.assertTrue(mw.has_beaten_game(st), label)
+        self.assertTrue(mw.can_beat_game(CollectionState(mw)), label)
+        self.assertEqual(playthrough_reaches_all(mw), (True, True), label)
+
+    def test_hub_final_victory_needs_all_six_flashbacks(self):
+        for access in ("full", "minimal"):
+            mw = gen({**ODST_ONLY, **EXTRAS, "odst_final_mission": 2, "accessibility": access}, 11)
+            self.check_hub_final_victory(mw, f"fixed/{access}")
+
+    def test_hub_final_victory_via_random_choice(self):
+        found = 0
+        for seed in range(1, 120):
+            mw = gen({**ODST_ONLY, **EXTRAS, "odst_final_mission": "random_choice", "accessibility": "full"}, seed)
+            if mw.worlds[1].odst_final_mission == ODST_HUB:
+                self.check_hub_final_victory(mw, f"random/{seed}")
+                found += 1
+        self.assertGreater(found, 0)
 
     def test_needs_the_env(self):
         saved = os.environ.pop(EXPERIMENTAL_ENV, None)

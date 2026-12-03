@@ -5,6 +5,8 @@ n=1 and Epilogue n=11 are cutscene-class: no ids). ODST-only types live in block
   beacon k (k = 1..6, hub order of `beacons_found`)            hub B + 800 + k             (type 80)
   audio log j of hub scene i (i = 1.. in order of appearance)  hub B + 800 + 10*i + j      (types 81..85; 29 logs)
   audio log j of any other mission (Data Hive)                  B + 810 + j                 (type 81)
+The hub (Mombasa Streets) has an Access item but NO Complete location (QUESTIONS #19 = C, 2026-12-02): its id B stays a reserved gap in the
+location space, listed in NO_COMPLETE so the apworld skips it. Pool of Complete locations = 8.
 Mission segments (the chapter analogue) are NOT generated: no checks yet (docs/QUESTIONS.md #20), ODST_CHAPTERS is empty.
 --check exits 1 if the committed output differs (gate 'odst-missions'). The logic is tools/shared/apworld_missions_gen.py."""
 import pathlib, re, sys
@@ -42,7 +44,8 @@ def extras(doc, missions):
     ids = [v[1] for v in (*beacons.values(), *logs.values())]
     if len(set(ids)) != len(ids):
         raise SystemExit('ODST extra location ids collide')
-    return [('BEACONS', beacons), ('AUDIO_LOGS', logs)]
+    no_complete = {hub['name']: (hub['name'], hub_base)}        # QUESTIONS #19 = C: the hub's Complete location is not generated
+    return [('BEACONS', beacons), ('AUDIO_LOGS', logs), ('NO_COMPLETE', no_complete)]
 
 
 SPEC = shared.GameSpec('odst/gen_apworld_missions.py', 'ODST', 500000, extras)

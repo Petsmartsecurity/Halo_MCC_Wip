@@ -61,3 +61,8 @@ ODST_AUDIO_LOGS: Dict[str, Tuple[str, int]] = {
     'Mombasa Streets - Audio Log (Kikowani Station 5)': ('Mombasa Streets', 502855),
     'Data Hive - Audio Log 1': ('Data Hive', 509811),
 }
+
+# NO_COMPLETE: location name -> (mission name, id)
+ODST_NO_COMPLETE: Dict[str, Tuple[str, int]] = {
+    'Mombasa Streets': ('Mombasa Streets', 502000),
+}

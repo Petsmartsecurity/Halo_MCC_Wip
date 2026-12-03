@@ -272,8 +272,9 @@ class OdstEnabled(Toggle):
 
 class OdstFinalMission(Choice):
     """EXPERIMENTAL (see odst_enabled). What the goal mission for ODST is. Prepare to Drop and the Epilogue are cutscenes and are never missions.
-    The values are the missions' MCC numbers (2..10), so random_choice is 12. Mombasa Streets is the hub: its Complete check is the hub exit,
-    which needs the Access items of all six flashbacks (QUESTIONS #19)."""
+    The values are the missions' MCC numbers (2..10), so random_choice is 12. Mombasa Streets is the hub: it has no Complete check (QUESTIONS #19),
+    its only checks are the beacons and audio logs, which need the Access items of their flashbacks.
+    As the final mission the goal is the hub exit, so victory needs all six flashback Access items (and every other ODST Access item)."""
     display_name = "Final ODST Mission"
     visibility = _H2_VISIBILITY
     default = 10
