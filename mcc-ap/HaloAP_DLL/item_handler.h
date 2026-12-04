@@ -6,6 +6,10 @@
 
 namespace haloap {
 
+    // The apworld's plain "filler" item (items.py get_item_name_to_id): received, changes nothing.
+    constexpr int kFillerItemId = 1;
+    inline bool IsFillerItem(int itemID) { return itemID == kFillerItemId; }
+
     class ItemHandler {
     public:
         // Call when an item is received from the AP server.

@@ -26,6 +26,11 @@ namespace haloap {
     bool m_missionCompleted[10] = {};
 
     void ItemHandler::addItem(int itemID) {
+        if (IsFillerItem(itemID)) {
+            printf("[items] filler received\n");
+            return;
+        }
+
         // Mission Item Handler
         int missionId = translateItemToMission(itemID);
         if (missionId >= 0) {
@@ -52,7 +57,7 @@ namespace haloap {
             return;
         }
 
-        printf("[items] Unknown item recieved: %d\n", itemID);
+        printf("[items] Unknown item received: %d\n", itemID);
     }
     
     void ItemHandler::setFinalMission(int idx)

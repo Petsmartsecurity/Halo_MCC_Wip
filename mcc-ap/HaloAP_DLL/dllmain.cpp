@@ -6,6 +6,7 @@
 #include <string>
 #include <psapi.h>
 #include "pipe_client.h"
+#include "console_log.h"
 #include "shared/common.h"
 #include "minhook/MinHook.h"
 #include "hooks/mission_complete.h"
@@ -367,9 +368,10 @@ namespace
         printf("[UE4] === Done ===\n");
     }
 
-    DWORD WINAPI WorkerMain(LPVOID /*param*/)
+    DWORD WINAPI WorkerMain(LPVOID param)
     {
         SetupConsole();
+        HaloAP_LogOpen(static_cast<HMODULE>(param));  // console tee: haloap_dll_<stamp>.log (see console_log.cpp)
 
         printf("==========================================\n");
         printf("  HaloAP DLL v%s\n", haloap::kVersion);
@@ -563,6 +565,7 @@ namespace
         }
 
         MH_Uninitialize();
+        HaloAP_LogClose();
         TeardownConsole();
         return 0;
     }
@@ -574,7 +577,7 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID /*reserved*/)
     {
     case DLL_PROCESS_ATTACH:
         DisableThreadLibraryCalls(hModule);
-        g_workerThread = CreateThread(nullptr, 0, WorkerMain, nullptr, 0, nullptr);
+        g_workerThread = CreateThread(nullptr, 0, WorkerMain, hModule, 0, nullptr);
         if (!g_workerThread)
         {
             return FALSE;

@@ -154,6 +154,7 @@ the defaults for those). Tracking is read-only and independent of the launcher.
 - "Kill hook not installed" in the HaloAP DLL console window: the mod could not match this MCC build. Kills and
   kill checks are off for the session; missions, chapters and skulls still work. Restart MCC through the launcher once;
   if it repeats, MCC was updated past what this mod knows.
+- When you report a problem, send the newest `haloap_dll_*.log` (a copy of everything the DLL console printed, with times) instead of pasting the console. It is in `%LOCALAPPDATA%\HaloAP\` (the DLL's first log line gives the exact path).
 - Kills do not seem to count: for each new check the launcher prints `[ap] kill check queued (a slot location, not yet sent): <id>`.
   No such line means the kill gave no check: not counted (friendly, scripted), not a location of your slot (above the seed's cap, or the
   option is off), or already sent. A `WARNING: this seed has no killsanity_version` line means the seed was not made with this apworld.

@@ -8,7 +8,7 @@
 
 namespace haloap {
 
-    // MCC's game buttons read like "HALO: COMBAT EVOLVED ANNIVERSARY", "HALO 2: ANNIVERSARY", "HALO 3", "HALO 3: ODST", "HALO: REACH",
+    // MCC's game buttons read like "HALO: CE ANNIVERSARY", "HALO 2: ANNIVERSARY", "HALO 3", "HALO 3 ODST", "HALO: REACH",
     // "HALO 4" (matched case-insensitively). True only for a label that names Halo 2, 3, 4, ODST or Reach.
     inline bool IsNonCeGameLabel(const char* label) {
         if (!label) return false;

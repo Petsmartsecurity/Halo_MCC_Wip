@@ -3,6 +3,7 @@
 #define NOMINMAX
 #include "hooks/gen3_lock_logic.h"
 #include "hooks/mission_select_logic.h"
+#include "item_handler.h"
 #include "shared/h3_map.h"
 
 #include <cstdio>
@@ -345,6 +346,10 @@ static void TestHelpers() {
 static void TestMissionSelectGate() {
     CHECK(!IsNonCeGameLabel("HALO: COMBAT EVOLVED ANNIVERSARY") && !IsNonCeGameLabel("Halo: Combat Evolved") && !IsNonCeGameLabel("HALO CE"));
     CHECK(IsNonCeGameLabel("HALO 2: ANNIVERSARY") && IsNonCeGameLabel("HALO 3") && IsNonCeGameLabel("halo 3") && IsNonCeGameLabel("HALO 3: ODST"));
+    // real MCC labels (playtest): "HALO 3 ODST" is non-CE, "HALO: CE ANNIVERSARY" is CE
+    CHECK(IsNonCeGameLabel("HALO 3 ODST") && !IsNonCeGameLabel("HALO: CE ANNIVERSARY"));
+    // the apworld's plain filler (item id 1) is a known no-op, not an unknown item
+    CHECK(IsFillerItem(1) && !IsFillerItem(0) && !IsFillerItem(101000) && !IsFillerItem(90001));
     CHECK(IsNonCeGameLabel("HALO: REACH") && IsNonCeGameLabel("HALO 4") && IsNonCeGameLabel("Halo Reach"));
     CHECK(!IsNonCeGameLabel("CROSS-GAME") && !IsNonCeGameLabel("") && !IsNonCeGameLabel(nullptr) && !IsNonCeGameLabel("QUICKSTART"));
     // an unknown label keeps today's behaviour: the filter runs (CE must never lose its locks to a label surprise)
