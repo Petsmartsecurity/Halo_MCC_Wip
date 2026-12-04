@@ -59,6 +59,10 @@ Review tiers: T1 = gates + orchestrator diff read; T2 = T1 + Opus QA (rules in t
   forcing after runtime items R1-R3 (QA `phase8-h2-9-skulls-qa.md`: forcing off must call skull_set_active(id,0) after 0x38a00;
   both IWHBYD claim paths logged); 8.H2.2 tag definitions wait on the Halo 2 Mod Tools install (user).
   QA 8.H2.6 M1: no H2 seed is generated for play before the launcher handles final_mission "" correctly.
+- Hide locked missions in the menu, like CE (user 2026-12-03, after the H3 session showed locked Crows Nest listed but refused):
+  8.H3.UI Halo 3 list filter (R/U first: does the H3 list use the same `handleArrayMessage` 1-2 allocs per row; per-game index
+  table on the CE widget path, `docs/research/h3-base-support.md` section "Mission-select UI"; ODST/Reach reuse it) and 8.H2.8
+  for Halo 2 (same mechanism). Until then locked missions stay visible and are refused at load.
 - Co-op (QUESTIONS #18): shared slot, both launchers connect. Before H2 checks ship: gameplay items apply once (host side), host/guest detection, dedupe of double `complete` / repeat titles / 3-line skull pickup. Logs: `playtest/coop-h2-2026-11-27/`.
 - 8.FX cross-game effects framework (ADR-006, user 2026-11-28; replaces the 8.H2.E1-E3 split): E0 research done
   (`docs/research/h2-effects.md`, QA GO-with-fixes) -> F1 framework (table split, dispatch by live game, merge rule,
