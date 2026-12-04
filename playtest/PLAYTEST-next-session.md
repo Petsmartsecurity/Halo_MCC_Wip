@@ -33,6 +33,9 @@ Claude to start its server on **port 38283** (38282 is the Halo 3 room). You pla
 Follow `docs/PLAYTEST.md` "DeathLink session" with port 38283 in place of 38282. Most important: one death of yours shows up at
 the probe exactly once (and a revert / quit / restart never does), and a `send` from the probe kills you once, also in a Warthog.
 
+Part 1 (Halo 3 locking) PASSED 2026-12-03 (`docs/stage-reports/playtest-2026-12-03-h3-locking.md`). The build now also writes
+the DLL console to `%LOCALAPPDATA%\HaloAP\haloap_dll_<time>.log` (rebuilt 2026-12-03 23:58).
+
 ## Afterwards
-Quit MCC from its menu, then the launcher. Paste the DLL console here; Claude reads the telemetry, the server log, and folds ODST
-with `tools/odst/summarize_telemetry.py`.
+Quit MCC from its menu, then the launcher, and tell Claude you're done: no paste needed. Claude reads the DLL log, the telemetry
+and the server log, and folds ODST with `tools/odst/summarize_telemetry.py`. If the DLL log is missing, paste the console as before.
