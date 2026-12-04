@@ -64,6 +64,8 @@ Review tiers: T1 = gates + orchestrator diff read; T2 = T1 + Opus QA (rules in t
   Same build: item id 1 (`filler`) as a known no-op (no "Unknown item" line), "recieved" typo, the "HALO 3: ODST" label comment
   in `mission_select_logic.h` (real label `HALO 3 ODST`). 8.H3.B3 Halo 3 locking session PASSED 2026-12-03
   (`docs/stage-reports/playtest-2026-12-03-h3-locking.md`); untested: D9 with an unlocked next mission.
+- Launcher crash on every MCC exit (0xc0000409 abort in ucrtbase, ~3 s after the pipe disconnects; also the Enter-to-quit
+  path): fix the shutdown path. `docs/stage-reports/playtest-2026-12-04-odst-observe.md` (ODST observe PASSED; audio logs not seen).
 - Hide locked missions in the menu, like CE (user 2026-12-03, after the H3 session showed locked Crows Nest listed but refused):
   8.UI ONE shared filter for every game (user 2026-12-03: "the function for all of the games if possible"), replacing the
   CE-only filter and folding in 8.H2.8. Generalise the CE widget path (`mission_select_block.cpp`, `DetourAllocItem`/
