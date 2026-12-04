@@ -59,6 +59,8 @@ Review tiers: T1 = gates + orchestrator diff read; T2 = T1 + Opus QA (rules in t
   forcing after runtime items R1-R3 (QA `phase8-h2-9-skulls-qa.md`: forcing off must call skull_set_active(id,0) after 0x38a00;
   both IWHBYD claim paths logged); 8.H2.2 tag definitions wait on the Halo 2 Mod Tools install (user).
   QA 8.H2.6 M1: no H2 seed is generated for play before the launcher handles final_mission "" correctly.
+- NEXT after the 2026-12-03 session (user OK): DLL console tee: every DLL console line also written to
+  `haloap_dll_<stamp>.log` next to the telemetry, so the user never pastes the console. Build only after MCC is closed; full gate + repackage.
 - Hide locked missions in the menu, like CE (user 2026-12-03, after the H3 session showed locked Crows Nest listed but refused):
   8.UI ONE shared filter for every game (user 2026-12-03: "the function for all of the games if possible"), replacing the
   CE-only filter and folding in 8.H2.8. Generalise the CE widget path (`mission_select_block.cpp`, `DetourAllocItem`/
