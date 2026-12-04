@@ -58,6 +58,7 @@
     <ClInclude Include="telemetry_log.h" />
     <ClInclude Include="pipe_protocol.h" />
     <ClInclude Include="pipe_server.h" />
+    <ClInclude Include="scoped_thread.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>18.0</VCProjectVersion>

@@ -9,6 +9,7 @@
 #include "ap_bridge.h"
 #include "compat.h"
 #include "pipe_server.h"
+#include "scoped_thread.h"
 #include <fstream>
 #include <sstream>
 #include "shared/observe_setting.h"
@@ -125,12 +126,16 @@ int main() {
 	}
 
 	std::atomic<bool> apShutdown{ false };
-	std::thread apPollThread([&apBridge, &apShutdown]() {
+	// ScopedThread: a joinable std::thread destroyed at return from main calls std::terminate (exit crash).
+	haloap::ScopedThread apPollThread([&apBridge, &apShutdown]() {
 		while (!apShutdown.load()) {
 			apBridge.Poll();
 			std::this_thread::sleep_for(std::chrono::milliseconds(50));
 		}
 	});
+	// Declared after apPollThread, so destroyed first: every early `return 1` below signals the poll thread before
+	// ScopedThread's destructor joins it (otherwise an error exit would wait forever instead of returning).
+	struct SignalOnExit { std::atomic<bool>& flag; ~SignalOnExit() { flag.store(true); } } apStopOnExit{ apShutdown };
 
 	std::cout << "Waiting for slot connection...\n";
 	for (int i = 0; i < 100; i++) {
@@ -384,9 +389,13 @@ int main() {
 
 	// Shut down
 	std::cout << "Shutting down...\n";
+	// Order: stop the pipe (joins its thread), signal + join the monitor and the AP poll thread,
+	// and only then tear down the bridge (Stop() destroys the websocket client the poll thread uses).
 	pipe.Stop();
 	apShutdown.store(true);
+	gameExited.store(true);  // manual-quit path: the monitor loop only exits on this flag or a pipe drop
 	if (monitorThread.joinable()) monitorThread.join();
+	apPollThread.Join();
 	apBridge.Stop();
 
 	return 0;
