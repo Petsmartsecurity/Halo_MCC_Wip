@@ -61,12 +61,17 @@ Review tiers: T1 = gates + orchestrator diff read; T2 = T1 + Opus QA (rules in t
   QA 8.H2.6 M1: no H2 seed is generated for play before the launcher handles final_mission "" correctly.
 - NEXT after the 2026-12-03 session (user OK): DLL console tee: every DLL console line also written to
   `haloap_dll_<stamp>.log` next to the telemetry, so the user never pastes the console. Build only after MCC is closed; full gate + repackage.
+  Same build: item id 1 (`filler`) as a known no-op (no "Unknown item" line), "recieved" typo, the "HALO 3: ODST" label comment
+  in `mission_select_logic.h` (real label `HALO 3 ODST`). 8.H3.B3 Halo 3 locking session PASSED 2026-12-03
+  (`docs/stage-reports/playtest-2026-12-03-h3-locking.md`); untested: D9 with an unlocked next mission.
 - Hide locked missions in the menu, like CE (user 2026-12-03, after the H3 session showed locked Crows Nest listed but refused):
   8.UI ONE shared filter for every game (user 2026-12-03: "the function for all of the games if possible"), replacing the
   CE-only filter and folding in 8.H2.8. Generalise the CE widget path (`mission_select_block.cpp`, `DetourAllocItem`/
   `DetourAddItem`) to a per-game row->mission table keyed by the live game (nav label), fed by each game's lock state.
   R/U first: does each game's list (H2, H3, ODST, Reach) use the same `handleArrayMessage` pattern (1-2 allocs per row) and
-  row order; any game that differs gets a documented exception, not a second filter. Also retires the CE filter's alloc-count
+  row order; any game that differs gets a documented exception, not a second filter. Session 2026-12-03: the H3, ODST and
+  Reach lists all log `Chapter tab setup complete, 0 allocs`, so the CE allocator hook never sees their rows: find each
+  game's row builder first. Also retires the CE filter's alloc-count
   heuristic (H3-2 QA m1, Reach's 10 rows). Until then locked missions stay visible and are refused at load.
 - Co-op (QUESTIONS #18): shared slot, both launchers connect. Before H2 checks ship: gameplay items apply once (host side), host/guest detection, dedupe of double `complete` / repeat titles / 3-line skull pickup. Logs: `playtest/coop-h2-2026-11-27/`.
 - 8.FX cross-game effects framework (ADR-006, user 2026-11-28; replaces the 8.H2.E1-E3 split): E0 research done
