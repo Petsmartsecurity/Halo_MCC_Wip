@@ -60,32 +60,13 @@ namespace reach {
         return g;
     }
 
-    // game_won_impl (0x59330) has five direct callers (V XrefsTo). Only the script path (the evaluate 0x1b0810, return address
-    // 0x1b0851) is a mission completion; the forced game-end handler (win time 0), the net sync, the packet handler and the
-    // MP game-ending call must never count (QA R1 M1). `scriptRet` = the verified absolute return address of the evaluate's call
-    // (0 = link not verified: nothing is claimed as script); the other four are module-relative labels (checked by the json test).
-    enum class WonSrc { Script, ForcedEnd, NetSync, Packet, Ending, Other };
-    constexpr uintptr_t kRvaForcedEnd = 0x355F1, kRvaNetSync = 0x18D128, kRvaPacket = 0x3A4097, kRvaEnding = 0x7BAD0;
-    inline WonSrc ClassifyWonSrc(uintptr_t ret, uintptr_t scriptRet, uintptr_t base) {
-        if (scriptRet && ret == scriptRet) return WonSrc::Script;
-        if (!base || ret < base) return WonSrc::Other;
-        const uintptr_t rva = ret - base;
-        if (rva == kRvaForcedEnd) return WonSrc::ForcedEnd;
-        if (rva == kRvaNetSync) return WonSrc::NetSync;
-        if (rva == kRvaPacket) return WonSrc::Packet;
-        if (rva == kRvaEnding) return WonSrc::Ending;
-        return WonSrc::Other;
-    }
-    inline const char* WonSrcName(WonSrc s) {
-        switch (s) {
-            case WonSrc::Script: return "script";
-            case WonSrc::ForcedEnd: return "forced";
-            case WonSrc::NetSync: return "net";
-            case WonSrc::Packet: return "packet";
-            case WonSrc::Ending: return "ending";
-            default: return "other";
-        }
-    }
+    // The hooked function is the game_won script EVALUATE (0x1b0810), reached only through the HS function table, so every call is the
+    // script path (the impl 0x59330 has five direct callers and is no longer hooked: its callers keep live values in R10, crash audit
+    // F1/F2). The forced game-end handler, the net sync, the packet handler and the MP ending call the impl directly and are not seen.
+    // `linkVerified` = the evaluate's call to the impl was verified at attach (0 = not verified: nothing is claimed as script).
+    enum class WonSrc { Script, Other };
+    inline WonSrc ClassifyWonSrc(bool linkVerified) { return linkVerified ? WonSrc::Script : WonSrc::Other; }
+    inline const char* WonSrcName(WonSrc s) { return s == WonSrc::Script ? "script" : "other"; }
     // `was` = G[0x1eab8] read BEFORE the call (the impl is a no-op when it is set); < 0 = unreadable.
     // counts = the one call a later check would send: first, from the script path, on a campaign run.
     struct Completion { bool first; bool counts; };

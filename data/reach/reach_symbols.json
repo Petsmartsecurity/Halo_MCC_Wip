@@ -3,7 +3,7 @@
  "kChangePattern": "0xa2e80",
  "kRevertPattern": "0x16658",
  "kRestartPattern": "0x35464",
- "kWonPattern": "0x59330",
+ "kWonPattern": "0x1b0810",
  "kTitlePattern": "0x1b45b4",
  "kShellPattern": "0xf1bc",
  "kDiedPattern": "0x6aa488",
@@ -16,7 +16,7 @@
  "kGlobalsPattern": "0x586c4",
  "kUnitDiePattern": "0x489aac",
  "kAiKillPattern": "0x6aa3a8",
- "kWonEvalPattern": "0x1b0810",
+ "kWonImplPattern": "0x59330",
  "kTlsIndexOp": "0xc17b18",
  "kScnPtrOp": "0xc1a230"
 }

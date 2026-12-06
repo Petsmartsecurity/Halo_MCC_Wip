@@ -5,7 +5,7 @@ line is ignored, so friends' files can be folded together (give every file). The
 summariser's (tools/h3/summarize_telemetry.py, loaded by path: same `k=v` format).
 Sections: hook install state, one block per campaign map (options map id -> code via data/reach/missions.json `legacy_map_id`): loads / resets /
 checkpoint continues, difficulty fields (diffO / diffG, raw: the order is R), reverts, restarts, quits, `won` lines with their source (only
-`src=script` with `counts=1` is a mission completion; `forced` = the game-end handler, win time 0), chapter titles (every call, and the
+`src=script` with `counts=1` is a mission completion; `forced` = the game-end handler, win time 0: only in sessions recorded before 2026-12-06, the hook now sits on the script evaluate), chapter titles (every call, and the
 chapters the dedupe `changed to a non-zero id, once per (load, map, sid)` marked due), segments, kills / script kills / erases per raw actor
 tag, and anomalies to look at. Firefight (any map id outside the 12 campaign ids, or a game type other than 3) is kept in its own block and is
 never counted as a campaign load, completion or kill. Counting rules as for Halo 3: a checkpoint continue is booked as a continue only; erase

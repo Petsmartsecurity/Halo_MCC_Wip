@@ -29,9 +29,12 @@ namespace haloap {
         // restart (void()): restart-mission request consumer (pump only).
         const char* kRestartPattern =
             "40 53 48 83 EC 20 E8 ? ? ? ? 84 C0 74 ? E8 ? ? ? ? 84 C0 75 ? 83 C9 FF E8 ? ? ? ? 8A 15 ? ? ? ? 8A 0D ? ? ? ?";
-        // game_won_impl (void()): the once-per-start guarded impl; five direct callers, only the script path is a completion.
+        // game_won script EVALUATE (short fn CX, u32 HS thread handle EDX, bool R8B): HOOKED. It is reached only through the HS function table
+        // (an indirect call, so the full x64 ABI holds for the detour). NOT the impl 0x59330: that is called directly and two of its callers
+        // keep live values in volatile R10 across the call (docs/stage-reports/reach-crash-audit.md F1/F2; gate: hook-callers).
         const char* kWonPattern =
-            "48 83 EC 28 8B 0D ? ? ? ? 45 33 C9 65 48 8B 04 25 58 00 00 00 41 B8 48 00 00 00 48 8B 04 C8 4D 8B 04 00 45 38 88 B8 EA 01 00 75";
+            "48 83 EC 28 44 8B D2 E8 ? ? ? ? 84 C0 74 ? 8B 0D ? ? ? ? 65 48 8B 04 25 58 00 00 00 BA 48 00 00 00 48 8B 04 C8 48 8B 0C 02 "
+            "80 B9 B8 EA 01 00 00 75 ? C6 81 C0 EA 01 00 01 E8 ? ? ? ?";
         // chud_show_screen_chapter_title evaluate (short fn CX, u32 args EDX, bool R8B): the store at [TLS+0x5B0]+0x16C.
         const char* kTitlePattern =
             "40 53 48 83 EC 20 48 0F BF C1 8B DA 45 8A C8 48 8D 0D ? ? ? ? 48 8B ? C1 0F B7 51 38 4C 8D 41 3A 8B CB E8 ? ? ? ? 48 85 C0 74 ? "
@@ -70,11 +73,9 @@ namespace haloap {
         // ai_kill's per-actor worker: only its call to actor_died is used (script-kill discriminator).
         const char* kAiKillPattern =
             "48 89 5C ? ? 48 89 6C ? ? 48 89 74 ? ? 57 41 56 41 57 48 83 EC 30 44 8B 15 ? ? ? ? 45 8A F9 65 48 8B 04 25 58 00 00 00 41";
-        // game_won evaluate (short fn CX, u32 handle EDX, bool R8B): its call to game_won_impl is the script-path return address.
-        const char* kWonEvalPattern =
-            "48 83 EC 28 44 8B D2 E8 ? ? ? ? 84 C0 74 ? 8B 0D ? ? ? ? 65 48 8B 04 25 58 00 00 00 BA 48 00 00 00 48 8B 04 C8 48 8B 0C 02 "
-            "80 B9 B8 EA 01 00 00 75 ? C6 81 C0 EA 01 00 01 E8 ? ? ? ?";
-
+        // game_won_impl (void()): NOT hooked, anchor only (struct-constant byte checks, caller count). Five direct callers.
+        const char* kWonImplPattern =
+            "48 83 EC 28 8B 0D ? ? ? ? 45 33 C9 65 48 8B 04 25 58 00 00 00 41 B8 48 00 00 00 48 8B 04 C8 4D 8B 04 00 45 38 88 B8 EA 01 00 75";
         // RIP-relative operand inside a matched function (see odst_observe.cpp).
         struct RipOp { size_t offset; uint8_t op[3]; size_t opLen; };
         constexpr RipOp kTlsIndexOp = { 0x0, { 0x8B, 0x0D, 0x00 }, 2 };    // globals_valid: mov ecx,[_tls_index]
@@ -88,10 +89,10 @@ namespace haloap {
         constexpr size_t kChangeFromMenuCall = 0x6A;     // return_to_menu -> change_immediate
         constexpr size_t kDiedFromUnitDieCall = 0x4C1;   // unit_die -> actor_died          (real death)
         constexpr size_t kDiedFromAiKillCall = 0xB4;     // ai_kill actor worker -> actor_died (script kill)
-        constexpr size_t kWonFromEvalCall = 0x3C;        // game_won evaluate -> game_won_impl (the script path, ret 0x1b0851)
+        constexpr size_t kWonFromEvalCall = 0x3C;        // game_won evaluate (hooked) -> game_won_impl: pins that the evaluate is the impl's script wrapper
         constexpr size_t kCallLen = 5;
         constexpr size_t kStartCallSites = 2;            // game_start has exactly two direct callers
-        constexpr size_t kWonCallSites = 5;              // game_won_impl has five direct callers (script, forced end, net, packet, ending)
+        constexpr size_t kWonCallSites = 5;              // game_won_impl has five direct callers (script evaluate, forced end, net, packet, ending); none is hooked any more
 
         // Struct fields read (V in the research doc; pinned by the hook-symbols gate and tests/test_reach_base_hooks.py where the bytes allow).
         constexpr int kOptsMode = 0x00, kOptsCampaign = 0x3C, kOptsMapId = 0x40, kOptsPath = 0x44, kOptsPathChars = 0x104,
@@ -108,16 +109,16 @@ namespace haloap {
 
         // ---- hook table (order of enum, kPatName, kPatText and kDetours must agree: the hook-symbols gate and tests/test_reach_base_hooks.py check the source) ----
         enum Pat { P_START, P_CHANGE, P_REVERT, P_RESTART, P_WON, P_TITLE, P_SHELL, P_DIED, P_DELETE, P_SEGMENT,
-                   P_RESET_MAP, P_UPDATE, P_CKPT, P_MENU, P_GLOBALS, P_UNIT_DIE, P_AI_KILL, P_WON_EVAL, P_COUNT };
+                   P_RESET_MAP, P_UPDATE, P_CKPT, P_MENU, P_GLOBALS, P_UNIT_DIE, P_AI_KILL, P_WON_IMPL, P_COUNT };
         constexpr int kHookCount = P_RESET_MAP;  // the first ten patterns are hook targets
         const char* const kPatName[P_COUNT] = { "game_start", "change_immediate", "revert", "restart", "game_won", "title",
                                                 "shell_msg", "actor_died", "actor_delete", "segment", "reset_map", "change_update",
                                                 "checkpoint_apply", "return_to_menu", "globals_valid", "unit_die", "ai_kill",
-                                                "won_evaluate" };
+                                                "won_impl" };
         const char** const kPatText[P_COUNT] = { &kStartPattern, &kChangePattern, &kRevertPattern, &kRestartPattern, &kWonPattern,
                                                  &kTitlePattern, &kShellPattern, &kDiedPattern, &kDeletePattern, &kSegmentPattern,
                                                  &kResetMapPattern, &kUpdatePattern, &kCkptPattern, &kMenuPattern, &kGlobalsPattern,
-                                                 &kUnitDiePattern, &kAiKillPattern, &kWonEvalPattern };
+                                                 &kUnitDiePattern, &kAiKillPattern, &kWonImplPattern };
         static_assert(P_COUNT <= obs::kMaxPatterns && kHookCount <= obs::kMaxHooks, "observer caps");
 
         // ---- state ---------------------------------------------------------------------------------------------
@@ -435,10 +436,11 @@ namespace haloap {
             return Orig<Fn4>(P_RESTART)(a1, a2, a3, a4);
         }
 
-        // game_won_impl(): once-per-start guarded by G[0x1eab8]. The won / lost bytes are read BEFORE the call (the impl writes a word
-        // that also clears the lost byte); the win time G[0x1eabc] and the bytes AFTER (0 = forced end, the script path stores a time).
-        // `counts=1` marks the one call a later check would send: first, from the script path (ret 0x1b0851), campaign gate.
-        // All argument registers are forwarded, the result returned.
+        // game_won script EVALUATE (hooked since 2026-12-06; was the impl 0x59330, whose direct callers keep live values in R10: crash audit F1/F2).
+        // Every call of the evaluate is the script path, so the forced end (win time 0) / net / packet / ending callers are no longer seen.
+        // The impl is once-per-start guarded by G[0x1eab8]. The won / lost bytes are read BEFORE the call (the impl writes a word that
+        // also clears the lost byte); the win time G[0x1eabc] and the bytes AFTER. `counts=1` marks the one call a later check would send:
+        // first, campaign gate (src=script whenever the evaluate -> impl link was verified at attach). All argument registers are forwarded.
         uint64_t DetourWon(uint64_t a1, uint64_t a2, uint64_t a3, uint64_t a4) {
             const uintptr_t ret = reinterpret_cast<uintptr_t>(_ReturnAddress());
             GInfo pre;
@@ -446,7 +448,7 @@ namespace haloap {
             const uint64_t r = Orig<Fn4>(P_WON)(a1, a2, a3, a4);
             GInfo post;
             ReadGlobals(&post);
-            const reach::WonSrc src = reach::ClassifyWonSrc(ret, g_wonScriptRet.load(std::memory_order_relaxed), g_base.load(std::memory_order_relaxed));
+            const reach::WonSrc src = reach::ClassifyWonSrc(g_wonScriptRet.load(std::memory_order_relaxed) != 0);
             const reach::RunGate gate = GateOf(pre);
             const reach::Completion c = reach::DecideCompletion(pre.ok ? pre.won : -1, src, gate);
             const uint32_t n = g_wonCalls.fetch_add(1, std::memory_order_relaxed) + 1;
@@ -610,7 +612,7 @@ namespace haloap {
             if (!d->queueRet) d->queueRet = VerifiedRet(a[P_UPDATE], kChangeFromUpdateCall, a[P_CHANGE]);
             if (!d->ckptRet) d->ckptRet = VerifiedRet(a[P_CKPT], kChangeFromCkptCall, a[P_CHANGE]);
             if (!d->menuRet) d->menuRet = VerifiedRet(a[P_MENU], kChangeFromMenuCall, a[P_CHANGE]);
-            if (!d->wonScriptRet) d->wonScriptRet = VerifiedRet(a[P_WON_EVAL], kWonFromEvalCall, a[P_WON]);
+            if (!d->wonScriptRet) d->wonScriptRet = VerifiedRet(a[P_WON], kWonFromEvalCall, a[P_WON_IMPL]);
             // game_start has exactly two direct callers: change_immediate (load) and reset_map (reset), both at the stated offsets.
             if (!d->loadRet && a[P_CHANGE] && a[P_RESET_MAP] && a[P_START]) {
                 const uint8_t* sites[4] = {};

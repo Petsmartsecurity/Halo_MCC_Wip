@@ -35,6 +35,11 @@ $generated = @(
 Gate 'unit-tests'        { python -I -W error::SyntaxWarning -m unittest discover -s "$root\tests" -q }
 Gate 'build-fingerprint' { python -I "$root\tools\shared\build_fingerprint.py" $Mcc "$root\data\build_fingerprint.json" }
 Gate 'hook-symbols'      { python -I "$root\tools\shared\check_hooks.py" "$root\mcc-ap" $Mcc }
+Gate 'hook-callers'      {
+    # every direct caller of a hooked function must not keep a live value in a volatile register across the call (Reach game_won crash, reach-crash-audit.md)
+    if (Test-Path "$Mcc\haloreach\haloreach.dll") { python -I "$root\tools\shared\check_hook_callers.py" "$root\mcc-ap" $Mcc }
+    else { "SKIP hook-callers: MCC not installed at $Mcc"; python -I -c 'pass' }
+}
 Gate 'hardcoded-offsets' { python -I "$root\tools\shared\check_hardcoded_offsets.py" "$root\mcc-ap" "$root\data\hardcoded_offsets.json" $Mcc }
 Gate 'effect-commands'   { python -I "$root\tools\h1\check_effect_commands.py" "$root\mcc-ap\HaloAP_DLL\hooks\effect_table.h" "$Mcc\halo1\halo1.dll" "$root\data\h1\effect_commands.json" }
 Gate 'h2-effect-commands' { python -I "$root\tools\h2\check_effect_commands.py" "$root\mcc-ap\HaloAP_DLL\hooks\effect_table.h" "$Mcc\halo2\halo2.dll" "$root\data\halo2\effect_commands.json" }

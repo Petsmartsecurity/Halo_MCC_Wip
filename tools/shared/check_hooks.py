@@ -33,8 +33,8 @@ H3_BODY = [  # (struct const, function, bytes examined, how the const appears in
     ('kTlsGlobals', 'Diff', 0x30, 'mov_edx'), ('kGMode', 'Diff', 0x30, 'cmp_cl'), ('kGActive', 'json:game_globals_valid', 0x40, 'le')]
 # Reach (no difficulty / mode function among its patterns): the same kind of check against the bytes of the functions that use each constant.
 REACH_BODY = [
-    ('kActorSize', 'Died', 0x200, 'le'), ('kGWon', 'Won', 0x100, 'le'), ('kGWinTime', 'Won', 0x100, 'le'), ('kGMode', 'Won', 0x40, 'cmp_r8'),
-    ('kGActive', 'Globals', 0x40, 'le'), ('kTlsGlobals', 'Globals', 0x40, 'mov_r8d'), ('kGWonMark', 'WonEval', 0x60, 'le'),
+    ('kActorSize', 'Died', 0x200, 'le'), ('kGWon', 'WonImpl', 0x100, 'le'), ('kGWinTime', 'WonImpl', 0x100, 'le'), ('kGMode', 'WonImpl', 0x40, 'cmp_r8'),
+    ('kGActive', 'Globals', 0x40, 'le'), ('kTlsGlobals', 'Globals', 0x40, 'mov_r8d'), ('kGWonMark', 'Won', 0x60, 'le'),
     ('kChapterStore', 'Title', 0x100, 'le'), ('kTlsChapter', 'Title', 0x100, 'le'),
     ('kGDifficulty', 'json:game_difficulty_get', 0x40, 'le'), ('kGType', 'json:game_type_reader', 0x80, 'le')]
 SPECS = {
@@ -107,8 +107,8 @@ SPECS = {
         calls=[('Change', 'kStartFromChangeCall', 'Start', None, None), ('ResetMap', 'kStartFromResetCall', 'Start', None, None),
                ('Update', 'kChangeFromUpdateCall', 'Change', None, None), ('Ckpt', 'kChangeFromCkptCall', 'Change', None, None),
                ('Menu', 'kChangeFromMenuCall', 'Change', None, None), ('UnitDie', 'kDiedFromUnitDieCall', 'Died', None, None),
-               ('AiKill', 'kDiedFromAiKillCall', 'Died', None, None), ('WonEval', 'kWonFromEvalCall', 'Won', None, None)],
-        callers=[('Start', 'kStartCallSites', None), ('Won', 'kWonCallSites', None)],
+               ('AiKill', 'kDiedFromAiKillCall', 'Died', None, None), ('Won', 'kWonFromEvalCall', 'WonImpl', None, None)],
+        callers=[('Start', 'kStartCallSites', None), ('WonImpl', 'kWonCallSites', None)],
         table=[('P_START', 'kStartPattern', 'game_start', 'DetourStart'), ('P_CHANGE', 'kChangePattern', 'change_immediate', 'DetourChange'),
                ('P_REVERT', 'kRevertPattern', 'revert', 'DetourRevert'), ('P_RESTART', 'kRestartPattern', 'restart', 'DetourRestart'),
                ('P_WON', 'kWonPattern', 'game_won', 'DetourWon'), ('P_TITLE', 'kTitlePattern', 'title', 'DetourTitle'),
@@ -117,7 +117,7 @@ SPECS = {
                ('P_RESET_MAP', 'kResetMapPattern', 'reset_map', None), ('P_UPDATE', 'kUpdatePattern', 'change_update', None),
                ('P_CKPT', 'kCkptPattern', 'checkpoint_apply', None), ('P_MENU', 'kMenuPattern', 'return_to_menu', None),
                ('P_GLOBALS', 'kGlobalsPattern', 'globals_valid', None), ('P_UNIT_DIE', 'kUnitDiePattern', 'unit_die', None),
-               ('P_AI_KILL', 'kAiKillPattern', 'ai_kill', None), ('P_WON_EVAL', 'kWonEvalPattern', 'won_evaluate', None)]),
+               ('P_AI_KILL', 'kAiKillPattern', 'ai_kill', None), ('P_WON_IMPL', 'kWonImplPattern', 'won_impl', None)]),
 }
 
 # ---- source parsing ----------------------------------------------------------------------------------------------

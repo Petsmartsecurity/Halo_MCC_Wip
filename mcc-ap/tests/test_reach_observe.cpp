@@ -46,18 +46,10 @@ static void TestFirefightGate() {
 }
 
 static void TestWonSource() {
-    const uintptr_t base = uintptr_t(0x7ff600000000ull), scriptRet = base + 0x1B0851;
-    CHECK(reach::ClassifyWonSrc(scriptRet, scriptRet, base) == reach::WonSrc::Script);
-    CHECK(reach::ClassifyWonSrc(base + 0x355F1, scriptRet, base) == reach::WonSrc::ForcedEnd);
-    CHECK(reach::ClassifyWonSrc(base + 0x18D128, scriptRet, base) == reach::WonSrc::NetSync);
-    CHECK(reach::ClassifyWonSrc(base + 0x3A4097, scriptRet, base) == reach::WonSrc::Packet);
-    CHECK(reach::ClassifyWonSrc(base + 0x7BAD0, scriptRet, base) == reach::WonSrc::Ending);
-    CHECK(reach::ClassifyWonSrc(base + 0x1234, scriptRet, base) == reach::WonSrc::Other);
-    // an unverified script link (0) never claims a script source, even for return address 0
-    CHECK(reach::ClassifyWonSrc(0, 0, base) == reach::WonSrc::Other);
-    CHECK(reach::ClassifyWonSrc(base + 0x1B0851, 0, base) == reach::WonSrc::Other);
-    CHECK(reach::ClassifyWonSrc(base + 0x355F1, scriptRet, 0) == reach::WonSrc::Other);  // no base: labels unavailable
-    CHECK(std::strcmp(reach::WonSrcName(reach::WonSrc::Script), "script") == 0 && std::strcmp(reach::WonSrcName(reach::WonSrc::ForcedEnd), "forced") == 0);
+    // the hooked evaluate is always the script path; an unverified evaluate -> impl link never claims script
+    CHECK(reach::ClassifyWonSrc(true) == reach::WonSrc::Script);
+    CHECK(reach::ClassifyWonSrc(false) == reach::WonSrc::Other);
+    CHECK(std::strcmp(reach::WonSrcName(reach::WonSrc::Script), "script") == 0 && std::strcmp(reach::WonSrcName(reach::WonSrc::Other), "other") == 0);
 }
 
 static void TestCompletion() {
@@ -65,11 +57,7 @@ static void TestCompletion() {
     const reach::RunGate ff = reach::DecideGate(7000, 7000, 4, 1);
     // the one completion: first call, script path, campaign gate
     CHECK(reach::DecideCompletion(0, reach::WonSrc::Script, camp).counts);
-    // never from the forced game-end handler (win time 0), the net sync, the packet handler or the MP ending (QA R1 M1)
-    CHECK(!reach::DecideCompletion(0, reach::WonSrc::ForcedEnd, camp).counts);
-    CHECK(!reach::DecideCompletion(0, reach::WonSrc::NetSync, camp).counts);
-    CHECK(!reach::DecideCompletion(0, reach::WonSrc::Packet, camp).counts);
-    CHECK(!reach::DecideCompletion(0, reach::WonSrc::Ending, camp).counts);
+    // never when the script link is unverified (forced end / net / packet / ending callers are not hooked any more)
     CHECK(!reach::DecideCompletion(0, reach::WonSrc::Other, camp).counts);
     // a second call (the won byte already set) or an unreadable byte never counts
     CHECK(!reach::DecideCompletion(1, reach::WonSrc::Script, camp).counts && !reach::DecideCompletion(1, reach::WonSrc::Script, camp).first);

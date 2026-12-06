@@ -18,11 +18,11 @@ DLL = MCC / 'haloreach' / 'haloreach.dll'
 I = lambda s: int(s, 16)
 
 PATTERNS = {'kStartPattern': 'game_start', 'kChangePattern': 'change_immediate', 'kRevertPattern': 'revert', 'kRestartPattern': 'restart',
-            'kWonPattern': 'game_won_impl', 'kTitlePattern': 'chapter_title_eval', 'kShellPattern': 'shell_msg', 'kDiedPattern': 'actor_died',
+            'kWonPattern': 'won_evaluate', 'kTitlePattern': 'chapter_title_eval', 'kShellPattern': 'shell_msg', 'kDiedPattern': 'actor_died',
             'kDeletePattern': 'actor_delete', 'kSegmentPattern': 'segment_impl', 'kResetMapPattern': 'reset_map',
             'kUpdatePattern': 'change_update', 'kCkptPattern': 'checkpoint_apply', 'kMenuPattern': 'return_to_menu',
             'kGlobalsPattern': 'globals_valid', 'kUnitDiePattern': 'unit_die', 'kAiKillPattern': 'ai_kill_actor',
-            'kWonEvalPattern': 'won_evaluate'}
+            'kWonImplPattern': 'game_won_impl'}
 HOOK_DETOURS = ['DetourStart', 'DetourChange', 'DetourRevert', 'DetourRestart', 'DetourWon', 'DetourTitle', 'DetourShell', 'DetourDied',
                 'DetourDelete', 'DetourSegment']
 
@@ -35,7 +35,7 @@ def source_pattern(name):
 
 class Source(unittest.TestCase):
     def test_plan_counts(self):
-        # research section 9: 10 hooks; 7 anchors + the won_evaluate anchor (the script-path return address) = 18 scanned patterns,
+        # research section 9: 10 hooks (game_won = the script evaluate since 2026-12-06); 7 anchors + the unhooked game_won_impl anchor = 18 scanned patterns,
         # under the caps of 16 hooks / 24 patterns. engine_slot2_start is info only (json, not in the source).
         self.assertEqual(len(PATTERNS), 18)
         self.assertEqual(len(HOOK_DETOURS), 10)
@@ -215,15 +215,16 @@ class Installed(unittest.TestCase):
         rets = sorted(I(c['ret']) for c in DATA['callsites'] if I(c['callee']) == I(FN['game_start']['rva']))
         self.assertEqual(rets, [0xa2c93, 0xa315a])   # game_start: reset and fresh load, the only two callers
 
-    def test_game_won_impl_callers_are_the_five_labelled_ones(self):
-        # the labels in reach_observe_logic.h (kRva*) and the script ret derived at runtime: every direct caller of game_won_impl
+    def test_game_won_impl_callers_are_the_five_labelled_ones_and_the_hooked_evaluate_has_none(self):
+        # the impl 0x59330 is NOT hooked (its callers keep live values in R10, crash audit F1/F2); the hooked game_won is the script evaluate,
+        # which only the HS function table reaches (no direct caller). The impl's five direct callers stay pinned as facts.
         import check_hooks
-        callers = sorted(x + 5 for x in check_hooks.Image(self.d).callers_of(I(FN['game_won_impl']['rva'])))
+        img = check_hooks.Image(self.d)
+        callers = sorted(x + 5 for x in img.callers_of(I(FN['game_won_impl']['rva'])))
         labels = {k: I(v) for k, v in DATA['won_callers'].items()}
         self.assertEqual(callers, sorted(labels.values()))
-        for name, const in (('forced_end', 'kRvaForcedEnd'), ('net_sync', 'kRvaNetSync'), ('packet', 'kRvaPacket'), ('game_ending', 'kRvaEnding')):
-            m = re.search(r'%s = (0x[0-9A-Fa-f]+)' % const, LOGIC)
-            self.assertEqual(int(m.group(1), 16), labels[name], const)
+        self.assertEqual(img.callers_of(I(FN['won_evaluate']['rva'])), [])
+        self.assertEqual(BASE['kWonPattern'], FN['won_evaluate']['rva'])
         script = next(c for c in DATA['callsites'] if c['caller'] == FN['won_evaluate']['rva'])
         self.assertEqual(I(script['ret']), labels['script'])
 
