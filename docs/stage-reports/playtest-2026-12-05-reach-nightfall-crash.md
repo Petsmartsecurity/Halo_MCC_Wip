@@ -48,3 +48,12 @@ Also worth a second Reach mission to the end with hooks on: one crash on Nightfa
 
 ## Still open for Reach observe
 The CE -> Reach -> CE -> Reach round trip.
+
+## Retest after the fix (2026-12-06, build e9a55fa, telemetry `haloap_telemetry_20261206-121648.jsonl`): PASS
+- Nightfall on Legendary to the end, 12 reverts on the way: exactly one `won first=1 src=script counts=1` (now from the HS
+  evaluate, ret 0x85a51 = the HS dispatcher), **no crash**; auto-advance to Tip of the Spear (m35).
+- Tip of the Spear: restart (`restart` + `start kind=reset`), quit (forced end `revert ret=35587`, no won line, as designed now),
+  start again, quit; Long Night of Solace (m45) start + quit. No crash.
+- Windows Application log: no MCC fault and **no HaloAP_launcher fault** after the normal exit: the launcher exit fix
+  (2de2d8c) is confirmed on a real MCC quit. No new crash dumps.
+- Not covered: the CE -> Reach -> CE -> Reach round trip.
