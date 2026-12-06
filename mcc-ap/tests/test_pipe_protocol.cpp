@@ -499,7 +499,19 @@ static void TestDeathlinkProtocol() {
     CHECK(!ParseDeathReport("DEATH: game=ce unit=0x1 ekf=0x00 tick=1 "));               // trailing space
     CHECK(!ParseDeathReport("DEATH: game=ce  unit=0x1 ekf=0x00 tick=1"));               // double space
     CHECK(!ParseDeathReport("DEATH: game=ce unit=0x1 ekf=0x00 tick=1\n"));              // trailing junk
-    CHECK(!ParseDeathReport("DEATH: game=odst unit=0x1 ekf=0x00 tick=1"));              // unknown game
+    CHECK(!ParseDeathReport("DEATH: game=h4 unit=0x1 ekf=0x00 tick=1"));                // unknown game
+    CHECK(!ParseDeathReport("DEATH: game=halo3 unit=0x1 ekf=0x00 tick=1"));
+    CHECK(!ParseDeathReport("DEATH: game=Reach unit=0x1 ekf=0x00 tick=1"));             // tokens are lower case
+    // DL5: ODST and Reach reports are accepted, with every other rule unchanged
+    auto d3 = ParseDeathReport("DEATH: game=odst unit=0x1a2b ekf=0x20 tick=77");
+    CHECK(d3 && d3->game == "odst" && d3->unit == 0x1a2bu && d3->ekf == 0x20 && d3->tick == 77u);
+    auto d4 = ParseDeathReport("DEATH: tick=5 unit=0x0 ekf=0x00 game=reach");
+    CHECK(d4 && d4->game == "reach" && d4->unit == 0 && d4->tick == 5u);
+    CHECK(!ParseDeathReport("DEATH: game=reach unit=0x1 ekf=0x00"));                    // still strict
+    CHECK(!ParseDeathReport("DEATH: game=odst unit=0x1 ekf=0x00 tick=1 tick=2"));
+    CHECK(!ParseDeathReport("DEATH: game=reach unit=0x1 ekf=0x100 tick=1"));
+    for (const char* g : { "ce", "h2", "h3", "odst", "reach" }) CHECK(IsDeathGame(g));
+    CHECK(!IsDeathGame("") && !IsDeathGame("h4") && !IsDeathGame("CE") && !IsDeathGame("reach "));
     CHECK(!ParseDeathReport("DEATH: game=CE unit=0x1 ekf=0x00 tick=1"));
     CHECK(!ParseDeathReport("DEATH: game=ce unit=0x100000000 ekf=0x00 tick=1"));        // unit > u32
     CHECK(!ParseDeathReport("DEATH: game=ce unit=0x1 ekf=0x100 tick=1"));               // ekf > 0xFF
@@ -545,6 +557,12 @@ static void TestDeathlinkProtocol() {
     CHECK(!ParseDeathlinkDone("DEATHLINK_DONE: 5  applied"));
     CHECK(!ParseDeathlinkDone("DEATHLINK_DONE: x applied"));
 
+    // DL5: the two new drop reasons of a kill that crossed a mission or game boundary
+    auto dg = ParseDeathlinkDone("DEATHLINK_DONE: 9 dropped game_changed");
+    CHECK(dg && dg->seq == 9 && dg->result == "dropped" && dg->reason == "game_changed");
+    auto dm = ParseDeathlinkDone("DEATHLINK_DONE: 9 dropped mission_changed");
+    CHECK(dm && dm->reason == "mission_changed");
+
     // DLL -> launcher DEATHLINK_CAPS
     auto c = ParseDeathlinkCaps("DEATHLINK_CAPS: send=1 recv=0 why=no_post_channel");
     CHECK(c && c->send && !c->recv && c->why == "no_post_channel");
@@ -556,6 +574,21 @@ static void TestDeathlinkProtocol() {
     CHECK(!ParseDeathlinkCaps("DEATHLINK_CAPS: send=1 send=1 why=ok"));
     CHECK(!ParseDeathlinkCaps("DEATHLINK_CAPS: send=1 recv=1 why=ok junk"));
     CHECK(!ParseDeathlinkCaps("DEATHLINK_CAPS: send=1 recv=1 why="));
+    CHECK(c->game.empty() && c2->game.empty());                                          // the 3-key form (DL1-DL4 DLLs) stays valid, game unstated
+    // DL5: a 4th key names the game, any order
+    for (const char* g : { "ce", "h2", "h3", "odst", "reach" }) {
+        auto cg = ParseDeathlinkCaps(std::string("DEATHLINK_CAPS: send=1 recv=0 why=ok game=") + g);
+        CHECK(cg && cg->send && !cg->recv && cg->why == "ok" && cg->game == g);
+    }
+    auto c3 = ParseDeathlinkCaps("DEATHLINK_CAPS: game=odst why=no_unit_die_hook recv=1 send=0");
+    CHECK(c3 && !c3->send && c3->recv && c3->why == "no_unit_die_hook" && c3->game == "odst");
+    CHECK(!ParseDeathlinkCaps("DEATHLINK_CAPS: send=1 recv=1 why=ok game=h4"));          // unknown game
+    CHECK(!ParseDeathlinkCaps("DEATHLINK_CAPS: send=1 recv=1 why=ok game=CE"));
+    CHECK(!ParseDeathlinkCaps("DEATHLINK_CAPS: send=1 recv=1 game=h3"));                 // game does not replace a key
+    CHECK(!ParseDeathlinkCaps("DEATHLINK_CAPS: send=1 recv=1 why=ok game=h3 game=h2"));  // five keys / repeated
+    CHECK(!ParseDeathlinkCaps("DEATHLINK_CAPS: send=1 recv=1 why=ok game=h3 junk=1"));
+    CHECK(!ParseDeathlinkCaps("DEATHLINK_CAPS: send=1 why=ok game=h3 game=h3"));
+    CHECK(!ParseDeathlinkCaps("DEATHLINK_CAPS: send=1 recv=1 why=ok game="));
 }
 
 static void TestDeathlinkTelemetry() {

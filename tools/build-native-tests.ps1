@@ -25,6 +25,7 @@ $cmd += " && cl /nologo /std:c++20 /EHsc /W4 /WX /I`"$src`" /Fe`"$out\test_death
 # a second cmd line: one command line is limited to 8191 characters
 $cmd2 = "call `"$vcvars`" >nul 2>&1"
 $cmd2 += " && cl /nologo /std:c++20 /EHsc /W4 /WX /I`"$src`" /Fe`"$out\test_deathlink_amnesty.exe`" `"$root\mcc-ap\tests\test_deathlink_amnesty.cpp`" `"$src\deathlink_amnesty.cpp`" && `"$out\test_deathlink_amnesty.exe`""
+$cmd2 += " && cl /nologo /std:c++20 /EHsc /W4 /WX /I`"$dll`" /Fe`"$out\test_gen3_post.exe`" `"$root\mcc-ap\tests\test_gen3_post.cpp`" && `"$out\test_gen3_post.exe`""
 $cmd2 += " && cl /nologo /std:c++20 /EHsc /W4 /WX /I`"$dll`" /Fe`"$out\test_console_log.exe`" `"$root\mcc-ap\tests\test_console_log.cpp`" && `"$out\test_console_log.exe`""
 $cmd2 += " && cl /nologo /std:c++20 /EHsc /W4 /WX /I`"$src`" /Fe`"$out\test_scoped_thread.exe`" `"$root\mcc-ap\tests\test_scoped_thread.cpp`" && `"$out\test_scoped_thread.exe`""
 Push-Location $out   # object files land in the cwd

@@ -2,6 +2,7 @@
 #include "h3_observe_logic.h"
 #include "gen3_lock_logic.h"
 #include "module_observer.h"
+#include "gen3_post.h"
 #include "../item_handler.h"
 #include "shared/h3_map.h"
 #include <intrin.h>
@@ -516,6 +517,7 @@ namespace haloap {
             const uintptr_t ret = reinterpret_cast<uintptr_t>(_ReturnAddress());
             const bool always = msg == 0 || msg == 1 || msg == 2 || msg == 3 || msg == 4 || msg == 0xD;
             g_engine.store(engine, std::memory_order_release);
+            Gen3NoteEngine(gen3post::Game::H3, engine);  // the DeathLink post channel (DL5a); a compare unless it changed
             g_gate.NoteShell(msg);  // MCC's own teardown makes a pending quit redundant
             int32_t prev = g_lastShell.exchange(msg, std::memory_order_relaxed);
             if (always) {
@@ -630,6 +632,7 @@ namespace haloap {
         void ClearAnchors() {
             g_gate.Reset();  // per-load flags, attach and detach (ADR-007 d8): the lock state of the old module must not outlive it
             g_engine = nullptr; g_curMap = -1; g_sentMap = -1;
+            Gen3ClearEngine(gen3post::Game::H3);
             g_wonRep = 0; g_lastShell = INT32_MIN; g_shellRep = 0;
             g_tlsVar = 0; g_scnVar = 0;
             g_loadRet = 0; g_resetRet = 0; g_queueRet = 0; g_ckptRet = 0; g_menuRet = 0; g_killRet = 0; g_aiKillRet = 0;

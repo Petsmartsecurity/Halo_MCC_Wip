@@ -254,6 +254,10 @@ namespace haloap {
         }
     }
 
+    bool IsDeathGame(std::string_view token) {
+        return token == "ce" || token == "h2" || token == "h3" || token == "odst" || token == "reach";
+    }
+
     std::optional<DeathReport> ParseDeathReport(std::string_view message) {
         auto rest = AfterPrefix(message, "DEATH: ");
         if (!rest) return std::nullopt;
@@ -264,7 +268,7 @@ namespace haloap {
         for (auto& [k, v] : kv) {
             int64_t n = 0;
             if (k == "game" && !game) {
-                if (v != "ce" && v != "h2" && v != "h3") return std::nullopt;
+                if (!IsDeathGame(v)) return std::nullopt;
                 r.game = std::string(v);
                 game = true;
             } else if (k == "unit" && !unit) {
@@ -312,15 +316,17 @@ namespace haloap {
         auto rest = AfterPrefix(message, "DEATHLINK_CAPS: ");
         if (!rest) return std::nullopt;
         std::vector<std::pair<std::string_view, std::string_view>> kv;
-        if (!SplitKv(*rest, kv) || kv.size() != 3) return std::nullopt;
+        if (!SplitKv(*rest, kv) || (kv.size() != 3 && kv.size() != 4)) return std::nullopt;
         DeathlinkCaps c{};
-        bool send = false, recv = false, why = false;
+        bool send = false, recv = false, why = false, game = false;
         for (auto& [k, v] : kv) {
             if (k == "send" && !send && (v == "0" || v == "1")) { c.send = v == "1"; send = true; }
             else if (k == "recv" && !recv && (v == "0" || v == "1")) { c.recv = v == "1"; recv = true; }
             else if (k == "why" && !why && IsToken(v)) { c.why = std::string(v); why = true; }
+            else if (k == "game" && !game && IsDeathGame(v)) { c.game = std::string(v); game = true; }
             else return std::nullopt;
         }
+        if (!send || !recv || !why) return std::nullopt;   // a 4-key line must still carry all three of the old keys (no key twice, game not instead of one)
         return c;
     }
 

@@ -18,7 +18,11 @@ class TestCompat(unittest.TestCase):
         dl = tuple(int(x) for x in re.search(r'DEATHLINK_CLIENT_VERSION = \((\d+), (\d+), (\d+)\)', GEN).groups())
         # DeathLink seeds with death_link_amnesty > 1 require AMNESTY_CLIENT_VERSION (DL4); the launcher sends the newest of all
         am = tuple(int(x) for x in re.search(r'AMNESTY_CLIENT_VERSION = \((\d+), (\d+), (\d+)\)', GEN).groups())
-        self.assertEqual(sent, am)
+        # DeathLink seeds with a non-CE game enabled require ALLGAMES_DL_CLIENT_VERSION (DL5); the launcher sends the newest of all
+        ag = tuple(int(x) for x in re.search(r'ALLGAMES_DL_CLIENT_VERSION = \((\d+), (\d+), (\d+)\)', GEN).groups())
+        self.assertEqual(sent, ag)
+        self.assertEqual(ag, (1, 2, 13))
+        self.assertLess(am, ag)
         self.assertLess(dl, am)
         self.assertLessEqual(required, dl)
         self.assertGreater(required, UPSTREAM_LAUNCHER)  # AP compares tuples: minver > sent -> IncompatibleVersion

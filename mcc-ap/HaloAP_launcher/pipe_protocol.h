@@ -60,10 +60,13 @@ namespace haloap {
     std::optional<EffectDone> ParseEffectDone(std::string_view message);
 
     // DeathLink (ADR-008).
-    // DLL -> launcher "DEATH: game=<ce|h2|h3> unit=0x<hex> ekf=0x<hex> tick=<uint>": the local player died (telemetry fields: unit handle,
+    // The game tokens of the DeathLink pipe lines: ce | h2 | h3 | odst | reach (ADR-008 DL5: one system for every supported game).
+    bool IsDeathGame(std::string_view token);
+
+    // DLL -> launcher "DEATH: game=<ce|h2|h3|odst|reach> unit=0x<hex> ekf=0x<hex> tick=<uint>": the local player died (telemetry fields: unit handle,
     // unit kill flags 0..0xFF, game tick). All keys required exactly once, any order, no trailing junk.
     struct DeathReport {
-        std::string game;  // "ce" | "h2" | "h3"
+        std::string game;  // "ce" | "h2" | "h3" | "odst" | "reach"
         uint32_t unit, ekf, tick;
     };
     std::optional<DeathReport> ParseDeathReport(std::string_view message);
@@ -76,10 +79,12 @@ namespace haloap {
     };
     std::optional<DeathlinkDone> ParseDeathlinkDone(std::string_view message);
 
-    // DLL -> launcher "DEATHLINK_CAPS: send=<0|1> recv=<0|1> why=<token>" (token = 1..24 chars of [a-z0-9_]): what this game can do.
+    // DLL -> launcher "DEATHLINK_CAPS: send=<0|1> recv=<0|1> why=<token>[ game=<ce|h2|h3|odst|reach>]" (token = 1..24 chars of [a-z0-9_]):
+    // what that game can do. Any key order; the 3-key form (no game, DL1-DL4 DLLs) stays valid and leaves `game` empty.
     struct DeathlinkCaps {
         bool send, recv;
         std::string why;
+        std::string game;  // "" = not stated
     };
     std::optional<DeathlinkCaps> ParseDeathlinkCaps(std::string_view message);
 

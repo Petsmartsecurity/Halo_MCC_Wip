@@ -164,12 +164,11 @@ namespace haloap {
         PendingDeath m_deathPending;
         std::string m_deathMission;                // copy of the pipe thread's mission for the poll thread
         std::atomic<uint32_t> m_deathSeq{ 0 };
-        std::atomic<bool> m_capsKnown{ false }, m_capsSend{ false }, m_capsRecv{ false };
-        std::string m_capsWhy;                     // under m_deathMutex
+        CapsBook m_caps;                           // DEATHLINK_CAPS per game (DL5), under m_deathMutex; cleared by a (re)started DLL's HELLO
         void HandleDeathReport(const DeathReport& r);   // pipe thread
         void FlushDeathReport();                        // poll thread
         void SyncDeathMission();                        // pipe thread: copy m_mission for the poll thread
-        void NoteDeathlinkCaps();                       // either thread: console line when the option is on and send is unavailable
+        void NoteDeathlinkCaps(const std::string* only);  // either thread: console lines (option on) for a half that is unavailable; `only` = one game, null = all reported
         void TelemetryDeathlink(const char* dir, const std::string& result, const std::string& reason, const std::string& game,
             const std::string& mission, const std::string& source = "", int ekf = -1, int64_t tick = -1, int amnestyCount = -1, int amnestyOf = -1);
 

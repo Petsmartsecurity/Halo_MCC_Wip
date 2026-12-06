@@ -174,20 +174,19 @@ namespace haloap {
         m_deathMission = m_mission;
     }
 
-    void APBridge::NoteDeathlinkCaps() {
-        if (!m_deathLinkOn.load() || !m_capsKnown.load()) return;
-        std::string why;
+    void APBridge::NoteDeathlinkCaps(const std::string* only) {
+        if (!m_deathLinkOn.load()) return;
+        std::vector<std::pair<std::string, GameCaps>> all;
         {
             std::lock_guard<std::mutex> lock(m_deathMutex);
-            why = m_capsWhy;
+            all = m_caps.All();
         }
-        if (!m_capsSend.load()) {
-            std::cout << "[ap] DeathLink send unavailable in this game (" << why << "): your deaths will not be sent\n";
-            TelemetryDeathlink("send", "unavailable", why, "", "");
-        }
-        if (!m_capsRecv.load()) {
-            std::cout << "[ap] DeathLink receive unavailable in this game (" << why << "): you will not be killed\n";
-            TelemetryDeathlink("recv", "unavailable", why, "", "");
+        for (const auto& [game, caps] : all) {
+            if (only && game != *only) continue;
+            for (const CapsNotice& n : CapsNotices(game, caps)) {
+                std::cout << "[ap] " << n.text << "\n";
+                TelemetryDeathlink(n.dir, "unavailable", caps.why, game, "");
+            }
         }
     }
 
@@ -428,18 +427,15 @@ namespace haloap {
         }
         if (message.rfind("DEATHLINK_CAPS: ", 0) == 0) {
             if (auto c = ParseDeathlinkCaps(message)) {
-                { std::lock_guard<std::mutex> lock(m_deathMutex); m_capsWhy = c->why; }
-                m_capsSend.store(c->send);
-                m_capsRecv.store(c->recv);
-                m_capsKnown.store(true);
-                NoteDeathlinkCaps();
+                { std::lock_guard<std::mutex> lock(m_deathMutex); m_caps.Set(c->game, GameCaps{ c->send, c->recv, c->why }); }
+                NoteDeathlinkCaps(&c->game);
             } else {
                 std::cerr << "[ap] malformed DEATHLINK_CAPS message ignored\n";
             }
             return true;
         }
         if (message.rfind("HELLO", 0) == 0) {
-            m_capsKnown.store(false);  // a (re)started DLL reports its DeathLink support again after install
+            { std::lock_guard<std::mutex> lock(m_deathMutex); m_caps.Clear(); }  // a (re)started DLL reports its DeathLink support again after install
             // The DLL sends HELLO once when its pipe connects; a second HELLO means it reconnected.
             NotePipeState(true);
             return false;  // keep existing "not handled" behaviour for HELLO
@@ -808,7 +804,7 @@ namespace haloap {
             if (dl) {
                 m_client->ConnectUpdate(false, 0, true, { "DeathLink" });  // the whole tag list: Connect sent none
                 std::cout << "[ap] DeathLink tag added (death_link is on in this seed)\n";
-                NoteDeathlinkCaps();
+                NoteDeathlinkCaps(nullptr);
             } else {
                 std::cout << "[ap] death_link = 0\n";
             }

@@ -1,6 +1,7 @@
 #include "odst_observe.h"
 #include "odst_observe_logic.h"
 #include "module_observer.h"
+#include "gen3_post.h"
 #include <intrin.h>
 #include <atomic>
 #include <cstdio>
@@ -548,6 +549,7 @@ namespace haloap {
         void DetourShell(void* engine, int msg, void* ctx) {
             const uintptr_t ret = reinterpret_cast<uintptr_t>(_ReturnAddress());
             const bool always = msg == 0 || msg == 1 || msg == 2 || msg == 3 || msg == 4 || msg == 0xD;
+            Gen3NoteEngine(gen3post::Game::Odst, engine);  // the DeathLink post channel (DL5a); a compare unless it changed
             int32_t prev = g_lastShell.exchange(msg, std::memory_order_relaxed);
             if (always) {
                 uint32_t rep = g_shellRep.exchange(0, std::memory_order_relaxed);
@@ -665,6 +667,7 @@ namespace haloap {
         // next one (MCC reloads the game DLL on every return to its menu; ADR-007 d8).
         void ClearAnchors() {
             g_curMap = -1; g_advanceCalls = 0; g_gpOther = 0; g_eraseCount = 0;
+            Gen3ClearEngine(gen3post::Game::Odst);
             g_wonRep = 0; g_lastShell = INT32_MIN; g_shellRep = 0;
             g_tlsVar = 0; g_scnVar = 0;
             g_loadRet = 0; g_resetRet = 0; g_queueRet = 0; g_ckptRet = 0; g_menuRet = 0; g_killRet = 0; g_aiKillRet = 0; g_gpScriptRet = 0;

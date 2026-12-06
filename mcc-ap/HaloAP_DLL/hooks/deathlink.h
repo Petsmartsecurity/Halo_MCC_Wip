@@ -2,27 +2,40 @@
 #include <cstdint>
 #include <string>
 #include "../pipe_client.h"
+#include "deathlink_logic.h"
 
-// DeathLink in the game (ADR-008, step DL1: Halo CE only). Pure rules: deathlink_logic.h. Nothing here writes game memory: the kill is
-// one self-checking HaloScript line posted through the effects post channel.
+// DeathLink in the game (ADR-008, DL1 Halo CE; DL5a the shared plumbing for every game). Pure rules: deathlink_logic.h. Nothing here
+// writes game memory: the kill is one self-checking HaloScript line posted through the live game's post channel (CE PostHaloScript, H2
+// H2PostHaloScript, Halo 3 / ODST / Reach Gen3PostHaloScript). Which games HAVE a receive path is dl::HasReceivePath.
 namespace haloap {
     // Pipe thread: "DEATHLINK: <seq>" from the launcher. One pending kill; anything else is answered DEATHLINK_DONE <seq> dropped <why>.
     void DeathLinkOnMessage(PipeClient* pipe, const std::string& message);
 
     // Effects worker, effects lock HELD (the post must not race a teardown): decide and, when every gate is open, post the kill.
-    // `ceLive` = a CE mission is live, `otherLive` = an H2 mission is, `invulnerable` = an Invulnerable timer runs, `coopHold` = H2 co-op.
-    void DeathLinkTick(PipeClient* pipe, uint64_t nowMs, bool ceLive, bool otherLive, bool invulnerable, bool coopHold);
+    // `effectsGame` = the game the effects module has live (CE or H2; None otherwise); a gen3 game that DeathLinkSetLive reported takes
+    // its place when the effects module has none. `invulnerable` = an Invulnerable timer runs, `coopHold` = H2 co-op.
+    void DeathLinkTick(PipeClient* pipe, uint64_t nowMs, dl::LiveGame effectsGame, bool invulnerable, bool coopHold);
+
+    // Any thread, lock-free: a Halo 3 / ODST / Reach mission went live (live = true; also at a restart or revert, which is a new load: the
+    // pending kill's mission epoch moves) or is over (false: unload, quit, won, menu). Only the gen3 games: CE and H2 live state comes
+    // from the effects module. Called by the gen3 observers from DL5c on; nothing calls it in DL5a.
+    void DeathLinkSetLive(dl::LiveGame game, bool live);
 
     // Effects lock held: a mission load restarts the settle clock (same moment as the queue's).
     void DeathLinkOnMissionLoad(uint64_t nowMs);
 
-    // unit_death detour, game thread, BEFORE the original: the unit that is about to die. The CALLER has checked that `unit` is player 0's (NativePlayerUnit).
-    // `ekf` = obj+0xF6 & 0x60 (0xFF unreadable). Reports DEATH to the launcher, or consumes the echo of our own kill.
-    void DeathLinkOnUnitDeath(PipeClient* pipe, uint32_t unit, uint32_t ekf, bool feign, bool inErase);
+    // The player-death detour of `game`, game thread, BEFORE the original: the unit that is about to die. The CALLER has checked that `unit`
+    // is the local player's. `ekf` = the scripted-kill flags as CE's `obj+0xF6 & 0x60` reads (0x20 = unit_kill; 0xFF unreadable; other games:
+    // dl::NormalizeKillFlags). Reports DEATH to the launcher, or consumes the echo of our own kill.
+    void DeathLinkOnUnitDeath(PipeClient* pipe, dl::LiveGame game, uint32_t unit, uint32_t ekf, bool feign, bool inErase);
 
     // Bumped on every real player death (lock-free): the effects worker ends a stale Invulnerable timer when it changes.
     uint32_t DeathLinkPlayerDeathSeq();
 
-    // Worker thread, after the halo1 hooks are (re)installed: DEATHLINK_CAPS to the launcher (only when it changed).
+    // Worker thread, after the halo1 hooks are (re)installed: DEATHLINK_CAPS game=ce to the launcher (only when it changed).
     void DeathLinkSendCaps(PipeClient* pipe, bool unitDeathHooked);
+
+    // The same for any game (DL5b-d call it once their send / receive path is installed or fails): remembered per game, sent when it
+    // changed or after a pipe reconnect. `why` = 1..24 chars of [a-z0-9_]. Worker thread.
+    void DeathLinkReportCaps(PipeClient* pipe, dl::LiveGame game, bool send, bool recv, const char* why);
 }

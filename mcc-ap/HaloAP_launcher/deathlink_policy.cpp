@@ -57,11 +57,28 @@ namespace haloap {
         return s;
     }
 
+    const char* DeathGameName(const std::string& game) {
+        if (game == "ce") return "Halo CE";
+        if (game == "h2") return "Halo 2";
+        if (game == "h3") return "Halo 3";
+        if (game == "odst") return "Halo 3: ODST";
+        if (game == "reach") return "Halo: Reach";
+        return "Halo";   // an unknown token must not be shown as another game (the pipe parser admits only the five above)
+    }
+
+    std::vector<CapsNotice> CapsNotices(const std::string& game, const GameCaps& caps) {
+        std::vector<CapsNotice> out;
+        const std::string where = game.empty() ? "this game" : DeathGameName(game);
+        const std::string why = " (" + caps.why + ")";
+        if (!caps.send) out.push_back({ "send", "DeathLink send unavailable in " + where + why + ": your deaths will not be sent" });
+        if (!caps.recv) out.push_back({ "recv", "DeathLink receive unavailable in " + where + why + ": you will not be killed" });
+        return out;
+    }
+
     std::string DeathCause(const std::string& slot, const std::string& mission, const std::string& game) {
-        const char* name = game == "h2" ? "Halo 2" : game == "h3" ? "Halo 3" : "Halo CE";
         std::string s = slot + " died";
         if (!mission.empty()) s += " in " + mission;
-        return s + " (" + name + ")";
+        return s + " (" + DeathGameName(game) + ")";
     }
 
 }  // namespace haloap

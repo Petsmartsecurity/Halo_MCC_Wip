@@ -7,7 +7,7 @@ import unittest
 from Options import DeathLink
 
 from .. import MCCWorld
-from ..generate_early import AMNESTY_CLIENT_VERSION, DEATHLINK_CLIENT_VERSION, PASSTHROUGH_OPTIONS
+from ..generate_early import ALLGAMES_DL_CLIENT_VERSION, AMNESTY_CLIENT_VERSION, DEATHLINK_CLIENT_VERSION, PASSTHROUGH_OPTIONS
 from ..mcc_options import MCCOptions
 from .ce_snapshot import build
 
@@ -109,6 +109,52 @@ class TestDeathLinkAmnesty(unittest.TestCase):
         old = _gen({"death_link": True}, 3).worlds[1].fill_slot_data()
         self.assertNotIn("death_link_amnesty", old)
         self.assertEqual(_gen({}, 9, old).worlds[1].required_client_version, (1, 2, 11))
+
+
+class TestDeathLinkAllGames(unittest.TestCase):
+    """ADR-008 DL5: DeathLink on with any non-CE game enabled requires launcher 1.2.13; CE-only seeds keep 1.2.11 / 1.2.12."""
+    OTHER = ({"h2_enabled": True}, {"h3_enabled": True}, {"odst_enabled": True}, {"ce_enabled": False, "h2_enabled": True})
+
+    def test_constant(self):
+        self.assertEqual(ALLGAMES_DL_CLIENT_VERSION, (1, 2, 13))
+        self.assertGreater(ALLGAMES_DL_CLIENT_VERSION, AMNESTY_CLIENT_VERSION)
+
+    def test_non_ce_game_with_death_link_requires_1_2_13(self):
+        for games in self.OTHER:
+            w = world({"death_link": True, **games})
+            self.assertEqual(w.required_client_version, ALLGAMES_DL_CLIENT_VERSION, games)
+            self.assertEqual(w.fill_slot_data()["death_link"], 1)
+
+    def test_amnesty_does_not_lower_it(self):
+        w = world({"death_link": True, "death_link_amnesty": 3, "h3_enabled": True})
+        self.assertEqual(w.required_client_version, ALLGAMES_DL_CLIENT_VERSION)
+
+    def test_ce_only_keeps_the_old_versions(self):
+        self.assertEqual(world({"death_link": True}).required_client_version, DEATHLINK_CLIENT_VERSION)
+        self.assertEqual(world({"death_link": True, "ce_enabled": True}).required_client_version, DEATHLINK_CLIENT_VERSION)
+        self.assertEqual(world({"death_link": True, "death_link_amnesty": 3}).required_client_version, AMNESTY_CLIENT_VERSION)
+
+    def test_death_link_off_never_raises_the_version(self):
+        for games in self.OTHER:
+            self.assertEqual(world({**games}).required_client_version, (1, 2, 10), games)
+
+    def test_slot_data_is_unchanged_by_the_rule(self):
+        # only the instance version moves: slot_data of a DeathLink seed with another game is the same as without the rule's reason
+        on = world({"death_link": True, "h2_enabled": True}).fill_slot_data()
+        off = world({"h2_enabled": True}).fill_slot_data()
+        self.assertEqual(on.pop("death_link"), 1)
+        self.assertEqual(on, off)
+
+    def test_no_leak_between_worlds(self):
+        world({"death_link": True, "h2_enabled": True})
+        self.assertEqual(world({"death_link": True}).required_client_version, DEATHLINK_CLIENT_VERSION)
+
+    def test_ut_regen_keeps_the_version(self):
+        from .test_universal_tracker import _gen
+        real = _gen({"death_link": True, "h3_enabled": True}, 3)
+        slot = real.worlds[1].fill_slot_data()
+        regen = _gen({}, 9, slot)
+        self.assertEqual(regen.worlds[1].required_client_version, ALLGAMES_DL_CLIENT_VERSION)
 
 
 if __name__ == "__main__":

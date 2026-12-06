@@ -3,7 +3,10 @@
 // when a death report from the game may become a Bounce, when an incoming Bounce may reach the game, own-echo filtering, the
 // 3 s rate limit and the cause text. No queue, no persistence: a death is never buffered or replayed.
 #include <cstdint>
+#include <map>
 #include <string>
+#include <utility>
+#include <vector>
 
 #include "deathlink_amnesty.h"
 
@@ -60,7 +63,28 @@ namespace haloap {
 
     // 16 lowercase hex digits.
     std::string MakeRunId(uint64_t randomBits);
-    // "<slot> died in <mission> (Halo CE)"; "<slot> died (Halo CE)" without a mission. `game` = ce / h2 / h3.
+    // What one game's DLL side can do (DEATHLINK_CAPS, DL5: one entry per game token; "" = a DLL that did not say which game).
+    struct GameCaps { bool send{ false }, recv{ false }; std::string why; };
+    struct CapsNotice { const char* dir; std::string text; };   // dir = "send" | "recv"; text = the console line without the "[ap] " prefix
+    // "DeathLink send unavailable in Halo 3 (why): your deaths will not be sent" / "... receive unavailable ...: you will not be killed"
+    // for each half that is 0; nothing when both work. An empty game reads "this game".
+    std::vector<CapsNotice> CapsNotices(const std::string& game, const GameCaps& caps);
+
+    // The newest report per game (a later one for the same game replaces it; reports of other games are kept, so a CE report never hides
+    // an ODST one). Cleared when the DLL (re)starts.
+    class CapsBook {
+    public:
+        void Set(const std::string& game, GameCaps c) { m_caps[game] = std::move(c); }
+        void Clear() { m_caps.clear(); }
+        const GameCaps* Find(const std::string& game) const { auto it = m_caps.find(game); return it == m_caps.end() ? nullptr : &it->second; }
+        std::vector<std::pair<std::string, GameCaps>> All() const { return { m_caps.begin(), m_caps.end() }; }
+    private:
+        std::map<std::string, GameCaps> m_caps;
+    };
+
+    // Display name of a pipe game token: ce "Halo CE", h2 "Halo 2", h3 "Halo 3", odst "Halo 3: ODST", reach "Halo: Reach"; anything else "Halo".
+    const char* DeathGameName(const std::string& game);
+    // "<slot> died in <mission> (Halo CE)"; "<slot> died (Halo CE)" without a mission. `game` = ce / h2 / h3 / odst / reach.
     std::string DeathCause(const std::string& slot, const std::string& mission, const std::string& game);
 
 }  // namespace haloap

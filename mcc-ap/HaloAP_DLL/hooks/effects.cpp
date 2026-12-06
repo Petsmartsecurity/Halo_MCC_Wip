@@ -293,7 +293,8 @@ namespace haloap {
             gate.engineReady = CanPostHaloScript();  // CE (or no mission: the queue holds anyway)
         }
         // DeathLink (ADR-008): own state, own gates; never goes through the effect queue or its gap. Same lock as the post.
-        DeathLinkTick(pipe, now, g_game == fx::Game::Ce, g_game == fx::Game::H2, g_queue.GroupActive("deathless"), gate.coopHold);
+        DeathLinkTick(pipe, now, g_game == fx::Game::Ce ? dl::LiveGame::Ce : g_game == fx::Game::H2 ? dl::LiveGame::H2 : dl::LiveGame::None,
+                      g_queue.GroupActive("deathless"), gate.coopHold);
         int h2Posts = 0;
         for (const auto& a : g_queue.Tick(now, gate)) {
             if (a.kind != fx::Action::Apply && a.game != gate.game) {  // an undo of the other game: waits for its game (QA F1 M1)

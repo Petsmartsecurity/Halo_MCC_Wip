@@ -2,11 +2,15 @@
 #include "deathlink_logic.h"
 #include "effect_native.h"
 #include "effects.h"
+#include "gen3_post.h"
+#include "h2_observe.h"
 #include "shell_level_load.h"
 #include <windows.h>
 #include <atomic>
 #include <cstdio>
+#include <cstring>
 #include <mutex>
+#include <string>
 
 namespace haloap {
     namespace {
@@ -19,23 +23,74 @@ namespace haloap {
         std::atomic<uint64_t> g_lastSentMs{ 0 };
         const char* g_lastHold = "";
         uint32_t g_lastHoldSeq = 0;
-        int g_lastCapsSend = -1, g_lastCapsRecv = -1;
         bool g_unitDeathHooked = false;
         bool g_wasConnected = false;
 
-        void SendCaps(PipeClient* pipe) {
-            const bool readable = NativePlayerReadable();
-            const int send = g_unitDeathHooked && readable ? 1 : 0;
-            const int recv = readable ? 1 : 0;
-            if (send == g_lastCapsSend && recv == g_lastCapsRecv) return;
+        // The live game as of the last tick (the pipe thread stamps a received kill with it) and the gen3 observers' live game / load counter.
+        std::atomic<int> g_liveGame{ static_cast<int>(dl::LiveGame::None) };
+        std::atomic<int> g_gen3Live{ static_cast<int>(dl::LiveGame::None) };
+        std::atomic<uint32_t> g_gen3Loads{ 0 };
+        uint32_t g_seenGen3Loads = 0;   // worker thread only
+
+        dl::LiveGame AsGame(int v) { return static_cast<dl::LiveGame>(v); }
+        bool IsGen3(dl::LiveGame g) { return g == dl::LiveGame::H3 || g == dl::LiveGame::Odst || g == dl::LiveGame::Reach; }
+        gen3post::Game Gen3Of(dl::LiveGame g) {
+            return g == dl::LiveGame::H3 ? gen3post::Game::H3 : g == dl::LiveGame::Odst ? gen3post::Game::Odst : gen3post::Game::Reach;
+        }
+
+        // DEATHLINK_CAPS per game (ADR-008 DL5): remembered, sent when changed, again after a pipe reconnect. Worker thread only.
+        struct CapsState { bool known = false, sent = false; int send = 0, recv = 0; char why[32] = {}; };
+        CapsState g_caps[dl::kGameCount];
+
+        void FlushCaps(PipeClient* pipe) {
             if (!pipe || !pipe->IsConnected()) return;
-            g_lastCapsSend = send;
-            g_lastCapsRecv = recv;
-            const char* why = !readable ? "no_player_natives" : !g_unitDeathHooked ? "no_unit_death_hook" : "ok";
-            printf("[deathlink] caps: send=%d recv=%d why=%s\n", send, recv, why);
-            char buf[96];
-            snprintf(buf, sizeof(buf), "DEATHLINK_CAPS: send=%d recv=%d why=%s", send, recv, why);
-            pipe->SendAsync(buf);
+            for (int i = 0; i < dl::kGameCount; i++) {
+                CapsState& c = g_caps[i];
+                if (!c.known || c.sent) continue;
+                c.sent = true;
+                const char* game = dl::GameToken(AsGame(i));
+                printf("[deathlink] caps: game=%s send=%d recv=%d why=%s\n", game, c.send, c.recv, c.why);
+                char buf[128];
+                snprintf(buf, sizeof(buf), "DEATHLINK_CAPS: send=%d recv=%d why=%s game=%s", c.send, c.recv, c.why, game);
+                pipe->SendAsync(buf);
+            }
+        }
+
+        void SetCaps(dl::LiveGame game, bool send, bool recv, const char* why) {
+            if (game == dl::LiveGame::None) return;
+            CapsState& c = g_caps[static_cast<int>(game)];
+            char w[sizeof(c.why)];
+            snprintf(w, sizeof(w), "%s", why ? why : "unknown");
+            if (c.known && c.send == (send ? 1 : 0) && c.recv == (recv ? 1 : 0) && strcmp(c.why, w) == 0) return;   // unchanged: nothing to say
+            c.known = true;
+            c.sent = false;
+            c.send = send ? 1 : 0;
+            c.recv = recv ? 1 : 0;
+            snprintf(c.why, sizeof(c.why), "%s", w);
+        }
+
+        // Is `game`'s mission live right now, for the player-death detour (game thread, lock-free)?
+        bool IsLive(dl::LiveGame game) {
+            if (game == dl::LiveGame::Ce) return EffectsCeLive();
+            if (IsGen3(game)) return AsGame(g_gen3Live.load()) == game;
+            return AsGame(g_liveGame.load()) == game;   // H2: as of the last tick (DL5b gives it its own lock-free flag)
+        }
+
+        // The receive channel of the live game. Only called for a game with dl::HasReceivePath.
+        bool CanPostFor(dl::LiveGame game) {
+            if (game == dl::LiveGame::Ce) return CanPostHaloScript();
+            if (game == dl::LiveGame::H2) return H2CanPost();
+            if (IsGen3(game)) return Gen3CanPost(Gen3Of(game));
+            return false;
+        }
+        bool PostFor(dl::LiveGame game, const char* line) {
+            if (game == dl::LiveGame::Ce) return PostHaloScript(line);
+            if (game == dl::LiveGame::H2) return H2PostHaloScript(line);
+            if (IsGen3(game)) return Gen3PostHaloScript(Gen3Of(game), line);
+            return false;
+        }
+        int CutsceneFor(dl::LiveGame game, bool pin) {
+            return game == dl::LiveGame::Ce ? NativeCutsceneState(pin) : dl::CutsceneWithoutNative(game);
         }
 
         void Done(PipeClient* pipe, uint32_t seq, const char* result, const char* reason = nullptr) {
@@ -56,7 +111,7 @@ namespace haloap {
         dl::Receive r;
         {
             std::lock_guard<std::mutex> lock(g_dlMutex);
-            r = g_state.OnReceive(*seq, now, g_lastDeathMs.load());
+            r = g_state.OnReceive(*seq, now, g_lastDeathMs.load(), AsGame(g_liveGame.load()));
         }
         switch (r) {
         case dl::Receive::Accepted: printf("[deathlink] received %u, pending\n", *seq); break;
@@ -71,26 +126,44 @@ namespace haloap {
         g_state.OnMissionLoad(nowMs);
     }
 
-    void DeathLinkTick(PipeClient* pipe, uint64_t now, bool ceLive, bool otherLive, bool invulnerable, bool coopHold) {
+    void DeathLinkSetLive(dl::LiveGame game, bool live) {
+        if (!IsGen3(game)) return;   // CE and H2 are the effects module's
+        if (live) {
+            g_gen3Live.store(static_cast<int>(game));
+            g_gen3Loads.fetch_add(1);   // a load (also a restart / revert): the worker moves the pending kill's mission epoch
+        } else {
+            int expect = static_cast<int>(game);   // only the game that is live may end it (a late unload of another game must not)
+            g_gen3Live.compare_exchange_strong(expect, static_cast<int>(dl::LiveGame::None));
+        }
+    }
+
+    void DeathLinkTick(PipeClient* pipe, uint64_t now, dl::LiveGame effectsGame, bool invulnerable, bool coopHold) {
         if (const uint32_t s = g_echo.Expire(now)) {
             printf("[deathlink] kill %u not observed (no player death within the window)\n", s);
             Done(pipe, s, "not_observed");
         }
+        const dl::LiveGame game = dl::ResolveLive(effectsGame, AsGame(g_gen3Live.load()));
+        g_liveGame.store(static_cast<int>(game));
+        if (const uint32_t loads = g_gen3Loads.load(); loads != g_seenGen3Loads) {
+            g_seenGen3Loads = loads;
+            DeathLinkOnMissionLoad(now);   // a gen3 mission load: the settle clock and the mission epoch
+        }
         dl::TickIn in;
-        in.game = ceLive ? dl::LiveGame::Ce : otherLive ? dl::LiveGame::Other : dl::LiveGame::None;
+        in.game = game;
         in.invulnerable = invulnerable;
         in.coopHold = coopHold;
         in.lastPlayerDeathMs = g_lastDeathMs.load();
         if (pipe && pipe->IsConnected()) {        // a pipe reconnect: the launcher's HELLO forgot our capabilities, say them again
-            if (!g_wasConnected) { g_lastCapsSend = g_lastCapsRecv = -1; SendCaps(pipe); }
+            if (!g_wasConnected) for (CapsState& c : g_caps) c.sent = false;
             g_wasConnected = true;
+            FlushCaps(pipe);
         } else {
             g_wasConnected = false;
         }
         std::lock_guard<std::mutex> lock(g_dlMutex);
-        if (g_state.HasPending() && in.game == dl::LiveGame::Ce) {
-            in.canPost = CanPostHaloScript();
-            in.cutscene = NativeCutsceneState();  // only read while a kill waits
+        if (g_state.HasPending() && dl::HasReceivePath(game)) {
+            in.canPost = CanPostFor(game);
+            in.cutscene = CutsceneFor(game, true);  // only read while a kill waits
         }
         const dl::Event ev = g_state.Poll(now, in);
         switch (ev.act) {
@@ -109,7 +182,8 @@ namespace haloap {
         case dl::Act::Post:
             break;
         }
-        if (!PostHaloScript(dl::kCeKillLine)) {
+        const char* line = dl::KillLine(game);   // Poll returns Post only for a game with a receive path, so a line exists
+        if (!line || !PostFor(game, line)) {
             g_state.OnPostFailed(now);
             printf("[deathlink] POST FAILED %u (retry in %d ms)\n", ev.seq, static_cast<int>(dl::kRetryMs));
             return;
@@ -117,12 +191,12 @@ namespace haloap {
         const uint32_t seq = g_state.OnPosted(now);
         g_echo.Arm(seq, now);  // one arm per post
         g_lastHoldSeq = 0;
-        printf("[deathlink] kill %u posted: HS: %s\n", seq, dl::kCeKillLine);
+        printf("[deathlink] kill %u posted (%s): HS: %s\n", seq, dl::GameToken(game), line);
         Done(pipe, seq, "posted");
     }
 
-    void DeathLinkOnUnitDeath(PipeClient* pipe, uint32_t unit, uint32_t ekf, bool feign, bool inErase) {
-        // the caller (the unit_death detour) has already checked that `unit` is the player's
+    void DeathLinkOnUnitDeath(PipeClient* pipe, dl::LiveGame game, uint32_t unit, uint32_t ekf, bool feign, bool inErase) {
+        // the caller (the player-death detour) has already checked that `unit` is the player's
         const uint64_t now = GetTickCount64();
         dl::DeathSeen d;
         d.isPlayer = true;
@@ -134,31 +208,38 @@ namespace haloap {
         }
         if (!feign) {
             if (const uint32_t s = g_echo.Consume(now, ekf)) {  // the death our own kill caused: never reported
-                printf("[deathlink] ev=player_death src=deathlink ekf=0x%02x kill %u observed\n", ekf & 0xFF, s);
+                printf("[deathlink] ev=player_death src=deathlink game=%s ekf=0x%02x kill %u observed\n", dl::GameToken(game), ekf & 0xFF, s);
                 Done(pipe, s, "applied");
                 return;
             }
         }
-        d.inMission = EffectsCeLive();
-        d.cutscene = NativeCutsceneState(false);  // on the game thread halo1 is loaded: no loader pin
+        d.inMission = IsLive(game);
+        d.cutscene = CutsceneFor(game, false);  // on the game thread the game module is loaded: no loader pin
         d.ekf = ekf;
         d.now = now;
         d.lastSentMs = g_lastSentMs.load();
         const dl::SendRule rule = dl::DecideSend(d);
-        printf("[deathlink] ev=player_death src=game ekf=0x%02x rule=%s\n", ekf & 0xFF, dl::SendRuleName(rule));
+        printf("[deathlink] ev=player_death src=game ekf=0x%02x rule=%s game=%s\n", ekf & 0xFF, dl::SendRuleName(rule), dl::GameToken(game));
         if (rule != dl::SendRule::Send) return;
         if (!pipe || !pipe->IsConnected()) return;
         g_lastSentMs.store(now);
         char buf[96];
-        snprintf(buf, sizeof(buf), "DEATH: game=ce unit=0x%08x ekf=0x%02x tick=%u", unit, ekf & 0xFF, static_cast<unsigned>(now));
+        snprintf(buf, sizeof(buf), "DEATH: game=%s unit=0x%08x ekf=0x%02x tick=%u", dl::GameToken(game), unit, ekf & 0xFF, static_cast<unsigned>(now));
         pipe->SendAsync(buf);
     }
 
     uint32_t DeathLinkPlayerDeathSeq() { return g_playerDeathSeq.load(); }
 
+    void DeathLinkReportCaps(PipeClient* pipe, dl::LiveGame game, bool send, bool recv, const char* why) {
+        SetCaps(game, send, recv, why);
+        FlushCaps(pipe);
+    }
+
     void DeathLinkSendCaps(PipeClient* pipe, bool unitDeathHooked) {
         g_unitDeathHooked = unitDeathHooked;
-        g_lastCapsSend = g_lastCapsRecv = -1;  // a new install may change them
-        SendCaps(pipe);
+        const bool readable = NativePlayerReadable();
+        const char* why = !readable ? "no_player_natives" : !g_unitDeathHooked ? "no_unit_death_hook" : "ok";
+        g_caps[static_cast<int>(dl::LiveGame::Ce)].known = false;   // a new install may change them: say them again even if equal
+        DeathLinkReportCaps(pipe, dl::LiveGame::Ce, g_unitDeathHooked && readable, readable, why);
     }
 }

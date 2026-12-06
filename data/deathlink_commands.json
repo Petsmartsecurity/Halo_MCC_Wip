@@ -1,0 +1,294 @@
+{
+ "ce": {
+  "if": "function",
+  "list_get": "function",
+  "players": "function",
+  "unit": "function",
+  "unit_get_health": "function",
+  "unit_kill": "function"
+ },
+ "h2": {
+  ">": {
+   "args": [],
+   "flags": 2,
+   "ret": 5,
+   "stub": false
+  },
+  "and": {
+   "args": [],
+   "flags": 2,
+   "ret": 5,
+   "stub": false
+  },
+  "game_is_cooperative": {
+   "args": [],
+   "flags": 0,
+   "ret": 5,
+   "stub": false
+  },
+  "if": {
+   "args": [],
+   "flags": 2,
+   "ret": 3,
+   "stub": false
+  },
+  "list_get": {
+   "args": [
+    31,
+    7
+   ],
+   "flags": 0,
+   "ret": 50,
+   "stub": false
+  },
+  "not": {
+   "args": [
+    5
+   ],
+   "flags": 0,
+   "ret": 5,
+   "stub": false
+  },
+  "players": {
+   "args": [],
+   "flags": 0,
+   "ret": 31,
+   "stub": false
+  },
+  "unit": {
+   "args": [],
+   "flags": 2,
+   "ret": 51,
+   "stub": false
+  },
+  "unit_get_health": {
+   "args": [
+    51
+   ],
+   "flags": 0,
+   "ret": 6,
+   "stub": false
+  },
+  "unit_kill": {
+   "args": [
+    51
+   ],
+   "flags": 0,
+   "ret": 4,
+   "stub": false
+  }
+ },
+ "h3": {
+  ">": {
+   "args": [],
+   "flags": 2,
+   "ret": 5,
+   "stub": false
+  },
+  "and": {
+   "args": [],
+   "flags": 2,
+   "ret": 5,
+   "stub": false
+  },
+  "game_is_cooperative": {
+   "args": [],
+   "flags": 0,
+   "ret": 5,
+   "stub": false
+  },
+  "if": {
+   "args": [],
+   "flags": 2,
+   "ret": 3,
+   "stub": false
+  },
+  "list_get": {
+   "args": [
+    31,
+    7
+   ],
+   "flags": 0,
+   "ret": 65,
+   "stub": false
+  },
+  "not": {
+   "args": [
+    5
+   ],
+   "flags": 0,
+   "ret": 5,
+   "stub": false
+  },
+  "players": {
+   "args": [],
+   "flags": 0,
+   "ret": 31,
+   "stub": false
+  },
+  "unit": {
+   "args": [],
+   "flags": 2,
+   "ret": 66,
+   "stub": false
+  },
+  "unit_get_health": {
+   "args": [
+    66
+   ],
+   "flags": 0,
+   "ret": 6,
+   "stub": false
+  },
+  "unit_kill": {
+   "args": [
+    66
+   ],
+   "flags": 0,
+   "ret": 4,
+   "stub": false
+  }
+ },
+ "odst": {
+  ">": {
+   "args": [],
+   "flags": 2,
+   "ret": 5,
+   "stub": false
+  },
+  "and": {
+   "args": [],
+   "flags": 2,
+   "ret": 5,
+   "stub": false
+  },
+  "game_is_cooperative": {
+   "args": [],
+   "flags": 0,
+   "ret": 5,
+   "stub": false
+  },
+  "if": {
+   "args": [],
+   "flags": 2,
+   "ret": 3,
+   "stub": false
+  },
+  "list_get": {
+   "args": [
+    31,
+    7
+   ],
+   "flags": 0,
+   "ret": 67,
+   "stub": false
+  },
+  "not": {
+   "args": [
+    5
+   ],
+   "flags": 0,
+   "ret": 5,
+   "stub": false
+  },
+  "players": {
+   "args": [],
+   "flags": 0,
+   "ret": 31,
+   "stub": false
+  },
+  "unit": {
+   "args": [],
+   "flags": 2,
+   "ret": 68,
+   "stub": false
+  },
+  "unit_get_health": {
+   "args": [
+    68
+   ],
+   "flags": 0,
+   "ret": 6,
+   "stub": false
+  },
+  "unit_kill": {
+   "args": [
+    68
+   ],
+   "flags": 0,
+   "ret": 4,
+   "stub": false
+  }
+ },
+ "reach": {
+  ">": {
+   "args": [],
+   "flags": 2,
+   "ret": 5,
+   "stub": false
+  },
+  "and": {
+   "args": [],
+   "flags": 2,
+   "ret": 5,
+   "stub": false
+  },
+  "game_is_cooperative": {
+   "args": [],
+   "flags": 0,
+   "ret": 5,
+   "stub": false
+  },
+  "if": {
+   "args": [],
+   "flags": 2,
+   "ret": 3,
+   "stub": false
+  },
+  "list_get": {
+   "args": [
+    32,
+    7
+   ],
+   "flags": 0,
+   "ret": 71,
+   "stub": false
+  },
+  "not": {
+   "args": [
+    5
+   ],
+   "flags": 0,
+   "ret": 5,
+   "stub": false
+  },
+  "players": {
+   "args": [],
+   "flags": 0,
+   "ret": 32,
+   "stub": false
+  },
+  "unit": {
+   "args": [],
+   "flags": 2,
+   "ret": 72,
+   "stub": false
+  },
+  "unit_get_health": {
+   "args": [
+    72
+   ],
+   "flags": 0,
+   "ret": 6,
+   "stub": false
+  },
+  "unit_kill": {
+   "args": [
+    72
+   ],
+   "flags": 0,
+   "ret": 4,
+   "stub": false
+  }
+ }
+}

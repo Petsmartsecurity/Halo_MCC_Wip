@@ -43,7 +43,71 @@ namespace dl {
         return v;
     }
 
-    enum class LiveGame { None, Ce, Other };  // None = no mission live (menu, between missions); Other = H2 / H3 (no DeathLink yet)
+    // The two kill lines. CE keeps its shipped line (CE has no co-op test: the DLL's own H2-style hold is not needed there). Halo 2, Halo 3,
+    // ODST and Reach (ADR-008 DL5) use the same self-checking shape plus a co-op test, so a two-player game never runs the kill (held in-line,
+    // on the game thread, in every game). Every name is re-checked per game against that game's script table by the `deathlink-commands` gate
+    // (tools/shared/check_deathlink_commands.py), which also pins the shape: unit_kill only behind the health check.
+    constexpr const char* kGenKillLine =
+        "(if (and (not (game_is_cooperative)) (> (unit_get_health (unit (list_get (players) 0))) 0)) (unit_kill (unit (list_get (players) 0))))";
+
+    // None = no mission live (menu, between missions). One id per supported game: the pipe token, the kill line, the scripted-kill mask and
+    // whether a received kill has a path into that game's engine all hang off it.
+    enum class LiveGame { None, Ce, H2, H3, Odst, Reach };
+    constexpr int kGameCount = 6;   // the enum's size (array bound for per-game state)
+
+    constexpr const char* GameToken(LiveGame g) {   // the pipe token of DEATH: / DEATHLINK_CAPS: ("" = None)
+        switch (g) {
+        case LiveGame::Ce: return "ce";
+        case LiveGame::H2: return "h2";
+        case LiveGame::H3: return "h3";
+        case LiveGame::Odst: return "odst";
+        case LiveGame::Reach: return "reach";
+        case LiveGame::None: break;
+        }
+        return "";
+    }
+
+    // Does a received kill have a way into this game's engine? Flip a game to true in the step that builds its receive path (DL5b H2,
+    // DL5c H3 / ODST, DL5d Reach). A live game without one answers `dropped game` (as H2 did before), never a kill.
+    constexpr bool HasReceivePath(LiveGame g) { return g == LiveGame::Ce; }
+
+    // The line the console evaluates for a game (nullptr = None).
+    constexpr const char* KillLine(LiveGame g) {
+        return g == LiveGame::None ? nullptr : g == LiveGame::Ce ? kCeKillLine : kGenKillLine;
+    }
+
+    // The scripted-kill bit of each game's object flag word (unit_kill sets it; docs/research/deathlink-all-games.md 1.2). CE's byte
+    // is already pre-masked by its own detour (obj+0xF6 & 0x60); the others are read as the whole word.
+    constexpr uint32_t ScriptMask(LiveGame g) {
+        switch (g) {
+        case LiveGame::Ce: return 0x20;
+        case LiveGame::H2: return 0x20;
+        case LiveGame::H3: return 0x40;
+        case LiveGame::Odst: return 0x40;
+        case LiveGame::Reach: return 0x20;
+        case LiveGame::None: break;
+        }
+        return 0;
+    }
+    // A game's flag word -> the CE `ekf` the echo token, DecideSend and the pipe understand: 0x20 = scripted (unit_kill), 0 = not, 0xFF =
+    // unreadable. So the pure logic, the DEATH: line and the launcher need no per-game rule. (Other bits, e.g. H3's silent 0x80, are not
+    // the scripted-kill bit and are only logged raw by the caller.)
+    constexpr uint32_t NormalizeKillFlags(LiveGame g, uint32_t flagWord, bool readable) {
+        return !readable ? 0xFFu : (flagWord & ScriptMask(g)) ? 0x20u : 0u;
+    }
+
+    // The game a DeathLink tick runs for: the effects module's (CE, H2) when it has one, else the one a gen3 observer reported live.
+    constexpr LiveGame ResolveLive(LiveGame effectsGame, LiveGame gen3Game) {
+        return effectsGame != LiveGame::None ? effectsGame : gen3Game;
+    }
+
+    // The cutscene state (1 / 0 / -1 unreadable) of a game that has NO native reader yet. CE reads its own byte (NativeCutsceneState), so it
+    // never asks. H2: its guarded read of [*0x15f4928 + 10] arrives with DL5b, until then unreadable = held (receive) / not sent (send), fail
+    // closed. Halo 3 / ODST / Reach: there is no worker-readable signal and no HS query (research section 6), so QUESTIONS #32 (a) default:
+    // accepted, "not a cutscene", measured by R-G3-5 first; DL5e adds cinematic hooks only if the playtest shows a problem.
+    constexpr int CutsceneWithoutNative(LiveGame g) {
+        return (g == LiveGame::H3 || g == LiveGame::Odst || g == LiveGame::Reach) ? 0 : -1;
+    }
 
     struct TickIn {
         LiveGame game = LiveGame::None;
@@ -65,8 +129,10 @@ namespace dl {
 
     class State {
     public:
-        // `lastPlayerDeathMs` = when the local player last died (0 = never).
-        Receive OnReceive(uint32_t seq, uint64_t now, uint64_t lastPlayerDeathMs) {
+        // `lastPlayerDeathMs` = when the local player last died (0 = never). `game` = the live game at receipt: with the mission epoch it is
+        // stamped on the kill, and Poll drops the kill as `game_changed` / `mission_changed` when either moved (a kill received before a
+        // load or a game switch must never fire in the next mission or game).
+        Receive OnReceive(uint32_t seq, uint64_t now, uint64_t lastPlayerDeathMs, LiveGame game) {
             if (m_has) return Receive::Pending;
             if (m_haveCooldown && now < m_cooldownUntil) return Receive::Cooldown;
             if (lastPlayerDeathMs && now >= lastPlayerDeathMs && now - lastPlayerDeathMs < kDeadWindowMs) return Receive::Dead;
@@ -74,22 +140,28 @@ namespace dl {
             m_seq = seq;
             m_receivedMs = now;
             m_retryAt = 0;
+            m_recvGame = game;
+            m_recvEpoch = m_epoch;
             return Receive::Accepted;
         }
 
-        void OnMissionLoad(uint64_t now) { m_enteredMs = now; m_wasLive = true; }  // the load hook made the mission live at this moment
+        // The load hook made the mission live at this moment: restarts the settle clock and bumps the mission epoch.
+        void OnMissionLoad(uint64_t now) { m_enteredMs = now; m_wasLive = true; ++m_epoch; }
+        uint32_t Epoch() const { return m_epoch; }
 
         bool HasPending() const { return m_has; }
 
-        // Call every tick. Post: the caller posts kCeKillLine, then calls OnPosted or OnPostFailed. Drop: the pending kill is gone.
+        // Call every tick. Post: the caller posts KillLine(game), then calls OnPosted or OnPostFailed. Drop: the pending kill is gone.
         // None with a seq: held (reason = the gate).
         Event Poll(uint64_t now, const TickIn& in) {
             const bool live = in.game != LiveGame::None;
-            if (live && !m_wasLive) m_enteredMs = now;
+            if (live && !m_wasLive) { m_enteredMs = now; ++m_epoch; }   // a mission went live without a load report: a new mission all the same
             m_wasLive = live;
             if (!m_has) return {};
             if (in.game == LiveGame::None) return Drop("not_in_mission");
-            if (in.game == LiveGame::Other) return Drop("game");
+            if (in.game != m_recvGame) return Drop("game_changed");        // received in another game (or in a menu): never applied here
+            if (m_recvEpoch != m_epoch) return Drop("mission_changed");    // a load / restart since receipt
+            if (!HasReceivePath(in.game)) return Drop("game");
             if (now - m_receivedMs > kTtlMs) return Drop("ttl");
             // the player died after the Bounce arrived (naturally, or a revert since): the kill is moot and must not hit the revived player
             if (in.lastPlayerDeathMs > m_receivedMs) return Drop("died");
@@ -123,6 +195,8 @@ namespace dl {
         uint32_t m_seq = 0;
         uint64_t m_receivedMs = 0, m_retryAt = 0, m_enteredMs = 0, m_cooldownUntil = 0;
         bool m_haveCooldown = false, m_wasLive = false;
+        LiveGame m_recvGame = LiveGame::None;
+        uint32_t m_epoch = 0, m_recvEpoch = 0;
     };
 
     // Armed by the worker when it posts the kill; consumed by the unit_death detour; expired by the worker. All lock-free.

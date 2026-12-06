@@ -98,6 +98,16 @@ static void TestTexts() {
     CHECK(DeathCause("Alice", "", "ce") == "Alice died (Halo CE)");
     CHECK(DeathCause("Bob", "03a_oldmombasa", "h2") == "Bob died in 03a_oldmombasa (Halo 2)");
     CHECK(DeathCause("Bob", "m", "h3").find("Bob") == 0);                     // the cause names the player (AP convention)
+    // DL5: every game has its own name; an unknown token never reads as Halo CE
+    CHECK(DeathCause("DLTestA", "01_jungle", "h3") == "DLTestA died in 01_jungle (Halo 3)");
+    CHECK(DeathCause("DLTestA", "h100", "odst") == "DLTestA died in h100 (Halo 3: ODST)");
+    CHECK(DeathCause("DLTestA", "m10", "reach") == "DLTestA died in m10 (Halo: Reach)");
+    CHECK(DeathCause("DLTestA", "", "reach") == "DLTestA died (Halo: Reach)");
+    CHECK(DeathCause("DLTestA", "x", "h4") == "DLTestA died in x (Halo)");
+    CHECK(DeathCause("DLTestA", "x", "") == "DLTestA died in x (Halo)");
+    CHECK(std::string(DeathGameName("ce")) == "Halo CE" && std::string(DeathGameName("h2")) == "Halo 2");
+    CHECK(std::string(DeathGameName("h3")) == "Halo 3" && std::string(DeathGameName("odst")) == "Halo 3: ODST");
+    CHECK(std::string(DeathGameName("reach")) == "Halo: Reach");
     CHECK(MakeRunId(0) == "0000000000000000");
     CHECK(MakeRunId(0xdeadbeef01234567ull) == "deadbeef01234567");
     CHECK(MakeRunId(0xffffffffffffffffull).size() == 16);
@@ -126,6 +136,51 @@ static void TestAmnestyInPolicy() {
     CHECK(q.OnDeathReport(true, true, 5.0) == SendVerdict::Send);
 }
 
+// DL5: one amnesty counter and one policy for every game (the counter is keyed by seed + slot, never by game)
+static void TestCrossGameAmnesty() {
+    DeathlinkPolicy p("1");
+    p.Amnesty().Bind("", 3);
+    // the report of any game goes through the same OnDeathReport: CE, then Halo 3, then ODST = 3 counted deaths = one send
+    CHECK(p.OnDeathReport(true, true, 10.0) == SendVerdict::Amnesty);   // "CE" death
+    CHECK(p.LastAmnesty().count == 1);
+    CHECK(p.OnDeathReport(true, true, 20.0) == SendVerdict::Amnesty);   // "Halo 3" death
+    CHECK(p.LastAmnesty().count == 2);
+    CHECK(p.OnDeathReport(true, true, 30.0) == SendVerdict::Send);      // "ODST" death: the 3rd
+    CHECK(p.LastAmnesty().count == 3 && p.LastAmnesty().of == 3 && p.Amnesty().Count() == 0);
+    // the cooldown is shared across games too: a received DeathLink in Reach, then the death its kill causes (any game) is not counted
+    CHECK(p.OnBounce(Foreign(7.0), true, 40.0) == RecvVerdict::Forward);
+    CHECK(p.OnDeathReport(true, true, 41.0) == SendVerdict::Cooldown);
+    CHECK(p.Amnesty().Count() == 0);
+    CHECK(p.OnDeathReport(true, true, 50.0) == SendVerdict::Amnesty);
+    // and the sent Bounce carries the game of the death that sent it (the cause text), whichever game the earlier deaths were in
+    CHECK(DeathCause("DLTestA", "h100", "odst").find("ODST") != std::string::npos);
+}
+
+static void TestCapsBook() {
+    CapsBook b;
+    CHECK(b.All().empty() && b.Find("ce") == nullptr);
+    b.Set("ce", GameCaps{ true, true, "ok" });
+    b.Set("odst", GameCaps{ false, true, "no_unit_die_hook" });
+    CHECK(b.All().size() == 2);
+    CHECK(b.Find("ce") && b.Find("ce")->send && b.Find("odst") && !b.Find("odst")->send);        // a CE report never hides an ODST one
+    b.Set("odst", GameCaps{ true, true, "ok" });                                                     // a later report of the same game replaces it
+    CHECK(b.All().size() == 2 && b.Find("odst")->send);
+    b.Set("", GameCaps{ true, false, "old_dll" });                                                   // a 3-key report (no game)
+    CHECK(b.All().size() == 3 && b.Find("") && !b.Find("")->recv);
+    b.Clear();                                                                                       // a restarted DLL (HELLO)
+    CHECK(b.All().empty());
+    // the console lines name the game and only the unavailable halves
+    CHECK(CapsNotices("ce", GameCaps{ true, true, "ok" }).empty());
+    auto n = CapsNotices("h3", GameCaps{ false, true, "no_unit_die_hook" });
+    CHECK(n.size() == 1 && std::string(n[0].dir) == "send");
+    CHECK(n[0].text == "DeathLink send unavailable in Halo 3 (no_unit_die_hook): your deaths will not be sent");
+    auto m = CapsNotices("reach", GameCaps{ true, false, "no_engine" });
+    CHECK(m.size() == 1 && std::string(m[0].dir) == "recv");
+    CHECK(m[0].text == "DeathLink receive unavailable in Halo: Reach (no_engine): you will not be killed");
+    auto both = CapsNotices("", GameCaps{ false, false, "x" });                                      // old 3-key DLL: "this game"
+    CHECK(both.size() == 2 && both[0].text.find("in this game (x)") != std::string::npos);
+}
+
 int main() {
     TestSend();
     TestOffAndOfflineStartNoCooldown();
@@ -134,6 +189,8 @@ int main() {
     TestSharedCooldown();
     TestTexts();
     TestAmnestyInPolicy();
+    TestCrossGameAmnesty();
+    TestCapsBook();
     std::printf("test_deathlink_policy: %d checks, %d failed\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;
 }

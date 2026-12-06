@@ -176,6 +176,8 @@
     <ClInclude Include="hooks\kill_hook.h" />
     <ClInclude Include="hooks\deathlink.h" />
     <ClInclude Include="hooks\deathlink_logic.h" />
+    <ClInclude Include="hooks\gen3_post.h" />
+    <ClInclude Include="hooks\gen3_post_logic.h" />
     <ClInclude Include="hooks\h2_observe.h" />
     <ClInclude Include="hooks\h3_observe.h" />
     <ClInclude Include="hooks\h3_observe_logic.h" />
@@ -225,6 +227,7 @@
     <ClCompile Include="hooks\skull_hook.cpp" />
     <ClCompile Include="hooks\kill_hook.cpp" />
     <ClCompile Include="hooks\deathlink.cpp" />
+    <ClCompile Include="hooks\gen3_post.cpp" />
     <ClCompile Include="hooks\h2_observe.cpp" />
     <ClCompile Include="hooks\h3_observe.cpp" />
     <ClCompile Include="hooks\odst_observe.cpp" />

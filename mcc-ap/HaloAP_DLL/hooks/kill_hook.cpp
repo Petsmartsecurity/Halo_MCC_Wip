@@ -276,7 +276,7 @@ namespace haloap {
             {
                 uint32_t pu;
                 if (NativePlayerUnit(&pu) && pu == static_cast<uint32_t>(unit))
-                    DeathLinkOnUnitDeath(g_pipe, pu, SafeKillFlags(pu), (feign & 0xFF) != 0, t_eraseDepth != 0);
+                    DeathLinkOnUnitDeath(g_pipe, dl::LiveGame::Ce, pu, SafeKillFlags(pu), (feign & 0xFF) != 0, t_eraseDepth != 0);
             }
             SwarmInfo w;
             bool swarm = (feign & 0xFF) == 0 && t_eraseDepth == 0 && ReadSwarm(static_cast<uint32_t>(unit), &w);

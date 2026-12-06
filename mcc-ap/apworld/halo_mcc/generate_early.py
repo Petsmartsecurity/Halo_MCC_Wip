@@ -23,6 +23,7 @@ PASSTHROUGH_OPTIONS = {
 
 DEATHLINK_CLIENT_VERSION = (1, 2, 11)   # first launcher with DeathLink (HaloAP_launcher/compat.h)
 AMNESTY_CLIENT_VERSION = (1, 2, 12)     # first launcher that counts DeathLink amnesty (older ones would send every death)
+ALLGAMES_DL_CLIENT_VERSION = (1, 2, 13)  # first launcher whose pipe accepts DeathLink reports from Halo 2 / 3 / ODST / Reach (ADR-008 DL5)
 
 
 def passthrough_slot_data(world):
@@ -38,13 +39,17 @@ def generate_early(world):
         for key, name in PASSTHROUGH_OPTIONS.items():
             if key in slot:
                 getattr(world.options, name).value = int(slot[key])
+    on = {g.code: bool(getattr(world.options, g.enabled).value) for g in GAMES}
     if world.options.death_link:
         # ADR-008: only DeathLink seeds need a launcher that sends the tag and kills the player; every other seed keeps the class value
         world.required_client_version = DEATHLINK_CLIENT_VERSION
         if world.options.death_link_amnesty.value > 1:
             # ADR-008 addendum (DL4): an older launcher ignores the option and would send every death
             world.required_client_version = AMNESTY_CLIENT_VERSION
-    on = {g.code: bool(getattr(world.options, g.enabled).value) for g in GAMES}
+        if any(v for code, v in on.items() if code != "CE"):
+            # ADR-008 addendum (DL5): a 1.2.11 / 1.2.12 launcher would connect and send the tag but never see a death or a kill in the
+            # other games, so the player would believe DeathLink is on. Needs the newest of the rules above (this one is the highest).
+            world.required_client_version = max(world.required_client_version, ALLGAMES_DL_CLIENT_VERSION)
     for g in GAMES:
         if g.experimental and on[g.code] and not slot and os.environ.get(EXPERIMENTAL_ENV) != "1":
             what = {"H2": "Halo 2 only observes in the game for now",
