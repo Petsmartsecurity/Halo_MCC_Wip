@@ -28,5 +28,22 @@ Discriminating test: finish Nightfall (or any Reach mission) again with the Reac
 vanilla MCC/Reach bug; no crash = ours, then bisect the hooks (title evaluate and won are the script-side ones).
 Also worth a second Reach mission to the end with hooks on: one crash on Nightfall may be mission-specific.
 
+## Second session (2026-12-06, telemetry `haloap_telemetry_20261206-000649.jsonl`)
+- User: Reach list shows **12 missions** (as expected). Winter Contingency (m10, Heroic) to the end: `won src=script counts=1`,
+  no crash; the game auto-advanced to ONI Sword Base (m20) after the ending (change src=queue 74 s after the win).
+- m20 restart/quit: `revert ret=35587 flags=0` + `won src=forced lost=1 counts=0` (the forced end path, correctly NOT a
+  completion), then quit to the menu.
+- Then, starting **Tip of the Spear** from the menu: MCC crashed (00:32:10) **before** our change hook logged the load.
+  Fault: `ntdll.dll+0x55ccb` (heap), read 0xc24e3f50, on a render thread: 14 d3d11.dll + 94 nvwgf2umx.dll (NVIDIA driver)
+  frames, no haloreach and **no HaloAP.dll frame** (dump `MCC-Win64-Shipping.exe.28956.dmp`).
+- Both crashes sit next to Tip of the Spear (Nightfall's ending leads into it; the second was starting it), at two different
+  places (Reach's script engine, the GPU driver's heap). Heap corruption would explain both, but so would a driver / MCC fault.
+
+## Next discriminating tests (in order)
+1. Fresh MCC, hooks ON: start Tip of the Spear first thing. Crash = mission/driver-specific; go to 2.
+2. `observe_logging=0` (Reach hooks off), start Tip of the Spear. Crash again = not ours.
+3. Independent of the user: code audit of the Reach observer + the new console tee for out-of-bounds writes (Msg formatting,
+   FormatRaw, ReadSegmentName, chapter dedupe set).
+
 ## Still open for Reach observe
-Mission-list row count (12 expected), a restart and a quit, the CE -> Reach -> CE -> Reach round trip.
+The CE -> Reach -> CE -> Reach round trip.
