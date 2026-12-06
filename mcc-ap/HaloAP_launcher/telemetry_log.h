@@ -59,6 +59,7 @@ namespace haloap {
             std::string source;  // recv: the dying player's slot name, may be empty
             int ekf = -1;        // send: unit kill flags, -1 = n/a
             int64_t tick = -1;   // send: game tick, -1 = n/a
+            int amnestyCount = -1, amnestyOf = -1;  // send, amnesty threshold above 1: the death count "n of N", -1 = n/a
         };
         void Deathlink(const DeathlinkEvent& e);
 

@@ -340,6 +340,19 @@ class TrapPercentage(Range):
     default = 20
 
 
+class DeathLinkAmnesty(Range):
+    """
+    DeathLink amnesty: how many of your own deaths it takes to send ONE DeathLink to the multiworld. 1 = every death sends
+    (the plain behaviour). 3 = your deaths 1 and 2 send nothing, your 3rd death sends a DeathLink and the count starts again
+    from zero. You still receive every DeathLink sent by others. Only used with death_link on. The count is kept by your
+    launcher (needs launcher 1.2.12 or newer when this is above 1).
+    """
+    display_name = "DeathLink Amnesty"
+    range_start = 1
+    range_end = 20
+    default = 1
+
+
 class GoalMode(Choice):
     """
     How the run is won when more than one Halo game is enabled (for example Halo CE and Halo 2). With a single game
@@ -390,3 +403,4 @@ class MCCOptions(PerGameCommonOptions):
     trap_percentage: TrapPercentage
     # AP's standard toggle (ADR-008). Halo CE only for now; needs a launcher >= 1.2.11 (the world then requires it of the client)
     death_link: DeathLink
+    death_link_amnesty: DeathLinkAmnesty

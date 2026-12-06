@@ -142,6 +142,10 @@ on, only your Halo CE deaths are sent and received.
 - You see who died in the launcher console (`[ap] DeathLink from <slot>: <slot> died in a10 (Halo CE)`); there is no in-game message yet.
 - If the launcher prints `DeathLink send unavailable`, the game side could not hook the death: you still get killed, but your deaths are not sent.
 - With one shared co-op slot on two PCs, each PC's death kills the other PC's player.
+- **DeathLink amnesty:** `death_link_amnesty: 3` (1 to 20, default 1) means only every 3rd death of yours sends a DeathLink (deaths 1 and 2 send nothing, the 3rd
+  sends and the count starts over); you still receive every DeathLink others send. Needs launcher **1.2.12 or newer** when above 1. The launcher prints
+  `DeathLink amnesty: 2/3 (not sent)` per death and keeps the count in a small file next to its other saved files, so it survives a restart. A death you
+  could not send (offline) or the death a received DeathLink causes does not count.
 
 ## Tracking
 Optional: install the **Universal Tracker** client (FarrakKilhn's, from the Archipelago launcher's Components list or its GitHub

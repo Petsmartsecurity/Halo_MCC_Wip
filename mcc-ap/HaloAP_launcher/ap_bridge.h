@@ -157,7 +157,7 @@ namespace haloap {
         // The tag is added with ConnectUpdate in OnSlotConnected (Connect itself is tagless): ConnectUpdate REPLACES the server's whole
         // tag list for this client, so any future tag must be added to that same list, not sent separately.
         // m_deathMutex is a leaf lock (nothing else is taken while holding it; telemetry and pipe writes happen outside it).
-        struct PendingDeath { bool have{ false }; std::string mission, game; uint32_t ekf{ 0 }, tick{ 0 }; };
+        struct PendingDeath { bool have{ false }; std::string mission, game; uint32_t ekf{ 0 }, tick{ 0 }; int amnestyCount{ -1 }, amnestyOf{ -1 }; };
         std::atomic<bool> m_deathLinkOn{ false };  // slot_data death_link == 1 on this connection
         std::mutex m_deathMutex;
         DeathlinkPolicy m_deathPolicy;
@@ -171,7 +171,7 @@ namespace haloap {
         void SyncDeathMission();                        // pipe thread: copy m_mission for the poll thread
         void NoteDeathlinkCaps();                       // either thread: console line when the option is on and send is unavailable
         void TelemetryDeathlink(const char* dir, const std::string& result, const std::string& reason, const std::string& game,
-            const std::string& mission, const std::string& source = "", int ekf = -1, int64_t tick = -1);
+            const std::string& mission, const std::string& source = "", int ekf = -1, int64_t tick = -1, int amnestyCount = -1, int amnestyOf = -1);
 
         void FeedKillTracker(const AiEvent& ev);
         void FeedSwarm(const SwarmEvent& ev);

@@ -6,6 +6,8 @@ namespace haloap {
         if (!optionOn) return SendVerdict::Off;
         if (!slotConnected) return SendVerdict::Offline;
         if (InCooldown(now)) return SendVerdict::Cooldown;
+        m_lastAmnesty = m_amnesty.OnCountedDeath();
+        if (!m_lastAmnesty.send) return SendVerdict::Amnesty;
         m_haveEvent = true;
         m_lastEvent = now;
         return SendVerdict::Send;
@@ -31,6 +33,7 @@ namespace haloap {
         case SendVerdict::Off: return "off";
         case SendVerdict::Offline: return "offline";
         case SendVerdict::Cooldown: return "cooldown";
+        case SendVerdict::Amnesty: return "amnesty";
         }
         return "unknown";
     }

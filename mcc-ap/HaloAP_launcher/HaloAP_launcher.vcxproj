@@ -23,6 +23,7 @@
     <ClCompile Include="main.cpp" />
     <ClCompile Include="kill_tracker.cpp" />
     <ClCompile Include="compat.cpp" />
+    <ClCompile Include="deathlink_amnesty.cpp" />
     <ClCompile Include="deathlink_policy.cpp" />
     <ClCompile Include="effect_cursor.cpp" />
     <ClCompile Include="game_progress.cpp" />
@@ -49,6 +50,7 @@
     <ClInclude Include="Data\kill_map.h" />
     <ClInclude Include="kill_tracker.h" />
     <ClInclude Include="compat.h" />
+    <ClInclude Include="deathlink_amnesty.h" />
     <ClInclude Include="deathlink_policy.h" />
     <ClInclude Include="effect_cursor.h" />
     <ClInclude Include="game_progress.h" />

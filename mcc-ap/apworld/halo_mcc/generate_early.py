@@ -17,11 +17,12 @@ PASSTHROUGH_OPTIONS = {
     "goal_mode": "goal_mode", "effect_items": "effect_items", "trap_percentage": "trap_percentage",
     "h3_enabled": "h3_enabled", "odst_enabled": "odst_enabled",
     "odst_beacon_checks": "odst_beacon_checks", "odst_audio_log_checks": "odst_audio_log_checks", "h2_skullsanity": "h2_skullsanity", "h2_legendary_skulls": "h2_legendary_skulls", "h2_skulls_required": "h2_skulls_required",
-    "death_link": "death_link",
+    "death_link": "death_link", "death_link_amnesty": "death_link_amnesty",
 }
 
 
 DEATHLINK_CLIENT_VERSION = (1, 2, 11)   # first launcher with DeathLink (HaloAP_launcher/compat.h)
+AMNESTY_CLIENT_VERSION = (1, 2, 12)     # first launcher that counts DeathLink amnesty (older ones would send every death)
 
 
 def passthrough_slot_data(world):
@@ -40,6 +41,9 @@ def generate_early(world):
     if world.options.death_link:
         # ADR-008: only DeathLink seeds need a launcher that sends the tag and kills the player; every other seed keeps the class value
         world.required_client_version = DEATHLINK_CLIENT_VERSION
+        if world.options.death_link_amnesty.value > 1:
+            # ADR-008 addendum (DL4): an older launcher ignores the option and would send every death
+            world.required_client_version = AMNESTY_CLIENT_VERSION
     on = {g.code: bool(getattr(world.options, g.enabled).value) for g in GAMES}
     for g in GAMES:
         if g.experimental and on[g.code] and not slot and os.environ.get(EXPERIMENTAL_ENV) != "1":

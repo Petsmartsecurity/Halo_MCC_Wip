@@ -97,6 +97,9 @@ class MCCWorld(World):
         if self.options.death_link:
             # likewise only with DeathLink on (ADR-008), so every other seed's slot_data stays exactly what it was (the goldens)
             data["death_link"] = 1
+            if self.options.death_link_amnesty.value > 1:
+                # DL4: only above 1, so a plain DeathLink seed's slot_data is unchanged; a launcher reads a missing key as 1
+                data["death_link_amnesty"] = self.options.death_link_amnesty.value
         return data
 
     def _slot_data(self) -> dict[str, Any]:

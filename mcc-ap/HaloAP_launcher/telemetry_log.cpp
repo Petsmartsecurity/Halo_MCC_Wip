@@ -199,6 +199,7 @@ namespace haloap {
             + ",\"game\":" + JsonString(e.game) + ",\"mission\":" + JsonString(e.mission) + ",\"source\":" + JsonString(e.source);
         if (e.ekf >= 0) f += ",\"ekf\":" + std::to_string(e.ekf);
         if (e.tick >= 0) f += ",\"tick\":" + std::to_string(e.tick);
+        if (e.amnestyOf > 1) f += ",\"amnesty\":" + std::to_string(e.amnestyCount) + ",\"amnesty_of\":" + std::to_string(e.amnestyOf);
         WriteLine("deathlink", f);
     }
 

@@ -103,6 +103,29 @@ static void TestTexts() {
     CHECK(MakeRunId(0xffffffffffffffffull).size() == 16);
 }
 
+static void TestAmnestyInPolicy() {
+    DeathlinkPolicy p("1");
+    p.Amnesty().Bind("", 3);
+    CHECK(p.OnDeathReport(true, false, 1.0) == SendVerdict::Offline);         // offline-dropped: NOT counted
+    CHECK(p.OnDeathReport(false, true, 1.0) == SendVerdict::Off);             // option off: not counted
+    CHECK(p.Amnesty().Count() == 0);
+    CHECK(p.OnDeathReport(true, true, 10.0) == SendVerdict::Amnesty);
+    CHECK(p.LastAmnesty().count == 1 && p.LastAmnesty().of == 3);
+    CHECK(p.OnDeathReport(true, true, 10.5) == SendVerdict::Amnesty);         // a held death starts no cooldown
+    CHECK(p.LastAmnesty().count == 2);
+    CHECK(p.OnBounce(Foreign(1.0), true, 10.6) == RecvVerdict::Forward);      // so a received DeathLink right after still works
+    CHECK(p.OnDeathReport(true, true, 11.0) == SendVerdict::Cooldown);        // the death our received kill causes: not counted
+    CHECK(p.Amnesty().Count() == 2);
+    CHECK(p.OnDeathReport(true, true, 20.0) == SendVerdict::Send);            // the 3rd counted death sends
+    CHECK(p.LastAmnesty().count == 3 && p.LastAmnesty().of == 3);
+    CHECK(p.Amnesty().Count() == 0);                                          // reset on send
+    CHECK(p.OnDeathReport(true, true, 30.0) == SendVerdict::Amnesty);         // a new cycle
+    CHECK(std::string(SendVerdictReason(SendVerdict::Amnesty)) == "amnesty");
+    DeathlinkPolicy q("2");                                                   // default threshold 1: every death sends, as before
+    CHECK(q.OnDeathReport(true, true, 1.0) == SendVerdict::Send);
+    CHECK(q.OnDeathReport(true, true, 5.0) == SendVerdict::Send);
+}
+
 int main() {
     TestSend();
     TestOffAndOfflineStartNoCooldown();
@@ -110,6 +133,7 @@ int main() {
     TestEchoFilter();
     TestSharedCooldown();
     TestTexts();
+    TestAmnestyInPolicy();
     std::printf("test_deathlink_policy: %d checks, %d failed\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;
 }

@@ -21,11 +21,14 @@ $cmd += " && cl /nologo /std:c++20 /EHsc /W4 /WX /I`"$dll`" /Fe`"$out\test_effec
 $cmd += " && cl /nologo /std:c++20 /EHsc /W4 /WX /I`"$dll`" /Fe`"$out\test_skull_live.exe`" `"$root\mcc-ap\tests\test_skull_live.cpp`" && `"$out\test_skull_live.exe`""
 $cmd += " && cl /nologo /std:c++20 /EHsc /W4 /WX /I`"$src`" /I`"$root\mcc-ap\HaloAP_Shared`" /Fe`"$out\test_effect_cursor.exe`" `"$root\mcc-ap\tests\test_effect_cursor.cpp`" `"$src\effect_cursor.cpp`" `"$src\pipe_protocol.cpp`" && `"$out\test_effect_cursor.exe`""
 $cmd += " && cl /nologo /std:c++20 /EHsc /W4 /WX /I`"$dll`" /Fe`"$out\test_deathlink_logic.exe`" `"$root\mcc-ap\tests\test_deathlink_logic.cpp`" && `"$out\test_deathlink_logic.exe`""
-$cmd += " && cl /nologo /std:c++20 /EHsc /W4 /WX /I`"$src`" /Fe`"$out\test_deathlink_policy.exe`" `"$root\mcc-ap\tests\test_deathlink_policy.cpp`" `"$src\deathlink_policy.cpp`" && `"$out\test_deathlink_policy.exe`""
-$cmd += " && cl /nologo /std:c++20 /EHsc /W4 /WX /I`"$dll`" /Fe`"$out\test_console_log.exe`" `"$root\mcc-ap\tests\test_console_log.cpp`" && `"$out\test_console_log.exe`""
-$cmd += " && cl /nologo /std:c++20 /EHsc /W4 /WX /I`"$src`" /Fe`"$out\test_scoped_thread.exe`" `"$root\mcc-ap\tests\test_scoped_thread.cpp`" && `"$out\test_scoped_thread.exe`""
+$cmd += " && cl /nologo /std:c++20 /EHsc /W4 /WX /I`"$src`" /Fe`"$out\test_deathlink_policy.exe`" `"$root\mcc-ap\tests\test_deathlink_policy.cpp`" `"$src\deathlink_policy.cpp`" `"$src\deathlink_amnesty.cpp`" && `"$out\test_deathlink_policy.exe`""
+# a second cmd line: one command line is limited to 8191 characters
+$cmd2 = "call `"$vcvars`" >nul 2>&1"
+$cmd2 += " && cl /nologo /std:c++20 /EHsc /W4 /WX /I`"$src`" /Fe`"$out\test_deathlink_amnesty.exe`" `"$root\mcc-ap\tests\test_deathlink_amnesty.cpp`" `"$src\deathlink_amnesty.cpp`" && `"$out\test_deathlink_amnesty.exe`""
+$cmd2 += " && cl /nologo /std:c++20 /EHsc /W4 /WX /I`"$dll`" /Fe`"$out\test_console_log.exe`" `"$root\mcc-ap\tests\test_console_log.cpp`" && `"$out\test_console_log.exe`""
+$cmd2 += " && cl /nologo /std:c++20 /EHsc /W4 /WX /I`"$src`" /Fe`"$out\test_scoped_thread.exe`" `"$root\mcc-ap\tests\test_scoped_thread.cpp`" && `"$out\test_scoped_thread.exe`""
 Push-Location $out   # object files land in the cwd
-try { $log = cmd /c $cmd 2>&1; $code = $LASTEXITCODE } finally { Pop-Location }
+try { $log = cmd /c $cmd 2>&1; $code = $LASTEXITCODE; if ($code -eq 0) { $log = cmd /c $cmd2 2>&1; $code = $LASTEXITCODE } } finally { Pop-Location }
 $log | Select-Object -Last 12
 if ($code -eq 0) { 'native-tests: build + run OK' } else { "native-tests: FAILED (exit $code)" }
 exit $code

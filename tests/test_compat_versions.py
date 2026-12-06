@@ -16,7 +16,10 @@ class TestCompat(unittest.TestCase):
         required = tuple(int(x) for x in re.search(r'required_client_version = \((\d+), (\d+), (\d+)\)', INIT).groups())
         # ordinary seeds require 1.2.10; DeathLink seeds require what DEATHLINK_CLIENT_VERSION says (ADR-008); the launcher sends the newest
         dl = tuple(int(x) for x in re.search(r'DEATHLINK_CLIENT_VERSION = \((\d+), (\d+), (\d+)\)', GEN).groups())
-        self.assertEqual(sent, dl)
+        # DeathLink seeds with death_link_amnesty > 1 require AMNESTY_CLIENT_VERSION (DL4); the launcher sends the newest of all
+        am = tuple(int(x) for x in re.search(r'AMNESTY_CLIENT_VERSION = \((\d+), (\d+), (\d+)\)', GEN).groups())
+        self.assertEqual(sent, am)
+        self.assertLess(dl, am)
         self.assertLessEqual(required, dl)
         self.assertGreater(required, UPSTREAM_LAUNCHER)  # AP compares tuples: minver > sent -> IncompatibleVersion
         self.assertIn('{ kClientVersionMajor, kClientVersionMinor, kClientVersionBuild }', BRIDGE)

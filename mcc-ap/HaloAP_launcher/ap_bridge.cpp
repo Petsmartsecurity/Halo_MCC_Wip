@@ -61,30 +61,44 @@ namespace haloap {
         }()) {}
 
     void APBridge::TelemetryDeathlink(const char* dir, const std::string& result, const std::string& reason, const std::string& game,
-        const std::string& mission, const std::string& source, int ekf, int64_t tick) {
+        const std::string& mission, const std::string& source, int ekf, int64_t tick, int amnestyCount, int amnestyOf) {
         if (!m_telemetry) return;
         TelemetryLog::DeathlinkEvent e;
         e.dir = dir; e.result = result; e.reason = reason; e.game = game; e.mission = mission; e.source = source; e.ekf = ekf; e.tick = tick;
+        if (amnestyOf > 1) { e.amnestyCount = amnestyCount; e.amnestyOf = amnestyOf; }  // threshold 1 keeps the line as it was
         m_telemetry->Deathlink(e);
     }
 
     // Pipe thread. The local player died (DLL `DEATH:`). Decides, stores one pending report; the poll thread sends it.
     void APBridge::HandleDeathReport(const DeathReport& r) {
         SendVerdict v;
+        int amnestyCount = -1, amnestyOf = -1;
         {
             std::lock_guard<std::mutex> lock(m_deathMutex);
             v = m_deathPolicy.OnDeathReport(m_deathLinkOn.load(), m_slotConnected.load(), MonoSeconds());
+            if (v == SendVerdict::Send || v == SendVerdict::Amnesty) {
+                amnestyCount = m_deathPolicy.LastAmnesty().count;   // only shown / logged when the threshold is above 1
+                amnestyOf = m_deathPolicy.LastAmnesty().of;
+            }
             if (v == SendVerdict::Send) {
                 m_deathPending.have = true;
                 m_deathPending.mission = m_mission;
                 m_deathPending.game = r.game;
                 m_deathPending.ekf = r.ekf;
                 m_deathPending.tick = r.tick;
+                m_deathPending.amnestyCount = amnestyCount;
+                m_deathPending.amnestyOf = amnestyOf;
             }
         }
-        if (v != SendVerdict::Send) {
+        if (v == SendVerdict::Amnesty) {
+            // DL4: a counted death below the amnesty threshold: held, nothing sent, the count is saved
+            std::cout << "[ap] DeathLink amnesty: " << amnestyCount << "/" << amnestyOf << " (not sent)\n";
+            TelemetryDeathlink("send", "held", "amnesty", r.game, m_mission, "", static_cast<int>(r.ekf), r.tick, amnestyCount, amnestyOf);
+        } else if (v != SendVerdict::Send) {
             TelemetryDeathlink("send", "dropped", SendVerdictReason(v), r.game, m_mission, "", static_cast<int>(r.ekf), r.tick);
             if (v != SendVerdict::Off) std::cout << "[ap] DeathLink: your death was not sent (" << SendVerdictReason(v) << ")\n";
+        } else if (amnestyOf > 1) {
+            std::cout << "[ap] DeathLink amnesty: " << amnestyCount << "/" << amnestyOf << " -> sent\n";
         }
     }
 
@@ -110,7 +124,7 @@ namespace haloap {
                                 {"haloap_id", m_deathPolicy.RunId()} };
         if (m_client->Bounce(data, {}, {}, { "DeathLink" })) {
             std::cout << "[ap] DeathLink sent: " << data["cause"].get<std::string>() << "\n";
-            TelemetryDeathlink("send", "sent", "", p.game, p.mission, m_slot, static_cast<int>(p.ekf), p.tick);
+            TelemetryDeathlink("send", "sent", "", p.game, p.mission, m_slot, static_cast<int>(p.ekf), p.tick, p.amnestyCount, p.amnestyOf);
         } else {
             std::cout << "[ap] DeathLink not sent (not connected)\n";
             TelemetryDeathlink("send", "dropped", "send_failed", p.game, p.mission, "", static_cast<int>(p.ekf), p.tick);
@@ -779,6 +793,18 @@ namespace haloap {
         {
             const bool dl = slotData.contains("death_link") && slotData["death_link"].is_number_integer() && slotData["death_link"].get<int>() == 1;
             m_deathLinkOn.store(dl);
+            // DL4: amnesty threshold; a missing / non-integer key (older seed) reads as 1 = every death sends. The count is bound to this
+            // seed + slot's file, so it survives a launcher restart and is never shared with another seed.
+            int amnesty = 1;
+            if (dl && slotData.contains("death_link_amnesty") && slotData["death_link_amnesty"].is_number_integer()) {
+                amnesty = ClampAmnesty(slotData["death_link_amnesty"].get<long long>());
+            }
+            {
+                std::lock_guard<std::mutex> lock(m_deathMutex);
+                m_deathPolicy.Amnesty().Bind(m_stateDir.empty() ? std::string() : m_stateDir + AmnestyFileName(m_client->get_seed(), m_slot), amnesty);
+                if (dl && amnesty > 1)
+                    std::cout << "[ap] DeathLink amnesty = " << amnesty << " (" << m_deathPolicy.Amnesty().Count() << "/" << amnesty << " deaths counted so far)\n";
+            }
             if (dl) {
                 m_client->ConnectUpdate(false, 0, true, { "DeathLink" });  // the whole tag list: Connect sent none
                 std::cout << "[ap] DeathLink tag added (death_link is on in this seed)\n";
