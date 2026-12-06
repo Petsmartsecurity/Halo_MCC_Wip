@@ -14,3 +14,4 @@
   find them through a name table or a unique caller (ADR-002). Applies to every game expert.
 - 2026-11-21 — Label runtime structures from the code that builds them from tag data, not from consumers (halo1-expert,
   Phase 3 QA). Every game expert doing RE should follow this.
+- 2026-12-06 — Hook functions that are reached indirectly (HS table, vtable, callback), or put a register-saving thunk in front of them: a C++ detour clobbers every volatile register, and a whole-program-optimised caller may keep a live value in R10/R11/XMM across a direct `call` (Reach `game_won_impl` 0x59330: HS corruption and a wild write). Gate `hook-callers` (`tools/shared/check_hook_callers.py`) walks every direct caller of every hooked function in every game DLL and the exe. Applies to every game expert (from the Reach crash audit).

@@ -26,11 +26,12 @@ def reg_name(i):
 
 
 class Insn:
-    __slots__ = ('length', 'kind', 'reads', 'writes', 'partial', 'target', 'why', 'reads8', 'w8')
+    __slots__ = ('length', 'kind', 'reads', 'writes', 'partial', 'target', 'why', 'reads8', 'w8', 'spill', 'merge', 'rip')
 
-    def __init__(self, length, kind='seq', reads=(), writes=(), partial=(), target=None, why='', reads8=(), w8=()):
+    def __init__(self, length, kind='seq', reads=(), writes=(), partial=(), target=None, why='', reads8=(), w8=(), spill=(), merge=(), rip=False):
         self.length, self.kind, self.target, self.why = length, kind, target, why
         self.reads, self.writes, self.partial = set(reads), set(writes), set(partial)
+        self.spill, self.merge, self.rip = set(spill), set(merge), rip   # spill: registers stored raw to [rsp+x]/[rax+x]/[r11+x] (home-space spill); merge: xmm whose upper lanes a scalar write keeps; rip: indirect through [rip+x] (an import)
         self.reads8, self.w8 = set(reads8), set(w8)   # low-byte reads / low-byte writes (8-bit registers: CL, R10B, ...)
 
 
@@ -97,6 +98,7 @@ def _decode(code, off, va):
     opsz = 64 if W else (16 if 0x66 in pfx else 32)
     rep = bool(pfx & {0xF2, 0xF3})
     reads, writes, partial, reads8, w8 = set(), set(), set(), set(), set()
+    spill, merge, ripf = set(), set(), False
     kind, target = 'seq', None
 
     def breg(i):  # 8-bit register without a REX prefix: 4-7 are AH CH DH BH
@@ -164,7 +166,7 @@ def _decode(code, off, va):
         return None
 
     def finish(k=None):
-        return Insn(p - off, k or kind, reads, writes, partial, target, reads8=reads8, w8=w8)
+        return Insn(p - off, k or kind, reads, writes, partial, target, reads8=reads8, w8=w8, spill=spill, merge=merge, rip=ripf)
 
     def rel(size):
         nonlocal p, target
@@ -184,7 +186,7 @@ def _decode(code, off, va):
         else:
             mod, reg, rmid, addr, _ = modrm()
             if form in (0, 1):   # E, G: destination is the r/m operand
-                if alu in (5, 6) and mod == 3 and reg == rmid:
+                if alu in (3, 5, 6) and mod == 3 and reg == rmid:   # sbb / sub / xor r,r: the result does not depend on r
                     wreg(rmid, sz, byte)
                 else:
                     rreg(reg, byte)
@@ -192,7 +194,7 @@ def _decode(code, off, va):
                     if alu != 7:
                         rm_write(mod, rmid, addr, sz, byte)
             else:                # G, E: destination is the register
-                if alu in (5, 6) and mod == 3 and reg == rmid:
+                if alu in (3, 5, 6) and mod == 3 and reg == rmid:
                     wreg(reg, sz, byte)
                 else:
                     rreg(reg, byte)
@@ -207,7 +209,7 @@ def _decode(code, off, va):
     if op == 0x63:
         mod, reg, rmid, addr, _ = modrm(); rm_read(mod, rmid, addr); wr(reg, opsz); return finish()
     if op == 0x68:
-        p += 4; return finish()
+        p += 2 if 0x66 in pfx else 4; return finish()
     if op == 0x6A:
         p += 1; return finish()
     if op in (0x69, 0x6B):
@@ -216,8 +218,12 @@ def _decode(code, off, va):
     if 0x70 <= op <= 0x7F:
         rel(1); return finish('jcc')
     if op in (0x80, 0x81, 0x83):
-        mod, reg, rmid, addr, _ = modrm(); p += 1 if op != 0x81 else (2 if opsz == 16 else 4)
+        mod, reg, rmid, addr, _ = modrm()
+        isz = 1 if op != 0x81 else (2 if opsz == 16 else 4)
+        imm = int.from_bytes(code[p:p + isz], 'little', signed=True); p += isz
         byte = op == 0x80
+        if mod == 3 and ((reg & 7) == 1 and imm == -1 or (reg & 7) == 4 and imm == 0):   # or r,-1 / and r,0: independent of the old value
+            wreg(rmid, 8 if byte else opsz, byte); return finish()
         rm_read(mod, rmid, addr, byte)
         if (reg & 7) != 7:
             rm_write(mod, rmid, addr, 8 if byte else opsz, byte)
@@ -230,7 +236,10 @@ def _decode(code, off, va):
         wreg(reg, 8 if byte else opsz, byte); rm_write(mod, rmid, addr, 8 if byte else opsz, byte); return finish()
     if op in (0x88, 0x89):
         mod, reg, rmid, addr, _ = modrm(); byte = op == 0x88
-        rreg(reg, byte); rm_write(mod, rmid, addr, 8 if byte else opsz, byte); return finish()
+        rreg(reg, byte); rm_write(mod, rmid, addr, 8 if byte else opsz, byte)
+        if mod != 3 and len(addr) == 1 and addr[0] in (RSP, RAX, 11):   # home-space store through rsp / rax / r11 (mov rax,rsp ; mov r11,rsp prologues)
+            spill.add(reg)
+        return finish()
     if op in (0x8A, 0x8B):
         mod, reg, rmid, addr, _ = modrm(); byte = op == 0x8A
         rm_read(mod, rmid, addr, byte); wreg(reg, 8 if byte else opsz, byte); return finish()
@@ -277,7 +286,7 @@ def _decode(code, off, va):
     if op in (0xD0, 0xD1, 0xD2, 0xD3):
         mod, reg, rmid, addr, _ = modrm(); byte = op in (0xD0, 0xD2)
         if op in (0xD2, 0xD3):
-            reads.add(RCX)
+            reads8.add(RCX)   # the count is CL only
         rm_read(mod, rmid, addr, byte); rm_write(mod, rmid, addr, 8 if byte else opsz, byte); return finish()
     if op == 0xC2:
         p += 2; return finish('ret')
@@ -326,13 +335,13 @@ def _decode(code, off, va):
                 wr(RDX, opsz)
         return finish()
     if op in (0xFE, 0xFF):
-        mod, reg, rmid, addr, _ = modrm(); sub = reg & 7; byte = op == 0xFE
+        mod, reg, rmid, addr, mbyte = modrm(); sub = reg & 7; byte = op == 0xFE
         if sub in (0, 1):
             rm_read(mod, rmid, addr, byte); rm_write(mod, rmid, addr, 8 if byte else opsz, byte); return finish()
-        if op == 0xFF and sub in (2, 3):
-            rm_read(mod, rmid, addr); return finish('call')
-        if op == 0xFF and sub in (4, 5):
-            rm_read(mod, rmid, addr); return finish('jmp')   # indirect: target None
+        if op == 0xFF and sub in (2, 3, 4, 5):
+            rm_read(mod, rmid, addr)
+            ripf = (mbyte >> 6) == 0 and (mbyte & 7) == 5   # call/jmp [rip+x]: an import or a global function pointer
+            return finish('call' if sub in (2, 3) else 'jmp')   # indirect: target None
         if op == 0xFF and sub == 6:
             rm_read(mod, rmid, addr); return finish()
         return Insn(1, 'unk', why='FE/FF /%d' % sub)
@@ -549,6 +558,8 @@ def _decode(code, off, va):
             mg, mv = True, None
         else:
             mg, mv = False, (vec(rmid, mc) if mod == 3 else None)
+        if rv is not None and kind_v == 'w' and pfx & {0xF2, 0xF3} and (op2 in (0x2A, 0x51, 0x52, 0x53, 0x5A) or (op2 == 0x10 and mod == 3)):
+            merge.add(rv)   # scalar form: the destination's upper lanes are kept (movss/movsd reg,reg, cvtsi2ss, sqrtss, cvtss2sd ...)
         same = mod == 3 and reg == rmid and rc == mc and op2 in _ZERO_IDIOM_V
         # source operand (the r/m side)
         if kind_v == 'st':
@@ -593,23 +604,153 @@ def _decode(code, off, va):
 
 
 # ---- liveness walk -------------------------------------------------------------------------------------------------------------
+ARG_GPR = (RCX, RDX, 8, 9)
+ARG_XMM = tuple(XMM0 + n for n in range(1, 4))
+ARGS = frozenset(ARG_GPR + ARG_XMM)
+TRACKED_DEFAULT = TRACKED | {XMM0}   # XMM0 too: a detour returns RAX only, so a caller reading XMM0 after the call (a float return) is broken as well
+
+
 class Result:
-    """status: 'PASS' | 'FAIL' | 'WARN'. fails = [(reg id, va of the reading instruction)], unknowns = [(va, why, bytes)], limit = budget hit."""
-    __slots__ = ('status', 'fails', 'unknowns', 'limit', 'steps')
+    """status: 'PASS' | 'FAIL' | 'WARN'.
+    fails = [(reg id, va of the reading instruction, via)] (via = '' or 'argument of the call at <va>');
+    unknowns = [(va, why, bytes)] (undecodable bytes, an unfollowable jump / call, a merging write ...); limit = budget hit."""
+    __slots__ = ('status', 'fails', 'unknowns', 'limit', 'steps', 'cut')
 
     def __init__(self):
-        self.status, self.fails, self.unknowns, self.limit, self.steps = 'PASS', [], [], False, 0
+        self.status, self.fails, self.unknowns, self.limit, self.steps, self.cut = 'PASS', [], [], False, 0, 0   # cut = callee walks stopped at their budget (a visible limit, not a WARN)
 
 
-def analyse(code, base_va, start_va, tracked=TRACKED, budget=600, jmp_reach=0x800):
-    """Walk from `start_va` (a return address) inside `code` (bytes of one executable section starting at `base_va`). Returns a Result."""
+def _find(sections, va):
+    for base, code in sections:
+        if base <= va < base + len(code):
+            return base, code
+    return None
+
+
+_CALLEE = {}
+
+
+def _callee(secs, target, pending, bok, depth, jmp_reach, budget):
+    """-> ([(kind, reg, va, why)], cut). kind 'fail' = an argument register read before any conditional branch (the caller never set it);
+    'warn' = read after a branch (the callee's path is unknown, so it may belong to another case) or an undecodable instruction."""
+    key = (id(secs), target, pending, bok, depth)
+    _KEEP[id(secs)] = secs
+    hit = _CALLEE.get(key)
+    if hit is not None:
+        return hit
+    _CALLEE[key] = ((), 0)   # recursion guard
+    items, cut = [], 0
+    sec = _find(secs, target)
+    if sec is None:
+        items.append(('warn', None, target, 'call target outside the executable sections'))
+    else:
+        cbase, ccode = sec
+        st = [(target, pending, bok, 0)]
+        sn = set()
+        steps = 0
+        while st:
+            va, pend, bk, nbr = st.pop()
+            while True:
+                if (va, pend, bk, nbr) in sn:
+                    break
+                sn.add((va, pend, bk, nbr))
+                steps += 1
+                if steps > budget:
+                    cut += 1; st.clear(); break
+                off = va - cbase
+                if not 0 <= off < len(ccode):
+                    break
+                ins = _decode_cached(ccode, off, va)
+                if ins.kind == 'unk':
+                    items.append(('warn', None, va, ins.why)); break
+                rd = ((ins.reads - ins.spill) & pend) | (((ins.reads8 - ins.spill) & pend) - bk)
+                for r in sorted(rd):
+                    if nbr == 0:
+                        items.append(('fail', r, va, ''))
+                    else:
+                        items.append(('warn', r, va, '%s read after a branch (possible argument, path-insensitive)' % reg_name(r)))
+                pend = pend - rd - ins.writes
+                bk = (bk | ins.w8) - ins.writes
+                if not pend:
+                    break
+                nxt = va + ins.length
+                if ins.kind == 'seq':
+                    va = nxt
+                elif ins.kind == 'jcc':
+                    if ins.target is not None and cbase <= ins.target < cbase + len(ccode):
+                        st.append((ins.target, pend, bk, nbr + 1))
+                    nbr += 1
+                    va = nxt
+                elif ins.kind in ('jmp', 'call'):
+                    if ins.kind == 'jmp' and ins.target is not None and abs(ins.target - va) <= jmp_reach and cbase <= ins.target < cbase + len(ccode):
+                        va = ins.target
+                        continue
+                    if ins.target is not None and depth > 1:
+                        sub, c2 = _callee(secs, ins.target, pend & ARGS, bk, depth - 1, jmp_reach, budget)
+                        items.extend(sub if nbr == 0 else [(k if k == 'warn' else 'warn', r, a, w or '%s read after a branch (possible argument, path-insensitive)' % reg_name(r)) for k, r, a, w in sub])
+                        cut += c2
+                    if ins.kind == 'jmp':
+                        break
+                    pend = pend - {XMM0}
+                    va = nxt
+                else:
+                    break
+    out = (tuple(items), cut)
+    _CALLEE[key] = out
+    return out
+
+
+_CACHE = {}
+_KEEP = {}
+
+
+def _decode_cached(code, off, va):
+    k = (id(code), off)
+    r = _CACHE.get(k)
+    if r is None:
+        _KEEP[id(code)] = code   # keep the buffer alive: an id() must never be reused for another module's bytes
+        if len(_CACHE) > 3_000_000:
+            _CACHE.clear()
+        r = _CACHE[k] = decode(code, off, va)
+    return r
+
+
+def analyse(code, base_va, start_va, tracked=TRACKED_DEFAULT, budget=20000, jmp_reach=0x800, sections=None, callee_depth=2, callee_budget=200):
+    """Walk from `start_va` (a return address) inside `code` (bytes of one executable section starting at `base_va`). Returns a Result.
+    `sections` = [(base, bytes)] of every executable section, so a direct call / far jump can be followed into its target.
+    A CALL does not end the walk: the callee clobbers every volatile register, so a later read of a still-pending register (one that was
+    never rewritten since the hooked call) is a FAIL exactly like a read right after the hooked call (the compiler relied on the callee
+    preserving it). At a direct call or tail jump the pending argument registers (RCX RDX R8 R9 XMM1-3) are also walked into the target
+    (`callee_depth` levels): a read there is an argument the caller did not set = FAIL (a raw spill to [rsp+x] / [rax+x] is the home-space
+    store of an unused argument and is ignored). Anything that cannot be followed with argument registers pending is a WARN:
+    an indirect call / jump through a register or a table, a target outside the executable sections."""
     res = Result()
-    n = len(code)
-    stack = [(start_va, frozenset(tracked), frozenset())]
+    secs = sections or [(base_va, code)]
+    stack = [(start_va, frozenset(tracked), frozenset(), '')]
     seen = set()
     first_fail = set()
+
+    def fail(r, at, via):
+        if (r, at, via) not in first_fail:
+            first_fail.add((r, at, via)); res.fails.append((r, at, via))
+
+    def unknown(va, why):
+        sec = _find(secs, va)
+        raw = bytes(sec[1][va - sec[0]:va - sec[0] + 8]).hex(' ') if sec else ''
+        res.unknowns.append((va, why, raw))
+
+    def into_callee(target, pending, bok, site, depth):
+        """Walk the pending argument registers into a direct call / jump target (cached per target: independent of the call site)."""
+        items, cut = _callee(secs, target, pending, bok, depth, jmp_reach, callee_budget)
+        res.cut += cut
+        for kind, r, at, why in items:
+            if kind == 'fail':
+                fail(r, at, 'argument of the call at %#x' % site)
+            else:
+                unknown(at, why + ' (callee of the call at %#x)' % site)
+
     while stack:
-        va, pending, bok = stack.pop()
+        va, pending, bok, _tag = stack.pop()
         while True:
             if (va, pending, bok) in seen:
                 break
@@ -618,36 +759,55 @@ def analyse(code, base_va, start_va, tracked=TRACKED, budget=600, jmp_reach=0x80
                 res.limit = True
                 break
             res.steps += 1
-            off = va - base_va
-            if not 0 <= off < n:
-                break
-            ins = decode(code, off, va)
+            sec = _find(secs, va)
+            if sec is None:
+                unknown(va, 'walked out of the executable sections'); break
+            sbase, scode = sec
+            ins = _decode_cached(scode, va - sbase, va)
             if ins.kind == 'unk':
-                res.unknowns.append((va, ins.why, bytes(code[off:off + 8]).hex(' ')))
-                break
+                unknown(va, ins.why); break
             bad = (ins.reads & pending) | ((ins.reads8 & pending) - bok)
             for r in sorted(bad):
-                if (r, va) not in first_fail:
-                    first_fail.add((r, va)); res.fails.append((r, va))
-            if bad:
-                pending = pending - bad   # report each register once per path
+                fail(r, va, '')
+            pending = pending - bad   # each register once per path
+            for r in sorted(ins.merge & pending):
+                unknown(va, 'scalar write keeps the upper lanes of %s' % reg_name(r))
             pending = pending - ins.writes
             bok = (bok | ins.w8) - ins.writes
             if not pending:
                 break
             nxt = va + ins.length
+            args = pending & ARGS
             if ins.kind == 'seq':
                 va = nxt
             elif ins.kind == 'jcc':
-                if ins.target is not None and base_va <= ins.target < base_va + n:
-                    stack.append((ins.target, pending, bok))
+                if ins.target is None or _find(secs, ins.target) is None:
+                    unknown(va, 'conditional branch target outside the executable sections')
+                else:
+                    stack.append((ins.target, pending, bok, ''))
                 va = nxt
             elif ins.kind == 'jmp':
-                if ins.target is not None and abs(ins.target - va) <= jmp_reach and base_va <= ins.target < base_va + n:
+                if ins.target is not None and abs(ins.target - va) <= jmp_reach and _find(secs, ins.target):
                     va = ins.target
-                else:
+                elif ins.target is not None:       # tail call
+                    if args:
+                        into_callee(ins.target, args, bok, va, callee_depth)
                     break
-            else:   # call, ret, stop
+                else:
+                    if RCX in args and not ins.rip:
+                        unknown(va, 'indirect jump with rcx still holding its pre-call value (jump table / tail call through a register)')
+                    break
+            elif ins.kind == 'call':
+                if ins.target is not None:
+                    if args:
+                        into_callee(ins.target, args, bok, va, callee_depth)
+                elif RCX in args and not ins.rip:   # RDX / R8 / R9 / XMM1-3 depend on the callee's arity, unknown for an indirect callee (documented limit)
+                    unknown(va, 'indirect call with rcx still holding its pre-call value (the callee may take it as an argument)')
+                pending = pending - {XMM0}   # xmm0 / rax = the callee's return value
+                if not pending:
+                    break
+                va = nxt   # a call clobbers all volatiles; the pending ones stay "never rewritten"
+            else:   # ret, stop
                 break
     if res.fails:
         res.status = 'FAIL'

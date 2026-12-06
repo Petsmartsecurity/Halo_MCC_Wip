@@ -16,8 +16,14 @@ def walk(hexbytes, **kw):
     return xl.analyse(H(hexbytes.replace(' ', '')), BASE, BASE, **kw)
 
 
+def walk_secs(hexbytes, **kw):
+    """Walk with the same bytes as the executable section, so direct calls can be followed."""
+    code = H(hexbytes.replace(' ', ''))
+    return xl.analyse(code, BASE, BASE, sections=[(BASE, code)], **kw)
+
+
 def regs(res):
-    return sorted(xl.reg_name(r) for r, _ in res.fails)
+    return sorted(xl.reg_name(r) for r, _, _ in res.fails)
 
 
 class Decode(unittest.TestCase):
@@ -85,13 +91,85 @@ class Walk(unittest.TestCase):
     def test_read_before_write_fails(self):
         self.assertEqual(regs(walk('8b c1 c3')), ['rcx'])     # mov eax, ecx
         self.assertEqual(regs(walk('0f 28 c1 c3')), ['xmm1'])  # movaps xmm0, xmm1
-        self.assertEqual(walk('0f 28 c0 c3').status, 'PASS')  # xmm0 is the return register, not tracked
+        self.assertEqual(regs(walk('0f 28 d0 c3')), ['xmm0'])  # xmm0 is tracked too: a detour returns rax only, a float result read after the call is lost
         self.assertEqual(walk('8b c0 c3').status, 'PASS')     # rax likewise
 
-    def test_stops_at_call_ret_and_far_jump(self):
-        self.assertEqual(walk('e8 00 00 00 00 8b c1').status, 'PASS')   # a call ends the walk (everything volatile is clobbered)
+    def test_ret_and_far_jump_end_the_walk(self):
         self.assertEqual(walk('c3 8b c1').status, 'PASS')
-        self.assertEqual(walk('e9 00 10 00 00 8b c1').status, 'PASS')   # a far jmp is not followed
+        self.assertEqual(walk('e9 00 10 00 00 8b c1').status, 'WARN')   # a far jmp out of the section with argument registers pending cannot be followed: WARN, never PASS
+
+    # ---- QA M1: calls are not a clean end ---------------------------------------------------------------------------------------
+    def test_r10_live_across_a_later_call_fails(self):
+        # call f(next instruction) ; mov ecx,r10d ; ret : the compiler relied on the callee preserving r10
+        r = walk_secs('e8 00 00 00 00 41 8b ca c3')
+        self.assertEqual((r.status, regs(r)), ('FAIL', ['r10']))
+
+    def test_r10_rewritten_before_the_read_passes(self):
+        r = walk_secs('e8 00 00 00 00 41 ba 01 00 00 00 44 89 d1 c3')   # call ; mov r10d,1 ; mov ecx,r10d ; ret
+        self.assertNotIn('r10', regs(r))
+
+    def test_xmm_live_across_a_later_call_fails(self):
+        # call f ; movaps xmm0, xmm2 (xmm2 never rewritten, a call in between)
+        r = walk_secs('e8 00 00 00 00 0f 28 c2 c3')
+        self.assertIn('xmm2', regs(r))
+
+    def test_call_return_value_is_not_a_pending_read(self):
+        # movss [rsp+8], xmm0 right after a later call reads that call's float result: not a failure
+        r = walk_secs('e8 00 00 00 00 f3 0f 11 44 24 08 c3')
+        self.assertNotIn('xmm0', regs(r))
+
+    def test_argument_register_passed_to_the_next_call_fails(self):
+        # hooked call returns here ; call f where f = `mov eax, edx ; ret` : edx was never set by the caller
+        code = 'e8 06 00 00 00 c3 90 90 90 90 90 8b c2 c3'    # call +6 ; ret ; (pad) ; f: mov eax,edx ; ret
+        r = walk_secs(code)
+        self.assertIn('rdx', regs(r))
+        self.assertTrue(any('argument of the call' in via for _, _, via in r.fails))
+
+    def test_argument_written_before_the_call_passes(self):
+        r = walk_secs('33 d2 e8 06 00 00 00 c3 90 90 90 90 90 8b c2 c3')   # xor edx,edx ; call f ; ret ; f reads edx
+        self.assertNotIn('rdx', regs(r))
+
+    def test_home_space_spill_is_not_an_argument_read(self):
+        # f: mov [rsp+18h], r8b ; mov [rsp+20h], r9 ; ret : spills of unused argument registers
+        r = walk_secs('e8 06 00 00 00 c3 90 90 90 90 90 44 88 44 24 18 4c 89 4c 24 20 c3')
+        self.assertEqual(regs(r), [])
+
+    def test_tail_jump_into_a_reader_fails(self):
+        # jmp f (far) ; f reads ecx: the tail-called function consumes an unset argument
+        code = 'e9 10 09 00 00' + ' 90' * 0x910 + ' 8b c1 c3'
+        r = walk_secs(code, jmp_reach=0x100)
+        self.assertIn('rcx', regs(r))
+
+    def test_indirect_call_with_rcx_pending_is_a_warning(self):
+        r = walk_secs('ff 10 c3')                  # call [rax] with rcx still the pre-call value
+        self.assertEqual(r.status, 'WARN')
+        r = walk_secs('48 8b c8 ff 10 c3')          # mov rcx,rax ; call [rax] : rcx rewritten -> no warning for rcx
+        self.assertEqual(r.status, 'PASS')
+
+    def test_indirect_call_through_an_import_is_clean(self):
+        self.assertEqual(walk_secs('ff 15 00 00 00 00 c3').status, 'PASS')   # call [rip+x]: an IAT call
+
+    # ---- QA M2: idioms that are not reads ---------------------------------------------------------------------------------------
+    def test_or_minus_one_and_sbb_and_shift_by_cl_idioms(self):
+        self.assertEqual(walk('41 83 c8 ff 83 ca ff c3').status, 'PASS')       # or r8d,-1 ; or edx,-1
+        self.assertEqual(walk('48 83 c9 ff c3').status, 'PASS')                  # or rcx,-1
+        self.assertEqual(walk('48 1b d2 c3').status, 'PASS')                     # sbb rdx,rdx
+        self.assertEqual(walk('41 b5 02 b1 03 41 d2 e5 c3').status, 'PASS')       # mov r13b,2 ; mov cl,3 ; shl r13b,cl (r13 untracked; cl written first)
+        self.assertEqual(walk('b1 03 d3 e0 c3').status, 'PASS')                   # mov cl,3 ; shl eax,cl : CL only
+        self.assertEqual(regs(walk('d3 e0 c3')), ['rcx'])                         # shl eax,cl with cl never written
+        self.assertEqual(regs(walk('83 ca 01 c3')), ['rdx'])                      # or edx,1 is a real read
+
+    def test_push_imm16_length(self):
+        i = xl.decode(H('66 68 34 12 4c 89 d0'), 0, BASE)
+        self.assertEqual(i.length, 4)
+
+    def test_scalar_merge_is_a_warning_not_a_clean_write(self):
+        r = walk('f3 0f 10 ca c3')                  # movss xmm1, xmm2 : keeps xmm1's upper lanes, reads xmm2
+        self.assertIn('xmm2', regs(r))
+        r = walk('f3 0f 10 4c 24 20 c3')            # movss xmm1,[rsp+20h]: zeroes the upper lanes: a clean write
+        self.assertEqual(r.status, 'PASS')
+        r = walk('0f 57 d2 f3 0f 10 ca c3')         # xorps xmm2,xmm2 ; movss xmm1,xmm2 : merges xmm1 -> WARN
+        self.assertEqual(r.status, 'WARN')
 
     def test_both_sides_of_a_branch(self):
         # test eax,eax ; jz +3 ; mov r10d, 1 ; mov ecx, r10d

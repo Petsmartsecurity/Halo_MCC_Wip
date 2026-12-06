@@ -75,6 +75,16 @@ class Summary(unittest.TestCase):
         self.assertEqual((b['completions'], b['forced_ends'], b['quits']), (0, 1, 1))
         self.assertTrue(any('forced game end' in a for a in res['anomalies']))
 
+    def test_new_format_won_line_from_the_hooked_evaluate(self):
+        # since 2026-12-06 the hook is the script evaluate: src=script on every call, ret is an HS-table caller (not 0x1b0851)
+        lines = [line('ev=start n=1 tid=5 kind=load ok=1 ret=a315a mode=1 camp=1 map=5010 zs=0 diffO=2 diffG=2 gtype=3 mode=1 g11=0 gmap=5010 scn=1/5010 path=m10'),
+                 line('ev=won n=2 tid=5 first=1 was=0 lost=0 src=script counts=1 ret=2a4f10 after=1 lostA=0 time=777 n=1 mapgate=1 gtype3=1 mode1=1 map=5010 diffG=2 ' + COMMON)]
+        with tempfile.TemporaryDirectory() as d:
+            p = pathlib.Path(d) / 't.jsonl'
+            p.write_text(chr(10).join(lines) + chr(10), encoding='utf-8')
+            b = S.summarize(S.load_events([p]))['missions']['m10']
+        self.assertEqual((b['completions'], b['forced_ends'], len(b['wons'])), (1, 0, 1))
+
     def test_firefight_is_counted_apart(self):
         res = self.run_session()
         b = res['missions']['firefight']

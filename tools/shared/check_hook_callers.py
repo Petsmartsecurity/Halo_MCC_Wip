@@ -2,23 +2,38 @@
 
 Usage: python -I check_hook_callers.py <mcc_ap_src> <mcc_install> [--extra <game>:<rva> ...] [--verbose]
 A C++ detour (MinHook) clobbers RCX RDX R8 R9 R10 R11 XMM0-5. A function that is only reached through the HS function table / a function
-pointer is called by dispatch code that must assume the standard ABI, so it is safe to hook. A function that is also called with
+pointer / a vtable is called by dispatch code that must assume the standard ABI, so it is safe to hook. A function that is also called with
 `call rel32` may be called from code that keeps a live value in a volatile register across the call (whole-program optimisation knows the
 callee never touches it): Reach `game_won_impl` 0x59330 did (R10), see docs/stage-reports/reach-crash-audit.md F1/F2.
-For every hooked target in every game DLL (patterns from the same C++ sources and tables as check_hooks.py) this finds every `E8 rel32`
-call site (and `E9` tail jumps) and walks forward from the return address (tools/shared/x64_liveness.py): FAIL = a volatile register is
-read before it is written; WARN = undecodable bytes, walk budget hit or a tail jump (not analysed); PASS = every register written first or
-the path ended at a ret / call / far jump. Targets with no direct caller are INDIRECT (exempt).
-Limits: a callee reading a volatile register as a custom-convention argument is not seen (walk stops at the call); flags are not tracked.
-Reads the game DLLs `rb` only. Exit 1 on any FAIL. WARN does not fail but is counted in the last line (reviewed ones: docs/stage-reports)."""
+For every hooked target in every game DLL and in the MCC exe (patterns from the same C++ sources and tables as check_hooks.py) this finds
+every `E8 rel32` call site and walks forward from the return address (tools/shared/x64_liveness.py), both sides of every branch:
+  FAIL = a volatile register (RCX RDX R8-R11 XMM0-5) is read before it is rewritten, ALSO after later calls (a call clobbers volatiles, so a
+         read without a rewrite relies on that callee preserving it), and ALSO when it is an argument register the next direct call / tail
+         jump consumes (the walk follows the call target, two levels);
+  WARN = undecodable bytes, a call / jump that cannot be followed while argument registers are pending (indirect through a register or a
+         table, outside the executable sections), a merging scalar write, or the walk budget; counted in the last line, never a silent PASS;
+  PASS = every tracked register rewritten first, or every path reached a ret / int3.
+`E9` tail jumps to a target are analysed through the host function's direct callers. Targets without a direct caller are INDIRECT (exempt),
+and hooks installed through a vtable slot resolved at run time are listed as EXEMPT lines (EXEMPT_RUNTIME) with their evidence.
+Limits: a callee that reads a volatile register as a custom-convention argument is seen only through direct calls (2 levels); flags are not
+tracked; indirect calls with pending arguments are WARN, never followed.
+Reads the game DLLs and the exe `rb` only. Exit 1 on any FAIL. WARN does not fail but is counted in the last line."""
 import json, pathlib, re, struct, sys
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import check_hooks as ch
 import x64_liveness as xl
 
 ROOT = pathlib.Path(__file__).parents[2]
-BUDGET = 4000   # instructions walked per call site (both sides of every conditional branch)
-GAME_DLL = {'halo1': 'CE', 'halo2': 'H2', 'halo3': 'H3', 'halo3odst': 'ODST', 'haloreach': 'Reach'}
+BUDGET = 40000  # instructions walked per call site (both sides of every conditional branch, through later calls)
+CUT = [0]       # callee walks stopped at their 200-instruction budget (a visible limit)
+GAME_DLL = {'halo1': 'CE', 'halo2': 'H2', 'halo3': 'H3', 'halo3odst': 'ODST', 'haloreach': 'Reach', 'exe': 'EXE'}
+# MCC exe hooks (mission_select_block.cpp): pattern constant -> label. The add-item hook is resolved through a vtable at run time (EXEMPT_RUNTIME).
+EXE_PATTERNS = [('mission_select_block.cpp', 'kChapterTabPattern', 'chapter_tab_setup'), ('mission_select_block.cpp', 'kAllocatorPattern', 'alloc_item'),
+                ('mission_select_block.cpp', 'kMenuNavPattern', 'menu_nav'), ('mission_select_block.cpp', 'kSkullSetEnabledPattern', 'skull_set_enabled')]
+# Hooks whose target is a vtable slot resolved while the game runs (no offline address; each has only its vtable pointer as a reference,
+# checked by hand in docs/stage-reports/fix-reach-won-hook-qa.md section 3). Printed on every run, never silent.
+EXEMPT_RUNTIME = [('CE', 'shell_command.cpp: engine vtable slot 3 (halo1.dll 0x93ce0)'), ('CE', 'shell_level_load.cpp: engine vtable slot 9 (halo1.dll 0x955c0)'),
+                  ('EXE', 'mission_select_block.cpp: add-item (vtable 0x78/8, resolved at run time)')]
 
 # Halo CE hooks live in per-feature files with no SPECS table: (file, pattern constant). Derived targets are handled in ce_derived().
 CE_PATTERNS = [('chapter_title.cpp', 'kPattern'), ('kill_hook.cpp', 'kActorDiedPattern'), ('kill_hook.cpp', 'kActorErasePattern'),
@@ -96,6 +111,11 @@ def targets_for(src, inst, bins):
                 out[game].append((f'{fname}:{label}', hits[0]))
             else:
                 out[game].append((f'{fname}:{label} [{len(hits)} matches]', None))
+    if 'exe' in bins:
+        for fname, const, label in EXE_PATTERNS:
+            sig = literals(texts.get(fname, ''), const)
+            hits = bins['exe'].hits(sig) if sig else []
+            out['exe'].append((f'{fname}:{label}', hits[0]) if len(hits) == 1 else (f'{fname}:{label} [{len(hits)} matches]', None))
     if 'halo1' in bins:
         for fname, const in CE_PATTERNS:
             sig = literals(texts.get(fname, ''), const)
@@ -135,19 +155,21 @@ def analyse_site(secs, site, opc, label_ret=''):
     """-> (status, [detail lines]) for one direct call site (E8)."""
     ret = site + 5
     base, code = next((b, c) for b, c in secs if b <= ret < b + len(c))
-    r = xl.analyse(code, base, ret, budget=BUDGET)
+    r = xl.analyse(code, base, ret, budget=BUDGET, sections=secs)
+    CUT[0] += r.cut
     lines = []
+    tag = f'call at {site:#x} (ret {ret:#x}){label_ret}'
     if r.status == 'FAIL':
-        for reg, at in r.fails:
-            o = at - base
-            lines.append(f'call at {site:#x} (ret {ret:#x}){label_ret}: {xl.reg_name(reg)} read at {at:#x} before it is written  [{bytes(code[o:o + 8]).hex(" ")}]')
+        for reg, at, via in r.fails:
+            sb, sc = next((b, c) for b, c in secs if b <= at < b + len(c))
+            lines.append(f'{tag}: {xl.reg_name(reg)} read at {at:#x} before it is rewritten{" (" + via + ")" if via else ""}  [{bytes(sc[at - sb:at - sb + 8]).hex(" ")}]')
     elif r.status == 'WARN':
         for at, why, hx in r.unknowns:
-            lines.append(f'call at {site:#x} (ret {ret:#x}){label_ret}: undecodable ({why}) at {at:#x} [{hx}]')
+            lines.append(f'{tag}: {why} at {at:#x} [{hx}]')
         if r.limit:
-            lines.append(f'call at {site:#x} (ret {ret:#x}){label_ret}: walk budget reached ({r.steps} instructions)')
+            lines.append(f'{tag}: walk budget reached ({r.steps} instructions)')
     elif r.steps:
-        lines.append(f'call at {site:#x} (ret {ret:#x}){label_ret}: {r.steps} instructions')
+        lines.append(f'{tag}: {r.steps} instructions')
     return r.status, lines
 
 
@@ -224,7 +246,7 @@ def main(argv):
     pos = [a for a in argv if not a.startswith('--') and a not in extra]
     src, inst = pathlib.Path(pos[0]), pathlib.Path(pos[1])
     verbose = '--verbose' in argv
-    if not (inst / 'haloreach' / 'haloreach.dll').exists() and not (inst / 'halo1' / 'halo1.dll').exists():
+    if not any((inst / v).exists() for k, v in ch.MODULES.items() if k in GAME_DLL):
         print(f'SKIP hook-callers: MCC not installed at {inst}')
         return 0
     bins = {k: ch.Scans((inst / v).read_bytes()) for k, v in ch.MODULES.items() if k in GAME_DLL and (inst / v).exists()}
@@ -232,13 +254,15 @@ def main(argv):
     for e in extra:   # e.g. haloreach:0x59330 to see what the gate says about a known-bad target
         game, rva = e.split(':')
         targets.setdefault(game, []).append((f'extra:{rva}', int(rva, 16)))
+    for game, why in EXEMPT_RUNTIME:
+        print(f'EXEMPT {game:5} {why}')
     tf = tw = ts = ti = nt = 0
     for game, tl in targets.items():
         if not tl or game not in bins:
             continue
         f, w, s, i = check_module(game, bins[game].d, tl, verbose)
         tf, tw, ts, ti, nt = tf + f, tw + w, ts + s, ti + i, nt + len(tl)
-    print(f'{tf} FAIL, {tw} WARN; {nt} hooked targets ({ti} indirect-only), {ts} direct call sites checked')
+    print(f'{tf} FAIL, {tw} WARN; {nt} hooked targets ({ti} indirect-only), {ts} direct call sites checked, {CUT[0]} callee walks bounded at 200 instructions')
     return 1 if tf else 0
 
 

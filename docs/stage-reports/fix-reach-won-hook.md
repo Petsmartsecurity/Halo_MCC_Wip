@@ -95,3 +95,39 @@ h2-effect-commands, effect-natives, h1-catalog, generated, release-package, mod-
 - The gate cannot see custom-convention arguments of a callee or indirect callers' register use (see Limits). It proves "no direct caller reads a
   volatile after the call", not that a hooked function is safe in every respect.
 - Crash 2 (heap corruption on the render thread) is explained by F2 but still unproven until a Reach session with the fix runs.
+
+## QA fixes (2026-12-06, after `fix-reach-won-hook-qa.md`, verdict GO-with-fixes)
+
+Only the gate, its decoder, tests and docs changed; no DLL / launcher source, so no repackage.
+
+- **M1 (calls were a clean end).** `x64_liveness.analyse` now continues THROUGH every call: a call clobbers all volatiles, so a later read of a
+  register never rewritten since the hooked call is a FAIL (R10 / XMM live across a later call). `xmm0` is the callee's return value, so a call
+  writes it; `xmm0` is otherwise tracked now (a detour returns RAX only: a float result read after the hooked call is lost; QA m3). At a direct call
+  or tail jump the pending argument registers (RCX RDX R8 R9 XMM1-3) are walked into the target (2 levels, 200 instructions per callee, cached): a read
+  before any conditional branch = FAIL, a read after a branch = WARN (the callee's path is unknown), a raw spill `mov [rsp/rax/r11+x], reg` is the
+  home-space store of an unused argument and is ignored. Indirect calls / jumps through a register or table with RCX pending = WARN; indirect through
+  `[rip+x]` (an import) is clean; RDX / R8 / R9 / XMM at an indirect callee are not checked (arity unknown; documented limit). A jcc or jump target
+  outside the executable sections, an unfollowable far jump with arguments pending, a scalar write that merges into a volatile xmm and an exhausted
+  walk budget are WARN (QA m4). Tests: R10 live across a later call, rewritten-before-read, xmm across a call, call result in xmm0, argument passed to
+  the next call (FAIL), argument written first, home-space spill, tail jump into a reader, indirect call with RCX pending, IAT call.
+- **M2 (exe hooks and idioms).** The MCC exe is in the gate: `mission_select_block.cpp` `chapter_tab_setup` (5 sites), `alloc_item` (1058 sites),
+  `menu_nav` and `skull_set_enabled` (indirect only); the add-item hook (vtable resolved at run time) and the CE `shell_command` / `shell_level_load`
+  vtable slots are printed as EXEMPT lines with their evidence (QA section 3). The decoder now treats `or r,-1`, `and r,0`, `sbb r,r` as writes, a shift
+  by CL as a read of CL only (low-byte reads / writes are tracked separately), and `66 68 iw` has its 2-byte immediate (QA m1, m2). Scalar
+  `movss/movsd r,r`, `cvtsi2ss/sd`, `sqrtss`, `cvtss2sd` keep the destination's upper lanes: a WARN if the register is still pending (not a clean
+  write). `bsf/bsr` are left as writes (Intel: undefined when the source is 0). Manual verdict on the allocator (the 31 FAILs): all were these idioms
+  (`mov cl,r13b; shl r13b,cl`, `or edx,-1`, `sbb rdx,rdx`); after the fixes and with calls followed, `alloc_item` has 0 FAIL / 0 WARN, and a first
+  version of the argument walk raised 6 FAILs on it that were home-space spills through R11 (`mov [r11+20h],r9`) or reads after a branch in a
+  dispatcher callee (`lea eax,[rdx-64h]` at 0x22c8e4, reached only for another character code), now the WARN class "read after a branch".
+- **M3 (co-op guest completion).** No code change: `docs/QUESTIONS.md` #31 (default: decide when Reach B is built; guest completion follows the
+  co-op work, #18).
+- **Minors.** m1/m2/m3/m4 as above; m5 docstring rewritten; m6 `run-gates.ps1` always calls the gate (the script prints SKIP itself when no MCC
+  module exists); m7 stale docs fixed (`PLAYTEST.md` step 7, `reach-base-hooks.md` fact 4, the `won` field list, the completion rule and the co-op
+  note); m8 new-format `won` line in `tests/test_reach_telemetry_summary.py`, and a LESSONS-shared entry for the rule "hook indirectly-called
+  entries or thunk them" (the ADR-007 addendum stays).
+
+Gate result now: `0 FAIL, 0 WARN; 57 hooked targets (10 indirect-only), 1265 direct call sites checked` (the earlier figures in section 3 were
+for the shallower walk: 53 targets, 201 sites; the added 4 are the exe hooks). The old impl 0x59330 still FAILs at exactly the two crash sites. The
+callee walks are bounded (the last line counts them: about 226k bounded walks, almost all inside the exe allocator's 1058 sites x later calls), so
+"argument consumed deeper than 200 instructions inside a callee" and "indirect callee arity" remain the stated limits. Runtime of the gate: about 30 s.
+Full gate (`powershell -File tools/run-gates.ps1`, no -Fast): every gate PASS (unit-tests, build-fingerprint, hook-symbols, hook-callers, hardcoded-offsets, effect-commands, h2-effect-commands, effect-natives, h1-catalog, generated, release-package, mod-build, native-tests, apworld-tests).
