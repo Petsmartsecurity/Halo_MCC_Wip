@@ -3,6 +3,8 @@
 #include "effects.h"
 #include "h2_skull_live.h"
 #include "module_observer.h"
+#include "deathlink.h"
+#include "player_reads_logic.h"
 #include <intrin.h>
 #include <atomic>
 #include <cstdio>
@@ -12,7 +14,8 @@
 // Verified against halo2.dll (build in data/build_fingerprint.json) by tools/shared/check_hooks.py (gate: hook-symbols).
 // Evidence: docs/research/h2-base-hooks.md (QA corrections
 // at its top win), docs/research/h2-kill-path.md 5.4/10, docs/stage-reports/phase8-h2-7a-qa.md, phase8-h2-7b-qa.md.
-// Observe only: every detour reads, formats, queues a message and calls the original exactly once.
+// Observe only: every detour reads, formats, queues a message and calls the original exactly once. (DL5b: the unit_die detour also reports
+// the local player's death to DeathLink, BEFORE the original, reads only, and still calls the original exactly once with all five arguments.)
 namespace haloap {
 
     namespace {
@@ -64,12 +67,22 @@ namespace haloap {
         // skull_active_query(id): not hooked; only its image-relative `movzx eax,[rbx+rdi+disp32]` locates the active array.
         const char* kSkullQueryPattern =
             "48 89 5C 24 08 57 48 83 EC 20 48 63 D9 83 FB 22 77 54 E8 ? ? ? ? 84 C0 75 0F 48 8B 05 ? ? ? ?";
-        // unit_die: only its calls to actor_died (kill discriminator) and game_time_get (tick) are used; not hooked.
+        // unit_die(uint unit, int dmg_type, vec*, byte, char): its calls to actor_died (kill discriminator) and game_time_get (tick) are used;
+        // HOOKED since DL5b (ADR-008): the player's death, which never reaches actor_died (the player has no actor).
         const char* kUnitDiePattern =
             "48 8B C4 48 89 58 08 48 89 70 10 48 89 78 18 55 41 54 41 55 41 56 41 57 48 8D 68 98 48 81 EC 40 01 00 00 "
             "0F 29 70 C8 41 0F B6 D9 48 8B 05 ? ? ? ? 49 8B F8 8B F1 44 8B FA 48 8B 48 48 48 85 C9 74 ? 4C 8D 14 01 EB "
             "? 45 33 D2 0F B7 CE 4C 8D 34 49 4B 8D 0C B2 E8 ? ? ? ? 4C 8B E8 80 B8 AA 00 00 00 00 77 ? 44 0F B6 CB 4C "
             "8B C7";
+        // `players` list builder (0x7b8170): its first `mov rcx,[rip+d]` (+0xF) is the players data array pointer. Anchor only, never hooked.
+        const char* kPlayersPattern =
+            "48 89 5C 24 08 57 48 83 EC 20 E8 ? ? ? ? 48 8B 0D ? ? ? ? BA FF FF FF FF 8B F8 E8 ? ? ? ? 8B D8 83 F8 FF 74 ? 0F 1F 80 00 "
+            "00 00 00 48 8B 0D ? ? ? ? 48 8B 51 48 48 85 D2 74 ? 4C 8D 04 0A EB ? 45 33 C0 0F B7 D3";
+        // cinematic_start evaluate impl (0x6f5420): its `mov rax,[rip+d]` (+0x18) is the cinematic state pointer; byte +10 = 1 inside a
+        // cutscene (it sets it, cinematic_stop clears it). Anchor only, never hooked.
+        const char* kCinematicPattern =
+            "40 53 48 83 EC 30 E8 ? ? ? ? 84 C0 74 ? E8 ? ? ? ? 84 C0 74 ? 48 8B 05 ? ? ? ? 48 85 C0 74 ? 80 78 0A 00 74 ? E8 ? ? ? ? B1 "
+            "01 E8 ? ? ? ? B1 01 E8 ? ? ? ? 33 C9 E8 ? ? ? ?";
         // cache_file_load_finish(): its first RIP load is the pointer to the current cache header.
         const char* kCachePattern =
             "40 55 57 48 83 EC 48 48 89 5C 24 60 48 8D 4C 24 68 48 8B 1D ? ? ? ? BD FF FF FF FF 48 89 74 24 70 40 32 "
@@ -101,6 +114,13 @@ namespace haloap {
         constexpr RipLoad kFreeListFromShellStringCmd = { 0xA, { 0x48, 0x8D, 0x0D } };
         // settings start function: lea rbx,[saved settings blob]
         constexpr RipLoad kBlobFromSettings = { 0xC, { 0x48, 0x8D, 0x1D } };
+        // DL5b: the players array pointer (players list builder +0xF), the object-header array pointer (unit_die +0x2B) and the cinematic state
+        // pointer (cinematic_start +0x18)
+        constexpr RipLoad kPlayersFromPlayers = { 0xF, { 0x48, 0x8B, 0x0D } };
+        constexpr RipLoad kObjTableFromUnitDie = { 0x2B, { 0x48, 0x8B, 0x05 } };
+        constexpr RipLoad kCinFromCinematic = { 0x18, { 0x48, 0x8B, 0x05 } };
+        constexpr size_t kUnitDieObjCallOffset = 0x57;    // E8 rel32 -> object_get_body(header*) inside unit_die: `mov edx,[rcx+8]; mov rcx,[pool]; jmp`
+        constexpr uint8_t kObjBodyHead[6] = { 0x8B, 0x51, 0x08, 0x48, 0x8B, 0x0D };
         constexpr uint8_t kTimeTail[4] = { 0x8B, 0x40, 0x08, 0xC3 };  // at offset 7; the 0x08 is kTimeTickOffset
 
         // Call-site facts (checked at install, fail closed; re-verified offline by the gate).
@@ -132,22 +152,24 @@ namespace haloap {
         // QA E0 M3 / research h2-effects 5: G+0xC = game-simulation type (logged only), G+0x2C8 = co-op flag (the hold). 0x6a6320 reads both.
         constexpr int kGSim = 0x0C, kGCoop = 0x2C8;
         constexpr int kTimeTickOffset = 0x08;
+        constexpr size_t kObjHeaderSize = 0xC, kObjFlagsOffset = 0x10A, kObjHdrData = 0x48;   // object header array: 12-byte entries; flag word u16 at +0x10a (bit 0x20 = unit_kill)
+        constexpr int kCinByte = 10;
         constexpr int kActorUnit = 0x18, kActorTeam = 0x24, kActorSquad = 0x30, kActorPrevSquad = 0x34,
                       kActorStartLoc = 0x38, kActorChar = 0x54, kActorB7 = 0x07, kActorBd = 0x0D;
         constexpr uint32_t kActorSize = 0x8A0;
 
         // ---- hook table (order of enum, kPatName, kPatText and kDetours must agree: the gate checks the source) -----
         enum Pat { P_GAME_START, P_START_FOR_MAP, P_COMPLETE, P_TITLE, P_SHELL, P_DIED, P_SKULL_CLAIM, P_CLAIM_NOTIFY, P_SKULL_APPLY, P_SET_SKULLS,
-                   P_UNIT_DIE, P_CACHE, P_DIFF, P_SKULL_QUERY, P_SHELL_CMD, P_SETTINGS, P_COUNT };
-        constexpr int kHookCount = P_UNIT_DIE;  // the first ten patterns are hook targets
+                   P_UNIT_DIE, P_CACHE, P_DIFF, P_SKULL_QUERY, P_SHELL_CMD, P_SETTINGS, P_PLAYERS, P_CINEMATIC, P_COUNT };
+        constexpr int kHookCount = P_CACHE;  // the first eleven patterns are hook targets (unit_die since DL5b)
         const char* const kPatName[P_COUNT] = { "game_start", "game_start_for_map", "level_complete", "cinematic_title",
                                                 "shell_message", "actor_died", "skull_claim", "claim_notify", "skull_apply_opts",
                                                 "set_active_skulls", "unit_die", "cache_finish", "difficulty", "skull_active_query",
-                                                "shell_string_cmd", "settings_start" };
+                                                "shell_string_cmd", "settings_start", "players_list", "cinematic_start" };
         const char** const kPatText[P_COUNT] = { &kGameStartPattern, &kStartForMapPattern, &kCompletePattern, &kTitlePattern,
                                                  &kShellPattern, &kDiedPattern, &kSkullClaimPattern, &kClaimNotifyPattern,
                                                  &kSkullApplyPattern, &kSetSkullsPattern, &kUnitDiePattern, &kCachePattern, &kDifficultyPattern,
-                                                 &kSkullQueryPattern, &kShellStringCmdPattern, &kSettingsPattern };
+                                                 &kSkullQueryPattern, &kShellStringCmdPattern, &kSettingsPattern, &kPlayersPattern, &kCinematicPattern };
 
         // ---- state ---------------------------------------------------------------------------------------------
         // Anchors written by the worker thread (obs::ModuleObserver commits them before a hook is enabled), read by detours.
@@ -158,6 +180,8 @@ namespace haloap {
         std::atomic<uintptr_t> g_skullArr{ 0 };   // address of the engine's skull-active byte array (35 bytes), 0 = unknown
         // effect post (F3a): the function, its free list, and the module they were resolved in (identity re-checked before every call)
         std::atomic<uintptr_t> g_postFn{ 0 }, g_freeList{ 0 }, g_postMod{ 0 };
+        // DeathLink (DL5b): players array pointer var, object header array pointer var, object-body function, cinematic state pointer var, module
+        std::atomic<uintptr_t> g_plrVar{ 0 }, g_objVar{ 0 }, g_objFn{ 0 }, g_cinVar{ 0 }, g_dlMod{ 0 };
         std::atomic<uintptr_t> g_settingsBlob{ 0 };  // MCC saved settings blob (the saved skull mask sits at +kApplyMaskOffset); 0 = unresolved
         std::atomic<uintptr_t> g_skullMod{ 0 };   // module the (writable) skull array was resolved in; 0 = timed skulls unsupported
         // shell coalescing (exactness not required: atomics only)
@@ -202,6 +226,23 @@ namespace haloap {
                 return 0;
             }
             return ResolveRip(fn, kTimeFromGameTime, base, size);
+        }
+
+        // unit_die+0x57 must be E8 to the object-body lookup `mov edx,[rcx+8]; mov rcx,[rip+d]; jmp`: returns its address, or 0.
+        uintptr_t ResolveObjFn(const uint8_t* unitDie) {
+            if (!unitDie) return 0;
+            __try {
+                const uint8_t* site = unitDie + kUnitDieObjCallOffset;
+                if (site[0] != 0xE8) return 0;
+                int32_t rel;
+                memcpy(&rel, site + 1, sizeof(rel));
+                const uint8_t* fn = site + 5 + rel;
+                if (memcmp(fn, kObjBodyHead, sizeof(kObjBodyHead)) != 0) return 0;
+                return reinterpret_cast<uintptr_t>(fn);
+            }
+            __except (EXCEPTION_EXECUTE_HANDLER) {
+                return 0;
+            }
         }
 
         // ---- reads done inside the detours (all under SEH) -------------------------------------------------------
@@ -309,6 +350,56 @@ namespace haloap {
             }
             __except (EXCEPTION_EXECUTE_HANDLER) {
                 out->ok = false;
+            }
+        }
+
+        // ---- DeathLink reads (DL5b; all under SEH, never a write) -------------------------------------------------------
+        // Player 0's unit (the first in-use element of the players array with a unit), false = none / unreadable.
+        bool ReadPlayerUnit(uint32_t* unit) {
+            uintptr_t var = g_plrVar.load(std::memory_order_relaxed);
+            if (!var) return false;
+            const uint8_t* arr;
+            __try {
+                arr = *reinterpret_cast<const uint8_t* const*>(var);
+            }
+            __except (EXCEPTION_EXECUTE_HANDLER) {
+                return false;
+            }
+            return pr::SafeFirstPlayerUnit(arr, pr::kH2Players, unit);
+        }
+
+        typedef const uint8_t* (*ObjBodyFn)(const uint8_t* header);
+        // The flag word (u16 at +0x10a) of object `handle`, through the game's own object-body lookup (a pure pointer lookup; game thread only).
+        bool ReadObjFlags(uint32_t handle, uint16_t* flags) {
+            uintptr_t var = g_objVar.load(std::memory_order_relaxed), fn = g_objFn.load(std::memory_order_relaxed);
+            if (!var || !fn || handle == 0xFFFFFFFFu) return false;
+            __try {
+                const uint8_t* arr = *reinterpret_cast<const uint8_t* const*>(var);
+                if (!arr) return false;
+                const int64_t off = *reinterpret_cast<const int64_t*>(arr + kObjHdrData);
+                if (off <= 0 || off > 0x10000000) return false;
+                const uint8_t* hdr = arr + off + static_cast<size_t>(handle & 0xFFFF) * kObjHeaderSize;
+                const uint8_t* obj = reinterpret_cast<ObjBodyFn>(fn)(hdr);
+                if (!obj) return false;
+                *flags = *reinterpret_cast<const uint16_t*>(obj + kObjFlagsOffset);
+                return true;
+            }
+            __except (EXCEPTION_EXECUTE_HANDLER) {
+                return false;
+            }
+        }
+
+        // [*cin + 10]: 1 inside a cutscene. -1 = unreadable.
+        int ReadCinByte() {
+            uintptr_t var = g_cinVar.load(std::memory_order_relaxed);
+            if (!var) return -1;
+            __try {
+                const uint8_t* c = *reinterpret_cast<const uint8_t* const*>(var);
+                if (!c) return -1;
+                return *(c + kCinByte) ? 1 : 0;
+            }
+            __except (EXCEPTION_EXECUTE_HANDLER) {
+                return -1;
             }
         }
 
@@ -599,6 +690,32 @@ namespace haloap {
             Send(m);
         }
 
+        typedef uint64_t (*UnitDieFn)(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t);
+
+        // The local player's death (DL5b), BEFORE the original: reads only, then reports through deathlink.cpp (a SendAsync, never blocks).
+        void ReportPlayerDeath(uint32_t unit, int32_t dmg) {
+            uint32_t pu;
+            if (!ReadPlayerUnit(&pu) || pu != unit) return;
+            uint16_t fl = 0;
+            const bool ok = ReadObjFlags(unit, &fl);
+            GInfo g;
+            ReadGlobals(&g);
+            const bool coop = h2::CoopHold(g.ok, g.ok ? g.coop : -1);   // a co-op game (or unreadable): deaths are not sent (research 2)
+            const uint32_t ekf = dl::NormalizeKillFlags(dl::LiveGame::H2, fl, ok);
+            obs::Msg m = NewMsg("player_die");
+            m.Add("unit=%x dmg=%d flags=%s%x coop=%d", unit, dmg, ok ? "" : "-", ok ? fl : 0u, coop ? 1 : 0);
+            AddCode(m);
+            Send(m);
+            DeathLinkOnUnitDeath(g_obs.Pipe(), dl::LiveGame::H2, unit, ekf, false, false, coop);
+        }
+
+        // unit_die: all five arguments (the fifth is a stack argument) pass straight through to the original, exactly once; its result is returned
+        // unchanged (a pre-hook: nothing is read from the unit after the original).
+        uint64_t DetourUnitDie(uint64_t unit, uint64_t dmg, uint64_t vec, uint64_t b, uint64_t c) {
+            ReportPlayerDeath(static_cast<uint32_t>(unit), static_cast<int32_t>(dmg));
+            return Orig<UnitDieFn>(P_UNIT_DIE)(unit, dmg, vec, b, c);
+        }
+
         void* const kDetours[kHookCount] = { reinterpret_cast<void*>(DetourGameStart),
                                              reinterpret_cast<void*>(DetourStartForMap),
                                              reinterpret_cast<void*>(DetourComplete), reinterpret_cast<void*>(DetourTitle),
@@ -606,7 +723,8 @@ namespace haloap {
                                              reinterpret_cast<void*>(DetourSkullClaim),
                                              reinterpret_cast<void*>(DetourClaimNotify),
                                              reinterpret_cast<void*>(DetourSkullApply),
-                                             reinterpret_cast<void*>(DetourSetSkulls) };
+                                             reinterpret_cast<void*>(DetourSetSkulls),
+                                             reinterpret_cast<void*>(DetourUnitDie) };
 
         // ---- anchors and the observer description (worker thread only) -------------------------------------------
         // Derived anchors are computed into a pending copy (seeded from the published ones) and published by Commit,
@@ -614,6 +732,7 @@ namespace haloap {
         struct Derived {
             uintptr_t hdrVar = 0, gVar = 0, actVar = 0, tickVar = 0, killRet = 0, loadRet = 0, resetRet = 0, claimRet = 0, skullArr = 0;
             uintptr_t postFn = 0, freeList = 0, postMod = 0, skullMod = 0, settingsBlob = 0;
+            uintptr_t plrVar = 0, objVar = 0, objFn = 0, cinVar = 0, dlMod = 0;   // DL5b
         };
 
         // Fills only the fields that are still 0, from the resolved signature addresses (installed targets included:
@@ -633,6 +752,11 @@ namespace haloap {
                 obs::CallAtTargets(a[P_SKULL_CLAIM] + kSkullNotifyCallOffset, a[P_CLAIM_NOTIFY])) {
                 d->claimRet = reinterpret_cast<uintptr_t>(a[P_SKULL_CLAIM]) + kSkullNotifyRetOffset;
             }
+            if (!d->plrVar) d->plrVar = ResolveRip(a[P_PLAYERS], kPlayersFromPlayers, id.base, id.size);
+            if (!d->objVar) d->objVar = ResolveRip(a[P_UNIT_DIE], kObjTableFromUnitDie, id.base, id.size);
+            if (!d->objFn) d->objFn = ResolveObjFn(a[P_UNIT_DIE]);
+            if (!d->cinVar) d->cinVar = ResolveRip(a[P_CINEMATIC], kCinFromCinematic, id.base, id.size);
+            d->dlMod = reinterpret_cast<uintptr_t>(h);
             if (!d->skullArr) d->skullArr = ResolveImageRel(a[P_SKULL_QUERY], id.base, id.size);
             if (!d->settingsBlob) d->settingsBlob = ResolveRip(a[P_SETTINGS], kBlobFromSettings, id.base, id.size);
             // Timed skulls write the array: it must be committed, writable memory of this very module (the gate pins .data).
@@ -677,6 +801,7 @@ namespace haloap {
             d.hdrVar = g_hdrVar; d.gVar = g_gVar; d.actVar = g_actVar; d.tickVar = g_tickVar;
             d.killRet = g_killRet; d.loadRet = g_loadRet; d.resetRet = g_resetRet; d.claimRet = g_claimRet; d.skullArr = g_skullArr;
             d.postFn = g_postFn; d.freeList = g_freeList; d.postMod = g_postMod; d.skullMod = g_skullMod; d.settingsBlob = g_settingsBlob;
+            d.plrVar = g_plrVar; d.objVar = g_objVar; d.objFn = g_objFn; d.cinVar = g_cinVar; d.dlMod = g_dlMod;
             ComputeDerived(c.h, c.id, c.addr, &d, c.notes, c.noteCap);
         }
 
@@ -687,6 +812,7 @@ namespace haloap {
             g_claimRet = d.claimRet; g_skullArr = d.skullArr;
             g_postFn = d.postFn; g_freeList = d.freeList; g_postMod = d.postMod;
             g_skullMod = d.skullMod; g_settingsBlob = d.settingsBlob;
+            g_plrVar = d.plrVar; g_objVar = d.objVar; g_objFn = d.objFn; g_cinVar = d.cinVar; g_dlMod = d.dlMod;
             H2SkullPublish(d.skullMod ? d.skullArr : 0, d.skullMod, d.settingsBlob ? d.settingsBlob + kApplyMaskOffset : 0);
         }
 
@@ -697,6 +823,7 @@ namespace haloap {
             g_hdrVar = 0; g_gVar = 0; g_actVar = 0; g_tickVar = 0;
             g_loadRet = 0; g_resetRet = 0; g_killRet = 0; g_claimRet = 0; g_skullArr = 0;
             g_postFn = 0; g_freeList = 0; g_postMod = 0; g_skullMod = 0; g_settingsBlob = 0;
+            g_plrVar = 0; g_objVar = 0; g_objFn = 0; g_cinVar = 0; g_dlMod = 0;
             H2SkullForget();  // identity to 0 first, gate reset: before any hook of the next module exists
             EffectsOnH2Gone();
         }
@@ -704,7 +831,7 @@ namespace haloap {
         bool AnchorsMissing() {
             return !g_hdrVar.load() || !g_gVar.load() || !g_actVar.load() || !g_tickVar.load() || !g_killRet.load() ||
                    !g_loadRet.load() || !g_resetRet.load() || !g_claimRet.load() || !g_skullArr.load() || !g_postFn.load() ||
-                   !g_freeList.load() || !g_skullMod.load();
+                   !g_freeList.load() || !g_skullMod.load() || !g_plrVar.load() || !g_objVar.load() || !g_objFn.load() || !g_cinVar.load();
         }
 
         void Report() {
@@ -715,6 +842,8 @@ namespace haloap {
             if (!g_skullArr.load()) printf("[h2] skull active array not verified: skull_apply lines carry pre=- act=-\n");
             if (!g_settingsBlob.load()) printf("[h2] saved skull mask not verified: skull ownership is read from the active array only\n");
             if (!g_skullMod.load()) printf("[h2] skull active array not writable / not verified: timed skull items are skipped\n");
+            if (!g_plrVar.load() || !g_objVar.load() || !g_objFn.load()) printf("[h2] players / object anchors not verified: DeathLink send is off\n");
+            if (!g_cinVar.load()) printf("[h2] cinematic state not verified: DeathLink receive is off (cutscene unreadable)\n");
             if (!g_postFn.load() || !g_freeList.load()) printf("[h2] shell_string_cmd / its free list not verified: Halo 2 effect items are held\n");
         }
 
@@ -723,6 +852,12 @@ namespace haloap {
                     g_actVar.load() ? 1 : 0, g_tickVar.load() ? 1 : 0, g_killRet.load() ? 1 : 0, g_loadRet.load() ? 1 : 0,
                     g_resetRet.load() ? 1 : 0);
             ins.Add("claim=%d skarr=%d post=%d", g_claimRet.load() ? 1 : 0, g_skullArr.load() ? 1 : 0, g_postFn.load() && g_freeList.load() ? 1 : 0);
+            ins.Add("plr=%d obj=%d objfn=%d cin=%d", g_plrVar.load() ? 1 : 0, g_objVar.load() ? 1 : 0, g_objFn.load() ? 1 : 0, g_cinVar.load() ? 1 : 0);
+            // DEATHLINK_CAPS for Halo 2 (the pipe flushes it on the next tick). Send needs the player / object anchors, receive the post channel and the cutscene byte.
+            const bool sendOk = g_plrVar.load() && g_objVar.load() && g_objFn.load();
+            const bool recvOk = g_postFn.load() && g_freeList.load() && g_cinVar.load();
+            DeathLinkReportCaps(nullptr, dl::LiveGame::H2, sendOk, recvOk,
+                                !sendOk ? "no_player_anchors" : !g_cinVar.load() ? "no_cutscene_anchor" : !recvOk ? "no_post_channel" : "ok");
         }
 
         const obs::ObserverSpec kSpec = { h2::kTag, "h2", "halo2.dll", P_COUNT, kHookCount, kPatName, kPatText, kDetours,
@@ -761,6 +896,18 @@ namespace haloap {
 
     bool H2ReadTick(int* tick) {
         return tick && ReadTick(tick);
+    }
+
+    int H2CutsceneState(bool pin) {
+        const uintptr_t mod = g_dlMod.load(std::memory_order_acquire);
+        if (!mod) return -1;
+        obs::Pin p;
+        if (pin) {
+            if (!p.Acquire("halo2.dll", reinterpret_cast<HMODULE>(mod))) return -1;
+        } else if (reinterpret_cast<uintptr_t>(GetModuleHandleA("halo2.dll")) != mod) {
+            return -1;
+        }
+        return ReadCinByte();
     }
 
     bool H2CoopHold() {

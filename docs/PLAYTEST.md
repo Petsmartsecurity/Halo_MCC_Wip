@@ -249,6 +249,27 @@ B is driven by the probe: `python -I tools\shared\ap_deathlink_probe.py 127.0.0.
 14. **Amnesty (DL4, launcher 1.2.12+):** generate A with `death_link: true` and `death_link_amnesty: 3` (a fresh seed; the launcher prints `DeathLink amnesty = 3 (0/3 deaths counted so far)`). Die once in a10: the console prints `DeathLink amnesty: 1/3 (not sent)`, telemetry `send held amnesty` with `amnesty:1,amnesty_of:3`, the probe sees **0** Bounces. **Restart the launcher** (and reconnect), die again: the connect line says `1/3 deaths counted so far`, the death prints `2/3 (not sent)`, still 0 Bounces (the count survived). Die a third time: `3/3 -> sent`, the probe sees exactly **1** Bounce, and the next death is `1/3` again (reset on send). Receive check: with the count at 2/3, the probe sends a DeathLink: A is killed, the console still says `2/3` afterwards (a received-DeathLink kill does not advance the counter) and the probe sees 0 Bounces. Offline: with the count at 1/3 stop the server and die: no count change (`dropped offline`). A seed with amnesty 1 (or an older seed) behaves as step 3 (every death sends, no amnesty lines).
 Record: R1 (every real death reaches `unit_death` exactly once; revert / restart / quit / complete never do; the multiplayer kill path is silent in the campaign), R2 (the kill works on foot and in a vehicle, nothing happens for a dead player), R3, R4 (informational), R5 (cutscene).
 
+## DeathLink, every game (DL5, ADR-008, EXPERIMENTAL, launcher 1.2.13+)
+**Goal:** prove DeathLink send and receive in Halo 2, Halo 3, ODST and Reach (CE is the DL1 sheet above) and answer the R-checks of `docs/research/deathlink-all-games.md` section 8.
+Same safety and setup as the CE sheet: a local room, two throwaway slots (`DLTestA` played, `DLTestB` driven by `tools\sharedp_deathlink_probe.py`), both `death_link: true`,
+the game under test enabled in A's YAML (H2 / H3 / ODST need `HALOAP_EXPERIMENTAL=1` to generate), launcher 1.2.13, `observe_logging` left on. One game at a time unless a step says so.
+**For EVERY game (H2, H3, ODST, Reach), in a solo campaign mission:**
+1. **Caps:** on attach the DLL prints `[deathlink] caps: game=<h2|h3|odst|reach> send=1 recv=1 why=ok`; the launcher prints no `unavailable`. (`[gen3post] ... slot-9 anchor found` appears with the first post.)
+2. **Send:** die to an enemy: exactly one Bounce at the probe, cause `DLTestA died in <mission> (<game name>)`; the DLL line `[deathlink] ev=player_death src=game ekf=0x00 rule=send game=<token>` and the `player_die` line (flags / players=1) are the R-x-1 / R-x-2 record. Also die to a fall, a vehicle, a grenade (each exactly 1).
+3. **Nothing sent (0 Bounces):** checkpoint revert after a death, restart, quit to menu, finish the mission (and the revert / death after the win), load another mission, a scripted death (`rule=scripted`).
+4. **Receive:** 10 s into the mission the probe sends: A dies once, no Bounce comes back (echo loop), `kill N posted (<game>)` then `ev=player_death src=deathlink`, telemetry `recv applied`. **First gen3 post (H3 / ODST / Reach): note any `[gen3post]` verdict other than `ok` and any console script error (R-G3-3 / R-G3-4).**
+5. **Dropped:** the probe sends in the menu or between missions: dropped at once; 5 s after a load: held, then fires after the 8 s settle; during a cutscene (H2 held; gen3 outcome is the R-G3-5 record: revert, stuck or ignored).
+6. **Burst:** five sends in 2 s = one death. **Already dead:** a send while dead = dropped, no second death after the revert.
+7. **Co-op:** (if you can) a two-player co-op game sends nothing and is not killed (`rule=coop`, `kill held: coop`).
+**Cross-game amnesty and switching (one seed with two enabled games, `death_link_amnesty: 3`):**
+8. Die once in Halo 2, once in Halo CE: the launcher prints `DeathLink amnesty: 1/3` then `2/3 (not sent)`; die a third time in any game: `3/3 -> sent`, one Bounce, then `1/3` again. A kill the probe sends does not advance the count.
+9. **Queued kill then game switch:** make a kill wait (probe sends while an Invulnerable item runs, or during the settle time) and quit to the menu / start another game or mission before it fires: `DEATHLINK_DONE ... dropped game_changed|mission_changed|not_in_mission`; the new mission is not killed.
+**Game specific:**
+- **Halo 2:** an Arbiter mission (player 0 is the Arbiter: death sends); a cutscene receive is held until it ends.
+- **Halo 3:** a death in a vehicle sends once; a cinematic death and a receive during an in-engine cutscene (R-G3-5 record).
+- **ODST:** a death in the hub (Mombasa Streets, as the Rookie) sends and receives; a flashback death sends; entering / leaving a flashback (`level_advance`) sends nothing; Firefight is never live.
+- **Reach:** a campaign death sends; in **Lone Wolf** (`m70_bonus`) normal deaths send, but its scripted end sends nothing (record the `player_die` flags word and the `won` line of each death); the credits map and the Noble Actual cutscene map send nothing.
+
 ## If something goes wrong
 - The game won't start, or stays modded after a crash: verify the files in Steam (Halo MCC -> Properties ->
   Installed Files -> Verify integrity), as the upstream setup guide says.

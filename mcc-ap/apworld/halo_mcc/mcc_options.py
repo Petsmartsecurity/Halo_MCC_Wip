@@ -401,6 +401,7 @@ class MCCOptions(PerGameCommonOptions):
     goal_mode: GoalMode
     effect_items: EffectItems
     trap_percentage: TrapPercentage
-    # AP's standard toggle (ADR-008). Halo CE only for now; needs a launcher >= 1.2.11 (the world then requires it of the client)
+    # AP's standard toggle (ADR-008): every supported game (CE, Halo 2, Halo 3, ODST, Reach), not in co-op. Needs a launcher >= 1.2.11, and >= 1.2.13
+    # when Halo 2 / Halo 3 / ODST is enabled (the world requires it of the client; Reach joins the rule when it gets an enabled option)
     death_link: DeathLink
     death_link_amnesty: DeathLinkAmnesty

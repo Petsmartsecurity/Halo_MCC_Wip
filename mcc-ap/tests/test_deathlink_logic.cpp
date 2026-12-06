@@ -104,28 +104,29 @@ static void TestOutsideMission() {
     CHECK(s.OnReceive(1, 100, 0, LiveGame::Ce) == Receive::Accepted);
     Event e = s.Poll(100, TickIn{});                 // menu / between missions: dropped at once
     CHECK(e.act == Act::Drop && std::string(e.reason) == "not_in_mission");
-    // DL5a: a live game with no receive path yet (every game but CE) answers `game`, never a kill
-    const LiveGame noPath[] = { LiveGame::H2, LiveGame::H3, LiveGame::Odst, LiveGame::Reach };
-    for (LiveGame g : noPath) {
-        State t;
-        TickIn other = Open();
-        other.game = g;
-        t.Poll(0, other);                            // the mission goes live
-        CHECK(t.OnReceive(2, 200, 0, g) == Receive::Accepted);
-        e = t.Poll(200, other);
-        CHECK(e.act == Act::Drop && e.seq == 2 && std::string(e.reason) == "game");
-    }
+    // (DL5a-c: a live game without a receive path answered `game`; since DL5d every game has one, `Poll` keeps the branch as a guard)
 }
 
 static void TestReceivePathTable() {
     CHECK(HasReceivePath(LiveGame::Ce));
     CHECK(!HasReceivePath(LiveGame::None));
-    CHECK(!HasReceivePath(LiveGame::H2) && !HasReceivePath(LiveGame::H3) && !HasReceivePath(LiveGame::Odst) && !HasReceivePath(LiveGame::Reach));
+    CHECK(HasReceivePath(LiveGame::H2));                                   // DL5b
+    CHECK(HasReceivePath(LiveGame::H3) && HasReceivePath(LiveGame::Odst));     // DL5c
+    CHECK(HasReceivePath(LiveGame::Reach));                                    // DL5d: every game has one now
     // a game that has a path is posted to: simulate DL5b by checking the Post branch for CE only (the table is the one switch)
     State s;
     s.OnMissionLoad(0);
     CHECK(s.OnReceive(1, 20000, 0, LiveGame::Ce) == Receive::Accepted);
     CHECK(s.Poll(20000, Open()).act == Act::Post);
+    // every game with a receive path posts after the settle time, in its own game
+    for (LiveGame g : { LiveGame::H2, LiveGame::H3, LiveGame::Odst, LiveGame::Reach }) {
+        State t;
+        TickIn in = Open();
+        in.game = g;
+        t.OnMissionLoad(0);
+        CHECK(t.OnReceive(3, 20000, 0, g) == Receive::Accepted);
+        CHECK(t.Poll(20100, in).act == Act::Post);
+    }
 }
 
 static void TestGameTokensAndLines() {
@@ -177,7 +178,7 @@ static void TestResolveLiveAndCutscene() {
     CHECK(ResolveLive(LiveGame::H2, LiveGame::None) == LiveGame::H2);
     CHECK(ResolveLive(LiveGame::None, LiveGame::Odst) == LiveGame::Odst);
     CHECK(ResolveLive(LiveGame::None, LiveGame::None) == LiveGame::None);
-    CHECK(CutsceneWithoutNative(LiveGame::H2) == -1);                         // until DL5b's guarded read: fail closed
+    CHECK(CutsceneWithoutNative(LiveGame::H2) == -1);                         // H2 reads its own byte; the fallback is fail closed
     CHECK(CutsceneWithoutNative(LiveGame::H3) == 0 && CutsceneWithoutNative(LiveGame::Odst) == 0 && CutsceneWithoutNative(LiveGame::Reach) == 0);
     CHECK(CutsceneWithoutNative(LiveGame::None) == -1);
 }
@@ -355,6 +356,11 @@ static void TestSendRules() {
     x = d; x.inErase = true;
     CHECK(DecideSend(x) == SendRule::Erase);
     x = d; x.inMission = false;
+    CHECK(DecideSend(x) == SendRule::NotInMission);
+    x = d; x.coop = true;                                                // co-op: never sent (DL5b, H2 lockstep)
+    CHECK(DecideSend(x) == SendRule::Coop);
+    CHECK(std::string(SendRuleName(SendRule::Coop)) == "coop");
+    x = d; x.coop = true; x.inMission = false;                           // not in a mission wins (first failing rule)
     CHECK(DecideSend(x) == SendRule::NotInMission);
     x = d; x.cutscene = 1;
     CHECK(DecideSend(x) == SendRule::Cutscene);

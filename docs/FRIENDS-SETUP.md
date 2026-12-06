@@ -1,7 +1,7 @@
 # Halo CE with kill checks: setup for a shared multiworld
 
 Release label: 1.2.3-killsanity.1 (the apworld manifest says 1.2.10: Archipelago only accepts three plain numbers there).
-This is a fork of spencer2585's MCC-AP mod; everything in it that is not about kill checks is theirs. **Halo CE only.**
+This is a fork of spencer2585's MCC-AP mod; everything in it that is not about kill checks is theirs. **Halo CE only** (DeathLink also covers the experimental Halo 2 / Halo 3 / ODST / Reach support, section 6b).
 Halo 2 is experimental and cannot be selected.
 
 What was checked and what was not (read this first):
@@ -99,7 +99,7 @@ The options are checked at generation: an out-of-range value or an experimental 
 6. The launcher writes `haloap_pending_*.txt` (unsent checks) and `haloap_telemetry_*.jsonl` (a log of kills and missions) next to itself.
    The telemetry is what lets us measure Heroic and Legendary: please send those files back after a session. You do not need
    to say which difficulty you played: the log records it on every mission start.
-7. No co-op: kills in a second player's co-op game are not hooked. Play solo. DeathLink is supported for **Halo CE only** (see section 6b).
+7. No co-op: kills in a second player's co-op game are not hooked. Play solo. DeathLink works in solo play of every supported game, and is held in co-op (see section 6b).
 8. If the launcher loses the connection, play on: checks are saved on disk (per seed and slot) and sent when it reconnects.
    Run the launcher again with the same server and slot to resume.
 
@@ -129,18 +129,19 @@ The options are checked at generation: an out-of-range value or an experimental 
 - **Effect items (experimental, off by default):** `effect_items: true` in your YAML replaces filler with effects (Medkit, Invulnerable,
   Infinite Ammo, Moon Gravity, weapon drops, Overshield, Active Camo, Grenade Pack, Ammo Refill) and the Shields Down trap
   (`trap_percentage`); a pickup sound plays when one lands. Not yet tested in a long session; leave it off for a first multiworld. See ADR-005.
-## 6b. DeathLink (Halo CE only, off by default)
+## 6b. DeathLink (every supported game, solo only, off by default)
 Archipelago's standard `death_link: true` option (one per slot, put it in your YAML next to the other options). When it is on, your death in a
-Halo CE mission is sent to every other DeathLink player of the room, and theirs kills you. Needs launcher **1.2.11 or newer**: the server
-refuses an older launcher on a DeathLink seed (other seeds are unaffected). Halo 2, Halo 3, ODST and Reach have no DeathLink yet: with the option
-on, only your Halo CE deaths are sent and received.
-- What counts: any real death of your Halo CE character in a mission (enemy fire, a fall, a vehicle, a grenade, a lethal trap item). Reverting to
+campaign mission (Halo CE, Halo 2, Halo 3, Halo 3: ODST, Halo: Reach) is sent to every other DeathLink player of the room, and theirs kills you,
+whichever game each of you is playing. Needs launcher **1.2.11 or newer**, **1.2.13 or newer** when your seed enables Halo 2, Halo 3 or ODST: the
+server refuses an older launcher on such a seed (other seeds are unaffected). Co-op games send and receive nothing (a second local player is not supported).
+- What counts: any real death of your character in a campaign mission of any of those games (enemy fire, a fall, a vehicle, a grenade, a lethal trap item). Reverting to
   a checkpoint, restarting, quitting, finishing the mission, cutscenes and deaths a mission script causes on purpose are not sent.
-- When it kills you: only in a Halo CE mission, 8 seconds or more after a mission start, never in a cutscene, never during an active Invulnerable
+- When it kills you: only in a campaign mission, 8 seconds or more after a mission start, never in a cutscene, never during an active Invulnerable
   item. A DeathLink that has to wait is dropped after 10 seconds; one that arrives outside a mission (menu, between missions) is dropped at once.
   Several at once are one death, and there is a few seconds pause after each. Nothing is saved or replayed after a reconnect.
-- You see who died in the launcher console (`[ap] DeathLink from <slot>: <slot> died in a10 (Halo CE)`); there is no in-game message yet.
-- If the launcher prints `DeathLink send unavailable`, the game side could not hook the death: you still get killed, but your deaths are not sent.
+- You see who died in the launcher console (`[ap] DeathLink from <slot>: <slot> died in a10 (Halo CE)`, or Halo 2 / Halo 3 / Halo 3: ODST / Halo: Reach); there is no in-game message yet.
+- If the launcher prints `DeathLink send unavailable in <game>`, the game side could not hook the death: you still get killed, but your deaths are not sent.
+- A DeathLink queued in one game or mission is dropped when you switch game or load another mission (it never kills you in the next one). The amnesty count is shared by all games.
 - With one shared co-op slot on two PCs, each PC's death kills the other PC's player.
 - **DeathLink amnesty:** `death_link_amnesty: 3` (1 to 20, default 1) means only every 3rd death of yours sends a DeathLink (deaths 1 and 2 send nothing, the 3rd
   sends and the count starts over); you still receive every DeathLink others send. Needs launcher **1.2.12 or newer** when above 1. The launcher prints

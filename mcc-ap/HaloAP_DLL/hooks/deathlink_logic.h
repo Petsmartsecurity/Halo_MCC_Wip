@@ -69,7 +69,9 @@ namespace dl {
 
     // Does a received kill have a way into this game's engine? Flip a game to true in the step that builds its receive path (DL5b H2,
     // DL5c H3 / ODST, DL5d Reach). A live game without one answers `dropped game` (as H2 did before), never a kill.
-    constexpr bool HasReceivePath(LiveGame g) { return g == LiveGame::Ce; }
+    constexpr bool HasReceivePath(LiveGame g) {   // DL5b Halo 2 (H2PostHaloScript), DL5c Halo 3 / ODST and DL5d Reach (the gen3 post channel): every game
+        return g != LiveGame::None;
+    }
 
     // The line the console evaluates for a game (nullptr = None).
     constexpr const char* KillLine(LiveGame g) {
@@ -102,8 +104,7 @@ namespace dl {
     }
 
     // The cutscene state (1 / 0 / -1 unreadable) of a game that has NO native reader yet. CE reads its own byte (NativeCutsceneState), so it
-    // never asks. H2: its guarded read of [*0x15f4928 + 10] arrives with DL5b, until then unreadable = held (receive) / not sent (send), fail
-    // closed. Halo 3 / ODST / Reach: there is no worker-readable signal and no HS query (research section 6), so QUESTIONS #32 (a) default:
+    // never asks. H2 reads its own guarded byte (H2CutsceneState), so it never asks; -1 here only for a game with neither. Halo 3 / ODST / Reach: there is no worker-readable signal and no HS query (research section 6), so QUESTIONS #32 (a) default:
     // accepted, "not a cutscene", measured by R-G3-5 first; DL5e adds cinematic hooks only if the playtest shows a problem.
     constexpr int CutsceneWithoutNative(LiveGame g) {
         return (g == LiveGame::H3 || g == LiveGame::Odst || g == LiveGame::Reach) ? 0 : -1;
@@ -235,13 +236,14 @@ namespace dl {
         bool isPlayer = false;     // the unit is player 0's unit
         bool feign = false;        // unit_death's feign flag: not a death
         bool inErase = false;      // inside actor_erase: a removal
-        bool inMission = false;    // a CE mission is live
+        bool inMission = false;    // a mission of this game is live
+        bool coop = false;         // a co-op game (Halo 2: the lockstep sim; every game: deaths of a shared run are not sent): never sent
         int cutscene = -1;         // 1 / 0 / -1 unreadable (unreadable: not sent, fail closed)
         uint32_t ekf = 0xFF;       // obj+0xF6 & 0x60; 0xFF = unreadable
         uint64_t now = 0;
         uint64_t lastSentMs = 0;   // 0 = none yet
     };
-    enum class SendRule { Send, NotPlayer, Feign, Erase, NotInMission, Cutscene, Scripted, Cooldown };
+    enum class SendRule { Send, NotPlayer, Feign, Erase, NotInMission, Coop, Cutscene, Scripted, Cooldown };
 
     // Order matters only for the log text. 0x20 = `unit_kill` (a mission script, and our own DeathLink kill); 0x40 is sent (QA m1).
     inline SendRule DecideSend(const DeathSeen& d) {
@@ -249,6 +251,7 @@ namespace dl {
         if (d.feign) return SendRule::Feign;
         if (d.inErase) return SendRule::Erase;
         if (!d.inMission) return SendRule::NotInMission;
+        if (d.coop) return SendRule::Coop;
         if (d.cutscene != 0) return SendRule::Cutscene;
         if (d.ekf != 0xFF && (d.ekf & 0x20)) return SendRule::Scripted;
         if (d.lastSentMs && d.now >= d.lastSentMs && d.now - d.lastSentMs < kCooldownMs) return SendRule::Cooldown;
@@ -262,6 +265,7 @@ namespace dl {
         case SendRule::Feign: return "feign";
         case SendRule::Erase: return "erase";
         case SendRule::NotInMission: return "not_in_mission";
+        case SendRule::Coop: return "coop";
         case SendRule::Cutscene: return "cutscene";
         case SendRule::Scripted: return "scripted";
         case SendRule::Cooldown: return "cooldown";

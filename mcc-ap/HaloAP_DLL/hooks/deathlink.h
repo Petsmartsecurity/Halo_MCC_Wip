@@ -27,7 +27,12 @@ namespace haloap {
     // The player-death detour of `game`, game thread, BEFORE the original: the unit that is about to die. The CALLER has checked that `unit`
     // is the local player's. `ekf` = the scripted-kill flags as CE's `obj+0xF6 & 0x60` reads (0x20 = unit_kill; 0xFF unreadable; other games:
     // dl::NormalizeKillFlags). Reports DEATH to the launcher, or consumes the echo of our own kill.
-    void DeathLinkOnUnitDeath(PipeClient* pipe, dl::LiveGame game, uint32_t unit, uint32_t ekf, bool feign, bool inErase);
+    void DeathLinkOnUnitDeath(PipeClient* pipe, dl::LiveGame game, uint32_t unit, uint32_t ekf, bool feign, bool inErase, bool coop = false);
+
+    // The player-death hook body shared by Halo 3, ODST and Reach (DL5c / DL5d), game thread, BEFORE the original unit_die. `tls` = the calling
+    // game thread's TLS block of that game's module. Identifies the player's unit, normalises the scripted-kill flag, holds a co-op game (more than
+    // one player element in use, or unreadable) and reports through DeathLinkOnUnitDeath. Reads only.
+    void DeathLinkGen3UnitDie(PipeClient* pipe, dl::LiveGame game, const uint8_t* tls, uint32_t unit);
 
     // Bumped on every real player death (lock-free): the effects worker ends a stale Invulnerable timer when it changes.
     uint32_t DeathLinkPlayerDeathSeq();

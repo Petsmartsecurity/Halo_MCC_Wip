@@ -24,5 +24,8 @@ namespace haloap {
     // Reads of the game's own state for the effects gate (SEH; false = unreadable).
     bool H2ReadTick(int* tick);
     bool H2TickAnchored();  // the game-tick anchor resolved (no anchor = reverts invisible: timed cells held, QA F3a m3)
+    // The cutscene byte [*cinematic var + 10]: 1 = cutscene, 0 = none, -1 = unreadable (not anchored, module changed, fault): callers fail closed.
+    // pin = false only on the game thread inside a halo2 detour.
+    int H2CutsceneState(bool pin = true);
     bool H2CoopHold();  // true while the game is co-op, and when the globals block cannot be read (QA E0 M3)
 }  // namespace haloap

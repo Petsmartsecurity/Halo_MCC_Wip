@@ -3,6 +3,7 @@
 #include "gen3_lock_logic.h"
 #include "module_observer.h"
 #include "gen3_post.h"
+#include "deathlink.h"
 #include "../item_handler.h"
 #include "shared/h3_map.h"
 #include <intrin.h>
@@ -79,7 +80,8 @@ namespace haloap {
         const char* kDiffPattern =
             "8B 0D ? ? ? ? 65 48 8B 04 25 58 00 00 00 BA 48 00 00 00 48 8B 04 C8 48 8B 0C 02 B8 01 00 00 00 38 41 10 75 ? 0F "
             "B7 81 6C 01 00 00 C3 CC CC";
-        // unit_die(): only its call to actor_died is used (kill discriminator); not hooked.
+        // unit_die(uint unit, short dmg_type, vec*, ?, char): its call to actor_died is the kill discriminator; HOOKED since DL5c (ADR-008): the
+        // player's death, which never reaches actor_died (the player has no actor).
         const char* kUnitDiePattern =
             "48 89 5C 24 10 48 89 6C 24 18 48 89 74 24 20 57 41 54 41 55 41 56 41 57 48 81 EC C0 01 00 00 44 8B 15 ? ? ? ?";
         // ai_kill's per-actor worker: only its call to actor_died is used (script-kill discriminator); not hooked.
@@ -116,15 +118,15 @@ namespace haloap {
         constexpr uint32_t kWonRepeatLogCap = 4;
 
         // ---- hook table (order of enum, kPatName, kPatText and kDetours must agree: tests/test_h3_observe.py checks the source) ----
-        enum Pat { P_START, P_CHANGE, P_REVERT, P_RESTART, P_WON, P_TITLE, P_SHELL, P_DIED, P_DELETE,
-                   P_RESET_MAP, P_UPDATE, P_CKPT, P_MENU, P_DIFF, P_UNIT_DIE, P_AI_KILL, P_COUNT };
-        constexpr int kHookCount = P_RESET_MAP;  // the first nine patterns are hook targets
+        enum Pat { P_START, P_CHANGE, P_REVERT, P_RESTART, P_WON, P_TITLE, P_SHELL, P_DIED, P_DELETE, P_UNIT_DIE,
+                   P_RESET_MAP, P_UPDATE, P_CKPT, P_MENU, P_DIFF, P_AI_KILL, P_COUNT };
+        constexpr int kHookCount = P_RESET_MAP;  // the first ten patterns are hook targets (unit_die since DL5c: the player's death)
         const char* const kPatName[P_COUNT] = { "game_start", "change_immediate", "revert", "restart", "game_won", "title",
-                                                "shell_msg", "actor_died", "actor_delete", "reset_map", "change_update",
-                                                "checkpoint_apply", "return_to_menu", "difficulty", "unit_die", "ai_kill" };
+                                                "shell_msg", "actor_died", "actor_delete", "unit_die", "reset_map", "change_update",
+                                                "checkpoint_apply", "return_to_menu", "difficulty", "ai_kill" };
         const char** const kPatText[P_COUNT] = { &kStartPattern, &kChangePattern, &kRevertPattern, &kRestartPattern, &kWonPattern,
-                                                 &kTitlePattern, &kShellPattern, &kDiedPattern, &kDeletePattern, &kResetMapPattern,
-                                                 &kUpdatePattern, &kCkptPattern, &kMenuPattern, &kDiffPattern, &kUnitDiePattern,
+                                                 &kTitlePattern, &kShellPattern, &kDiedPattern, &kDeletePattern, &kUnitDiePattern,
+                                                 &kResetMapPattern, &kUpdatePattern, &kCkptPattern, &kMenuPattern, &kDiffPattern,
                                                  &kAiKillPattern };
 
         // ---- state ---------------------------------------------------------------------------------------------
@@ -144,7 +146,10 @@ namespace haloap {
         gen3::LoadGate g_gate;
         std::atomic<void*> g_engine{ nullptr };      // the engine object, from the first slot-3 message (the quit sequence needs it)
         std::atomic<int> g_curMap{ -1 };             // map id of the last load this module saw start; -1 = none (attach-late, nothing yet)
-        std::atomic<int> g_sentMap{ -1 };            // map id MISSION_LOAD was sent for: no other check is sent for any other map
+        std::atomic<int> g_sentMap{ -1 };
+        // DeathLink (DL5c): is the running load a campaign mission this game plays, and was it won (deaths after game_won are ignored until the next load)
+        std::atomic<bool> g_dlCampaign{ false }, g_dlWon{ false };
+        void DlLive(bool live) { DeathLinkSetLive(dl::LiveGame::H3, live); }            // map id MISSION_LOAD was sent for: no other check is sent for any other map
 
         // The shared lifecycle (module watch, scan, install, retries, integrity, reattach, uninstall, line numbering, send).
         extern obs::ModuleObserver g_obs;
@@ -364,6 +369,13 @@ namespace haloap {
             if (kind != h3::StartKind::Other) g_eraseCount.store(0, std::memory_order_relaxed);
             // The lock flag of this load (set by DetourChange) is consumed here: true = a locked load that was let through (quit mode).
             const bool suppressed = g_gate.OnStart(kind, GetTickCount64());   // arms the quit with its deadline already stored (QA B2 m1)
+            if (kind != h3::StartKind::Other) {   // DeathLink live state: a Load decides it, a Reset (revert / restart) keeps it
+                if (kind == h3::StartKind::Load) {
+                    g_dlCampaign.store(!suppressed && s.ok && s.mode == 1 && s.camp == kTraits.campaign && gen3::FindByMap(kTraits, s.map) != nullptr);
+                    g_dlWon.store(false);
+                }
+                DlLive(g_dlCampaign.load() && !g_dlWon.load() && !suppressed);
+            }
             if (kind == h3::StartKind::Load) {
                 g_curMap.store(s.ok ? s.map : -1, std::memory_order_relaxed);
                 g_sentMap.store(-1, std::memory_order_relaxed);
@@ -398,6 +410,7 @@ namespace haloap {
             in.mode = s.mode; in.camp = s.camp; in.map = s.map;
             in.src = src;
             const gen3::ChangeOut out = g_gate.OnChange(in, kTraits, GetMissionAccess());
+            DlLive(false);   // every load request ends the running mission for DeathLink (the Start that follows decides the next)
             obs::Msg m = NewMsg("change");
             m.Add("src=%s", h3::ChangeSrcName(src));
             AddRet(m, "ret", ret);
@@ -463,6 +476,7 @@ namespace haloap {
             const h3::WonDecision d = h3::DecideWon(was, rep, kWonRepeatLogCap);
             if (d.first) g_wonRep.store(0, std::memory_order_relaxed);
             else g_wonRep.fetch_add(1, std::memory_order_relaxed);
+            if (d.first) { g_dlWon.store(true); DlLive(false); }   // deaths after game_won (and the revert that follows) are not sent
             if (!d.log) return;
             obs::Msg m = NewMsg("won");
             m.Add("first=%d was=%d", d.first ? 1 : 0, was);
@@ -516,6 +530,7 @@ namespace haloap {
         void DetourShell(void* engine, int msg, void* ctx) {
             const uintptr_t ret = reinterpret_cast<uintptr_t>(_ReturnAddress());
             const bool always = msg == 0 || msg == 1 || msg == 2 || msg == 3 || msg == 4 || msg == 0xD;
+            if (msg == 2 || msg == 0xD) DlLive(false);   // host: mission over / quit to the menu
             g_engine.store(engine, std::memory_order_release);
             Gen3NoteEngine(gen3post::Game::H3, engine);  // the DeathLink post channel (DL5a); a compare unless it changed
             g_gate.NoteShell(msg);  // MCC's own teardown makes a pending quit redundant
@@ -580,11 +595,20 @@ namespace haloap {
             return r;
         }
 
+        typedef uint64_t (*UnitDieFn)(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t);
+        // unit_die: a pre-hook; the local player's death is reported (reads only), then all five arguments go to the original exactly once and
+        // its result is returned unchanged.
+        uint64_t DetourUnitDie(uint64_t unit, uint64_t a2, uint64_t a3, uint64_t a4, uint64_t a5) {
+            const uint8_t* block;
+            if (TlsBlock(&block)) DeathLinkGen3UnitDie(g_obs.Pipe(), dl::LiveGame::H3, block, static_cast<uint32_t>(unit));
+            return Orig<UnitDieFn>(P_UNIT_DIE)(unit, a2, a3, a4, a5);
+        }
+
         void* const kDetours[kHookCount] = { reinterpret_cast<void*>(DetourStart), reinterpret_cast<void*>(DetourChange),
                                              reinterpret_cast<void*>(DetourRevert), reinterpret_cast<void*>(DetourRestart),
                                              reinterpret_cast<void*>(DetourWon), reinterpret_cast<void*>(DetourTitle),
                                              reinterpret_cast<void*>(DetourShell), reinterpret_cast<void*>(DetourDied),
-                                             reinterpret_cast<void*>(DetourDelete) };
+                                             reinterpret_cast<void*>(DetourDelete), reinterpret_cast<void*>(DetourUnitDie) };
 
         // ---- anchors and the observer description (worker thread only) -------------------------------------------
         // Derived anchors are computed into a pending copy (seeded from the published ones) and published by Commit,
@@ -633,6 +657,8 @@ namespace haloap {
             g_gate.Reset();  // per-load flags, attach and detach (ADR-007 d8): the lock state of the old module must not outlive it
             g_engine = nullptr; g_curMap = -1; g_sentMap = -1;
             Gen3ClearEngine(gen3post::Game::H3);
+            g_dlCampaign = false; g_dlWon = false;
+            DlLive(false);
             g_wonRep = 0; g_lastShell = INT32_MIN; g_shellRep = 0;
             g_tlsVar = 0; g_scnVar = 0;
             g_loadRet = 0; g_resetRet = 0; g_queueRet = 0; g_ckptRet = 0; g_menuRet = 0; g_killRet = 0; g_aiKillRet = 0;
@@ -659,6 +685,7 @@ namespace haloap {
             if (!row) return;
             g_curMap = id;
             const bool locked = gen3::IsPool(*row) && !GetMissionAccess().Allowed(kTraits, row->n);
+            g_dlCampaign.store(!locked); DlLive(!locked);   // attached after the mission started: it is live now unless a lock quits it
             g_gate.OnAttachLate(locked, GetTickCount64());
             ins.Add("late=1 map=%d lock=%d", id, locked ? 1 : 0);
         }
@@ -668,6 +695,9 @@ namespace haloap {
             ins.Add("tls=%d scn=%d load=%d reset=%d queue=%d ckpt=%d menu=%d kill=%d aikill=%d", g_tlsVar.load() ? 1 : 0,
                     g_scnVar.load() ? 1 : 0, g_loadRet.load() ? 1 : 0, g_resetRet.load() ? 1 : 0, g_queueRet.load() ? 1 : 0,
                     g_ckptRet.load() ? 1 : 0, g_menuRet.load() ? 1 : 0, g_killRet.load() ? 1 : 0, g_aiKillRet.load() ? 1 : 0);
+            // DEATHLINK_CAPS for Halo 3 (flushed by the next tick): send needs the TLS index (player reads); the post channel is verified per post.
+            const bool tlsOk = g_tlsVar.load() != 0;
+            DeathLinkReportCaps(nullptr, dl::LiveGame::H3, tlsOk, tlsOk, tlsOk ? "ok" : "no_tls_index");
         }
 
         // observe_logging=0 must not switch off the lock or the checks of a seed that plays Halo 3 (the launcher reported On; QA B2 m3).

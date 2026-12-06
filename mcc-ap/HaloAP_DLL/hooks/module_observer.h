@@ -102,6 +102,7 @@ namespace obs {
         bool SendRaw(const char* line);
         void AddRet(Msg& m, const char* key, uintptr_t addr);  // module-relative RVA, or "ext"
         void* Orig(int idx) const { return m_orig[idx].load(std::memory_order_acquire); }
+        PipeClient* Pipe() const { return m_pipe.load(std::memory_order_acquire); }   // the pipe the detours report on (DeathLink)
 
     private:
         bool Pass(HMODULE h, int pass);

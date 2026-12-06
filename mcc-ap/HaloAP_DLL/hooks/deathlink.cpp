@@ -4,6 +4,7 @@
 #include "effects.h"
 #include "gen3_post.h"
 #include "h2_observe.h"
+#include "player_reads_logic.h"
 #include "shell_level_load.h"
 #include <windows.h>
 #include <atomic>
@@ -73,7 +74,8 @@ namespace haloap {
         bool IsLive(dl::LiveGame game) {
             if (game == dl::LiveGame::Ce) return EffectsCeLive();
             if (IsGen3(game)) return AsGame(g_gen3Live.load()) == game;
-            return AsGame(g_liveGame.load()) == game;   // H2: as of the last tick (DL5b gives it its own lock-free flag)
+            if (game == dl::LiveGame::H2) return EffectsH2Live();
+            return false;
         }
 
         // The receive channel of the live game. Only called for a game with dl::HasReceivePath.
@@ -90,7 +92,9 @@ namespace haloap {
             return false;
         }
         int CutsceneFor(dl::LiveGame game, bool pin) {
-            return game == dl::LiveGame::Ce ? NativeCutsceneState(pin) : dl::CutsceneWithoutNative(game);
+            if (game == dl::LiveGame::Ce) return NativeCutsceneState(pin);
+            if (game == dl::LiveGame::H2) return H2CutsceneState(pin);
+            return dl::CutsceneWithoutNative(game);
         }
 
         void Done(PipeClient* pipe, uint32_t seq, const char* result, const char* reason = nullptr) {
@@ -195,7 +199,7 @@ namespace haloap {
         Done(pipe, seq, "posted");
     }
 
-    void DeathLinkOnUnitDeath(PipeClient* pipe, dl::LiveGame game, uint32_t unit, uint32_t ekf, bool feign, bool inErase) {
+    void DeathLinkOnUnitDeath(PipeClient* pipe, dl::LiveGame game, uint32_t unit, uint32_t ekf, bool feign, bool inErase, bool coop) {
         // the caller (the player-death detour) has already checked that `unit` is the player's
         const uint64_t now = GetTickCount64();
         dl::DeathSeen d;
@@ -214,6 +218,7 @@ namespace haloap {
             }
         }
         d.inMission = IsLive(game);
+        d.coop = coop;
         d.cutscene = CutsceneFor(game, false);  // on the game thread the game module is loaded: no loader pin
         d.ekf = ekf;
         d.now = now;
@@ -226,6 +231,28 @@ namespace haloap {
         char buf[96];
         snprintf(buf, sizeof(buf), "DEATH: game=%s unit=0x%08x ekf=0x%02x tick=%u", dl::GameToken(game), unit, ekf & 0xFF, static_cast<unsigned>(now));
         pipe->SendAsync(buf);
+    }
+
+    void DeathLinkGen3UnitDie(PipeClient* pipe, dl::LiveGame game, const uint8_t* tls, uint32_t unit) {
+        const pr::PlayerLayout* pl;
+        const pr::ObjectLayout* ol;
+        size_t playersTls;
+        switch (game) {
+        case dl::LiveGame::H3: pl = &pr::kH3Players; ol = &pr::kH3Objects; playersTls = pr::kH3PlayersTls; break;
+        case dl::LiveGame::Odst: pl = &pr::kOdstPlayers; ol = &pr::kOdstObjects; playersTls = pr::kOdstPlayersTls; break;
+        case dl::LiveGame::Reach: pl = &pr::kReachPlayers; ol = &pr::kReachObjects; playersTls = pr::kReachPlayersTls; break;
+        default: return;
+        }
+        const uint8_t* arr = pr::SafePlayersArray(tls, playersTls);
+        uint32_t pu;
+        if (!pr::SafeFirstPlayerUnit(arr, *pl, &pu) || pu != unit) return;   // not the local player's unit (or nothing readable): nothing to say
+        uint32_t flags = 0;
+        const bool ok = pr::SafeObjectFlags(tls, *ol, unit, &flags);
+        const int players = pr::SafeInUseCount(arr, *pl);
+        const bool coop = players != 1;                                     // two or more player elements, or unreadable: a co-op game is never sent
+        const uint32_t ekf = dl::NormalizeKillFlags(game, flags, ok);
+        printf("[deathlink] player_die game=%s unit=%08x flags=%s%x players=%d\n", dl::GameToken(game), unit, ok ? "" : "-", ok ? flags : 0u, players);
+        DeathLinkOnUnitDeath(pipe, game, unit, ekf, false, false, coop);
     }
 
     uint32_t DeathLinkPlayerDeathSeq() { return g_playerDeathSeq.load(); }

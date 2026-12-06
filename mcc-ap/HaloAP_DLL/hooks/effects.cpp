@@ -24,6 +24,7 @@ namespace haloap {
         // The game whose hooks last reported "in mission" (None = no mission). CE and H2 each clear only their own report, so a late CE
         // unload can never end a Halo 2 mission (ADR-006 3).
         fx::Game g_game = fx::Game::None;
+        std::atomic<bool> g_h2Live{ false };  // g_game == H2, readable without the lock
         std::atomic<bool> g_ceLive{ false };  // g_game == Ce, readable without the lock (the unit_death detour, DeathLink)
         uint32_t g_seenDeathSeq = 0;          // DeathLinkPlayerDeathSeq() as of the last tick
         bool g_loadPending = false;  // a mission load happened since the last tick: restart the queue's settle clock
@@ -83,9 +84,11 @@ namespace haloap {
             g_game = fx::Game::None;
         }
         g_ceLive.store(g_game == fx::Game::Ce);
+        g_h2Live.store(g_game == fx::Game::H2);
     }
 
     bool EffectsCeLive() { return g_ceLive.load(); }
+    bool EffectsH2Live() { return g_h2Live.load(); }
 
     void EffectsSetH2InMission(bool inMission, const char* mapCode) {
         std::lock_guard<std::mutex> lock(g_mutex);
@@ -102,6 +105,8 @@ namespace haloap {
             g_game = fx::Game::None;
             g_h2Map[0] = 0;
         }
+        g_ceLive.store(g_game == fx::Game::Ce);
+        g_h2Live.store(g_game == fx::Game::H2);
     }
 
     void EffectsOnH2Revert() {
@@ -115,6 +120,7 @@ namespace haloap {
         g_h2Revert.store(false, std::memory_order_relaxed);
         if (g_game == fx::Game::H2) g_game = fx::Game::None;
         g_h2Map[0] = 0;
+        g_h2Live.store(g_game == fx::Game::H2);
     }
 
     void EffectsOnHalo1Gone() {

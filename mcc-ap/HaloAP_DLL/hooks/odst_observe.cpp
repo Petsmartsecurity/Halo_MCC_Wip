@@ -2,6 +2,7 @@
 #include "odst_observe_logic.h"
 #include "module_observer.h"
 #include "gen3_post.h"
+#include "deathlink.h"
 #include <intrin.h>
 #include <atomic>
 #include <cstdio>
@@ -95,7 +96,7 @@ namespace haloap {
         const char* kDiffPattern =
             "8B 0D ? ? ? ? 65 48 8B 04 25 58 00 00 00 BA 40 00 00 00 48 8B 04 C8 48 8B 0C 02 B8 01 00 00 00 38 41 10 75 ? 0F B7 "
             "81 6C 01 00";
-        // unit_die(): only its call to actor_died is used (kill discriminator).
+        // unit_die(uint unit, ?, char): its call to actor_died is the kill discriminator; HOOKED since DL5c (ADR-008): the player's death.
         const char* kUnitDiePattern =
             "48 89 5C ? ? 44 88 44 ? ? 55 56 57 41 54 41 55 41 56 41 57 48 81 EC B0 01 00 00 44 8B 0D ? ? ? ? 41 B7 01 65 48 "
             "8B 04 25 58";
@@ -139,18 +140,18 @@ namespace haloap {
 
         // ---- hook table (order of enum, kPatName, kPatText and kDetours must agree: the hook-symbols gate and tests/test_odst_base_hooks.py check the source) ----
         enum Pat { P_START, P_CHANGE, P_REVERT, P_RESTART, P_WON, P_TITLE, P_SHELL, P_DIED, P_DELETE,
-                   P_LEVEL_ADVANCE, P_GP_BIT, P_BEACON, P_AUDIO, P_SEGMENT,
-                   P_RESET_MAP, P_UPDATE, P_CKPT, P_MENU, P_DIFF, P_UNIT_DIE, P_AI_KILL, P_GP_SET, P_COUNT };
-        constexpr int kHookCount = P_RESET_MAP;  // the first fourteen patterns are hook targets
+                   P_LEVEL_ADVANCE, P_GP_BIT, P_BEACON, P_AUDIO, P_SEGMENT, P_UNIT_DIE,
+                   P_RESET_MAP, P_UPDATE, P_CKPT, P_MENU, P_DIFF, P_AI_KILL, P_GP_SET, P_COUNT };
+        constexpr int kHookCount = P_RESET_MAP;  // the first fifteen patterns are hook targets (unit_die since DL5c: the player's death)
         const char* const kPatName[P_COUNT] = { "game_start", "change_immediate", "revert", "restart", "game_won", "title",
                                                 "shell_msg", "actor_died", "actor_delete", "level_advance", "gp_bit_set",
-                                                "beacon_found", "audio_log", "segment", "reset_map", "change_update",
-                                                "checkpoint_apply", "return_to_menu", "difficulty", "unit_die", "ai_kill",
+                                                "beacon_found", "audio_log", "segment", "unit_die", "reset_map", "change_update",
+                                                "checkpoint_apply", "return_to_menu", "difficulty", "ai_kill",
                                                 "gp_boolean_set" };
         const char** const kPatText[P_COUNT] = { &kStartPattern, &kChangePattern, &kRevertPattern, &kRestartPattern, &kWonPattern,
                                                  &kTitlePattern, &kShellPattern, &kDiedPattern, &kDeletePattern, &kLevelAdvancePattern,
-                                                 &kGpBitPattern, &kBeaconPattern, &kAudioPattern, &kSegmentPattern, &kResetMapPattern,
-                                                 &kUpdatePattern, &kCkptPattern, &kMenuPattern, &kDiffPattern, &kUnitDiePattern,
+                                                 &kGpBitPattern, &kBeaconPattern, &kAudioPattern, &kSegmentPattern, &kUnitDiePattern,
+                                                 &kResetMapPattern, &kUpdatePattern, &kCkptPattern, &kMenuPattern, &kDiffPattern,
                                                  &kAiKillPattern, &kGpSetPattern };
         static_assert(P_COUNT <= obs::kMaxPatterns && kHookCount <= obs::kMaxHooks, "observer caps");
 
@@ -166,6 +167,9 @@ namespace haloap {
         // Per-load counters (reset at a fresh load in DetourStart and at attach / detach in ClearAnchors).
         std::atomic<uint32_t> g_advanceCalls{ 0 };  // game_level_advance calls since the load started (the once rule's n)
         std::atomic<uint32_t> g_gpOther{ 0 };       // non-script gp_bit_set calls since the load started
+        // DeathLink (DL5c): is the running load a campaign mission (hub and flashbacks, never Firefight), and was it left (level_advance / game_won)
+        std::atomic<bool> g_dlCampaign{ false }, g_dlWon{ false };
+        void DlLive(bool live) { DeathLinkSetLive(dl::LiveGame::Odst, live); }
         std::atomic<int> g_curMap{ -1 };            // map id of the last load this module saw start; -1 = none
 
         // The shared lifecycle (module watch, scan, install, retries, integrity, reattach, uninstall, line numbering, send).
@@ -369,6 +373,13 @@ namespace haloap {
             const bool r = Orig<StartFn>(P_START)(opts);
             odst::StartKind kind = odst::ClassifyStart(ret, g_loadRet.load(std::memory_order_relaxed), g_resetRet.load(std::memory_order_relaxed));
             if (kind != odst::StartKind::Other) g_eraseCount.store(0, std::memory_order_relaxed);
+            if (kind != odst::StartKind::Other) {   // DeathLink live state: a Load decides it, a Reset (revert / restart) keeps it
+                if (kind == odst::StartKind::Load) {
+                    g_dlCampaign.store(s.ok && s.mode == 1 && s.camp == kCampaignId && s.surv == 0);   // Firefight is mode 1 with surv != 0 (QA R1 M2)
+                    g_dlWon.store(false);
+                }
+                DlLive(g_dlCampaign.load() && !g_dlWon.load());
+            }
             if (kind == odst::StartKind::Load) {
                 g_curMap.store(s.ok ? s.map : -1, std::memory_order_relaxed);
                 g_advanceCalls.store(0, std::memory_order_relaxed);  // the once rule counts per load
@@ -402,6 +413,7 @@ namespace haloap {
             ReadStart(static_cast<const uint8_t*>(opts), &s);
             odst::ChangeSrc src = odst::ClassifyChangeSrc(ret, g_queueRet.load(std::memory_order_relaxed),
                                                           g_ckptRet.load(std::memory_order_relaxed), g_menuRet.load(std::memory_order_relaxed));
+            DlLive(false);   // every load request ends the running mission for DeathLink (the Start that follows decides the next)
             obs::Msg m = NewMsg("change");
             m.Add("src=%s", odst::ChangeSrcName(src));
             AddRet(m, "ret", ret);
@@ -449,6 +461,7 @@ namespace haloap {
             const odst::WonDecision d = odst::DecideWon(was, rep, kWonRepeatLogCap);
             if (d.first) g_wonRep.store(0, std::memory_order_relaxed);
             else g_wonRep.fetch_add(1, std::memory_order_relaxed);
+            if (d.first) { g_dlWon.store(true); DlLive(false); }
             if (!d.log) return r;
             obs::Msg m = NewMsg("won");
             m.Add("first=%d was=%d", d.first ? 1 : 0, was);
@@ -470,6 +483,8 @@ namespace haloap {
             GInfo g;
             ReadGlobals(&g);
             const int map = CurrentMap();
+            g_dlWon.store(true);   // a mission / hub exit: deaths after it (and the revert that may follow) are not sent until the next load
+            DlLive(false);
             const uint32_t before = g_advanceCalls.fetch_add(1, std::memory_order_relaxed);
             const odst::AdvanceInfo adv = odst::DecideAdvance(before, g.ok ? g.surv : -1, map, id);
             obs::Msg m = NewMsg("level_advance");
@@ -550,6 +565,7 @@ namespace haloap {
             const uintptr_t ret = reinterpret_cast<uintptr_t>(_ReturnAddress());
             const bool always = msg == 0 || msg == 1 || msg == 2 || msg == 3 || msg == 4 || msg == 0xD;
             Gen3NoteEngine(gen3post::Game::Odst, engine);  // the DeathLink post channel (DL5a); a compare unless it changed
+            if (msg == 2 || msg == 0xD) DlLive(false);     // host: mission over / quit to the menu
             int32_t prev = g_lastShell.exchange(msg, std::memory_order_relaxed);
             if (always) {
                 uint32_t rep = g_shellRep.exchange(0, std::memory_order_relaxed);
@@ -612,13 +628,23 @@ namespace haloap {
             return r;
         }
 
+        typedef uint64_t (*UnitDieFn)(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t);
+        // unit_die: a pre-hook; the local player's death is reported (reads only), then every argument goes to the original exactly once and its
+        // result is returned unchanged.
+        uint64_t DetourUnitDie(uint64_t unit, uint64_t a2, uint64_t a3, uint64_t a4, uint64_t a5) {
+            const uint8_t* block;
+            if (TlsBlock(&block)) DeathLinkGen3UnitDie(g_obs.Pipe(), dl::LiveGame::Odst, block, static_cast<uint32_t>(unit));
+            return Orig<UnitDieFn>(P_UNIT_DIE)(unit, a2, a3, a4, a5);
+        }
+
         void* const kDetours[kHookCount] = { reinterpret_cast<void*>(DetourStart), reinterpret_cast<void*>(DetourChange),
                                              reinterpret_cast<void*>(DetourRevert), reinterpret_cast<void*>(DetourRestart),
                                              reinterpret_cast<void*>(DetourWon), reinterpret_cast<void*>(DetourTitle),
                                              reinterpret_cast<void*>(DetourShell), reinterpret_cast<void*>(DetourDied),
                                              reinterpret_cast<void*>(DetourDelete), reinterpret_cast<void*>(DetourLevelAdvance),
                                              reinterpret_cast<void*>(DetourGpBitSet), reinterpret_cast<void*>(DetourBeacon),
-                                             reinterpret_cast<void*>(DetourAudio), reinterpret_cast<void*>(DetourSegment) };
+                                             reinterpret_cast<void*>(DetourAudio), reinterpret_cast<void*>(DetourSegment),
+                                             reinterpret_cast<void*>(DetourUnitDie) };
 
         // ---- anchors and the observer description (worker thread only) -------------------------------------------
         // Derived anchors are computed into a pending copy (seeded from the published ones) and published by Commit,
@@ -668,6 +694,8 @@ namespace haloap {
         void ClearAnchors() {
             g_curMap = -1; g_advanceCalls = 0; g_gpOther = 0; g_eraseCount = 0;
             Gen3ClearEngine(gen3post::Game::Odst);
+            g_dlCampaign = false; g_dlWon = false;
+            DlLive(false);
             g_wonRep = 0; g_lastShell = INT32_MIN; g_shellRep = 0;
             g_tlsVar = 0; g_scnVar = 0;
             g_loadRet = 0; g_resetRet = 0; g_queueRet = 0; g_ckptRet = 0; g_menuRet = 0; g_killRet = 0; g_aiKillRet = 0; g_gpScriptRet = 0;
@@ -690,12 +718,15 @@ namespace haloap {
             int c, id;
             if (g_curMap.load() == -1 && ReadScenario(&c, &id) && c == kCampaignId) {
                 g_curMap = id;
+                g_dlCampaign.store(true); DlLive(true);   // attached after the mission started
                 ins.Add("late=1 map=%d", id);
             }
             ins.Add("tls=%d scn=%d load=%d reset=%d queue=%d ckpt=%d menu=%d kill=%d aikill=%d gpset=%d", g_tlsVar.load() ? 1 : 0,
                     g_scnVar.load() ? 1 : 0, g_loadRet.load() ? 1 : 0, g_resetRet.load() ? 1 : 0, g_queueRet.load() ? 1 : 0,
                     g_ckptRet.load() ? 1 : 0, g_menuRet.load() ? 1 : 0, g_killRet.load() ? 1 : 0, g_aiKillRet.load() ? 1 : 0,
                     g_gpScriptRet.load() ? 1 : 0);
+            const bool tlsOk = g_tlsVar.load() != 0;   // DEATHLINK_CAPS for ODST (flushed by the next tick)
+            DeathLinkReportCaps(nullptr, dl::LiveGame::Odst, tlsOk, tlsOk, tlsOk ? "ok" : "no_tls_index");
         }
 
         // keepWhenLoggingOff = nullptr: the observer has no other job, so observe_logging=0 removes its hooks (the telemetry gate of H3).

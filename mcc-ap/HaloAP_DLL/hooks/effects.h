@@ -22,6 +22,8 @@ namespace haloap {
 
     // Lock-free: a CE mission is live (the unit_death detour asks it for DeathLink).
     bool EffectsCeLive();
+    // Lock-free: a Halo 2 campaign mission is live (the unit_die detour asks it for DeathLink).
+    bool EffectsH2Live();
 
     // halo1.dll is being unloaded or reloaded: forget the timed-skull restore records and write nothing (QA M1).
     void EffectsOnHalo1Gone();
