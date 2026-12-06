@@ -318,10 +318,17 @@ static void TestEchoScopedToOurKill() {
     t.Arm(5, 1000);
     CHECK(t.Consume(2000, 0x00) == 0);                 // a real death (no scripted flag) inside the window is NOT swallowed
     CHECK(t.Consume(2000, 0x40) == 0);
-    CHECK(t.Consume(2000, 0xFF) == 0);                 // unreadable flags: not ours either
     CHECK(t.Armed());                                  // still armed for the death our kill really causes
     CHECK(t.Consume(2500, 0x20) == 5);                 // our unit_kill carries 0x20
     CHECK(!t.Armed());
+    // QA M2: an UNREADABLE flag word inside the window is consumed as the echo (a failing flag read must never turn our kill into a fresh
+    // death that bounces back); outside the window or when not armed nothing is consumed
+    EchoToken u;
+    CHECK(u.Consume(100, 0xFF) == 0);                  // not armed
+    u.Arm(6, 1000);
+    CHECK(u.Consume(1000 + kArmMs + 1, 0xFF) == 0);    // window over
+    u.Arm(7, 9000);
+    CHECK(u.Consume(9500, 0xFF) == 7 && !u.Armed());
 }
 
 static void TestKillHeldAcrossDeathIsDropped() {
@@ -343,6 +350,37 @@ static void TestKillHeldAcrossDeathIsDropped() {
     TickIn in2 = Open();
     in2.lastPlayerDeathMs = 29000;
     CHECK(t.Poll(30100, in2).act == Act::Post);
+}
+
+
+static void TestSeedMessage() {
+    CHECK(ParseSeedMessage("DEATHLINK_SEED: 1") == true);
+    CHECK(ParseSeedMessage("DEATHLINK_SEED: 0") == false);
+    CHECK(!ParseSeedMessage("DEATHLINK_SEED: 2") && !ParseSeedMessage("DEATHLINK_SEED: ") && !ParseSeedMessage("DEATHLINK_SEED: 1 "));
+    CHECK(!ParseSeedMessage("DEATHLINK_SEED:1") && !ParseSeedMessage("DEATHLINK: 1") && !ParseSeedMessage(""));
+    CHECK(!ParseMessage("DEATHLINK_SEED: 1"));                          // never read as a kill
+}
+
+static void TestHeldDeath() {
+    HeldDeath h;
+    CHECK(!h.Active() && h.Poll(0, true, 1) == HeldDeath::Verdict::None);
+    CHECK(h.Hold(1000, 0xAB, 0x00, 4, kLoneWolfHoldMs) && h.Active());
+    CHECK(!h.Hold(1100, 0xCD, 0x00, 4, kLoneWolfHoldMs));                       // one at a time
+    CHECK(h.Poll(1000 + kLoneWolfHoldMs - 1, true, 4) == HeldDeath::Verdict::None);   // inside the window, still the same mission: waits
+    CHECK(h.Poll(1000 + kLoneWolfHoldMs, true, 4) == HeldDeath::Verdict::Send);       // window over, same mission: send
+    CHECK(h.Unit() == 0xAB && !h.Active());
+    CHECK(h.Poll(99999, true, 4) == HeldDeath::Verdict::None);                  // once
+    // the mission ends / is won / quit (not live any more) inside the window: dropped, never sent
+    h.Hold(2000, 1, 0, 4, kLoneWolfHoldMs);
+    CHECK(h.Poll(5000, false, 4) == HeldDeath::Verdict::Drop && !h.Active());
+    CHECK(h.Poll(2000 + kLoneWolfHoldMs, true, 4) == HeldDeath::Verdict::None);
+    // a load / restart / revert (another epoch) inside the window: dropped
+    h.Hold(3000, 1, 0, 4, kLoneWolfHoldMs);
+    CHECK(h.Poll(4000, true, 5) == HeldDeath::Verdict::Drop);
+    // a dropped or sent one frees the slot
+    CHECK(h.Hold(20000, 2, 0x20, 6, 500) && h.Ekf() == 0x20);
+    h.Clear();
+    CHECK(!h.Active());
 }
 
 static void TestSendRules() {
@@ -372,8 +410,9 @@ static void TestSendRules() {
     CHECK(DecideSend(x) == SendRule::Scripted);
     x = d; x.ekf = 0x40;                                                 // 0x40 is sent (QA m1)
     CHECK(DecideSend(x) == SendRule::Send);
-    x = d; x.ekf = 0xFF;                                                 // unreadable flags: sent (echo token and cooldown still guard)
-    CHECK(DecideSend(x) == SendRule::Send);
+    x = d; x.ekf = 0xFF;                                                 // unreadable flags: NEVER sent (QA M2, fail closed)
+    CHECK(DecideSend(x) == SendRule::Unreadable);
+    CHECK(std::string(SendRuleName(SendRule::Unreadable)) == "unreadable");
     x = d; x.lastSentMs = 98000;
     CHECK(DecideSend(x) == SendRule::Cooldown);
     x.lastSentMs = 100000 - kCooldownMs;
@@ -402,6 +441,8 @@ int main() {
     TestEchoScopedToOurKill();
     TestKillHeldAcrossDeathIsDropped();
     TestSendRules();
+    TestSeedMessage();
+    TestHeldDeath();
     std::printf("test_deathlink_logic: %d checks, %d failed\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;
 }

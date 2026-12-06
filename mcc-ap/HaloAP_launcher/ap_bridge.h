@@ -164,6 +164,9 @@ namespace haloap {
         PendingDeath m_deathPending;
         std::string m_deathMission;                // copy of the pipe thread's mission for the poll thread
         std::atomic<uint32_t> m_deathSeq{ 0 };
+        CapsWatch m_capsWatch;                     // under m_deathMutex (QA M1)
+        void SendSeedSignal(bool on);              // launcher -> DLL DEATHLINK_SEED
+        void CheckCapsWatch();                     // pipe thread: warn when death_link is on and no game ever reported caps
         CapsBook m_caps;                           // DEATHLINK_CAPS per game (DL5), under m_deathMutex; cleared by a (re)started DLL's HELLO
         void HandleDeathReport(const DeathReport& r);   // pipe thread
         void FlushDeathReport();                        // poll thread

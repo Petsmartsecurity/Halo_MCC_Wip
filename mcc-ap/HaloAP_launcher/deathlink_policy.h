@@ -82,6 +82,24 @@ namespace haloap {
         std::map<std::string, GameCaps> m_caps;
     };
 
+    // Warns (once per DLL start) when death_link is on, a mission has been loading for a while and NO game reported DEATHLINK_CAPS: a DLL whose game hooks are
+    // not installed says nothing at all (QA M1), and the player would believe DeathLink works. Times are monotonic seconds.
+    constexpr double kCapsWaitSeconds = 20.0;
+    class CapsWatch {
+    public:
+        void OnHello() { m_firstLoad = -1.0; m_warned = false; }                       // a (re)started DLL
+        void OnMissionLoad(double now) { if (m_firstLoad < 0.0) m_firstLoad = now; }    // a game says a mission loaded
+        // true exactly once when the warning is due
+        bool ShouldWarn(double now, bool optionOn, bool anyCaps) {
+            if (m_warned || !optionOn || anyCaps || m_firstLoad < 0.0 || now - m_firstLoad < kCapsWaitSeconds) return false;
+            m_warned = true;
+            return true;
+        }
+    private:
+        double m_firstLoad{ -1.0 };
+        bool m_warned{ false };
+    };
+
     // Display name of a pipe game token: ce "Halo CE", h2 "Halo 2", h3 "Halo 3", odst "Halo 3: ODST", reach "Halo: Reach"; anything else "Halo".
     const char* DeathGameName(const std::string& game);
     // "<slot> died in <mission> (Halo CE)"; "<slot> died (Halo CE)" without a mission. `game` = ce / h2 / h3 / odst / reach.

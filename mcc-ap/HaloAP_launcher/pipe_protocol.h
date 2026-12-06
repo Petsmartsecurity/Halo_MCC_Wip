@@ -88,6 +88,12 @@ namespace haloap {
     };
     std::optional<DeathlinkCaps> ParseDeathlinkCaps(std::string_view message);
 
+    // launcher -> DLL "DEATHLINK_SEED: <0|1>" (QA M1): this seed has death_link on (1) or not / not connected (0). While 1 the DLL keeps its game hooks
+    // even with observe_logging=0 (they are DeathLink's send and live-state source). Sent when the slot connects with death_link on, again whenever
+    // a DLL says HELLO, and 0 when the socket drops.
+    std::string DeathlinkSeedMessage(bool on);
+    std::optional<bool> ParseDeathlinkSeed(std::string_view message);
+
     // launcher -> DLL "DEATHLINK: <seq>" (seq > 0): a DeathLink arrived, kill the player if the game allows it.
     std::string DeathlinkMessage(uint32_t seq);
     std::optional<uint32_t> ParseDeathlinkMessage(std::string_view message);

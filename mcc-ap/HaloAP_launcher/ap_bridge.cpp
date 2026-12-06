@@ -311,7 +311,26 @@ namespace haloap {
         m_deathLinkOn.store(false);
     }
 
+    void APBridge::SendSeedSignal(bool on) {
+        if (!m_pipeUp.load() || !m_sendToDll) return;
+        m_sendToDll(DeathlinkSeedMessage(on));
+    }
+
+    void APBridge::CheckCapsWatch() {
+        bool warn;
+        {
+            std::lock_guard<std::mutex> lock(m_deathMutex);
+            warn = m_capsWatch.ShouldWarn(MonoSeconds(), m_deathLinkOn.load(), !m_caps.All().empty());
+        }
+        if (warn) {
+            std::cout << "[ap] DeathLink is on but the game reported no DeathLink support after loading a mission: the game-side hooks are not installed "
+                         "(see the game console: [h2] / [h3] / [odst] / [reach] lines). Your deaths are NOT being sent and you will NOT be killed.\n";
+            TelemetryDeathlink("send", "unavailable", "no_caps", "", "");
+        }
+    }
+
     bool APBridge::HandleDllMessage(const std::string& message) {
+        CheckCapsWatch();
         const std::string missionCompPrefix = "MISSION_COMPLETE: ";
         if (message.rfind(missionCompPrefix, 0) == 0) {
             auto parsedCode = ParseMissionComplete(message);
@@ -435,15 +454,17 @@ namespace haloap {
             return true;
         }
         if (message.rfind("HELLO", 0) == 0) {
-            { std::lock_guard<std::mutex> lock(m_deathMutex); m_caps.Clear(); }  // a (re)started DLL reports its DeathLink support again after install
+            { std::lock_guard<std::mutex> lock(m_deathMutex); m_caps.Clear(); m_capsWatch.OnHello(); }  // a (re)started DLL reports its DeathLink support again after install
             // The DLL sends HELLO once when its pipe connects; a second HELLO means it reconnected.
             NotePipeState(true);
+            if (m_deathLinkOn.load()) SendSeedSignal(true);   // the DLL forgot the seed's DeathLink state (QA M1)
             return false;  // keep existing "not handled" behaviour for HELLO
         }
         const std::string missionPrefix = "MISSION_LOAD: ";
         if (message.rfind(missionPrefix, 0) == 0)
         {
             // Mission code comes from a path like "levels\d40\d40" (parsed in pipe_protocol.cpp).
+            { std::lock_guard<std::mutex> lock(m_deathMutex); m_capsWatch.OnMissionLoad(MonoSeconds()); }
             if (auto code = ParseMissionLoad(message)) {
                 m_mission = *code;
                 if (m_telemetry) m_telemetry->MissionLoad(m_mission, ParseDiffToken(message));
@@ -662,6 +683,7 @@ namespace haloap {
         m_socketConnected.store(false);
         m_slotConnected.store(false);
         m_deathLinkOn.store(false);  // the tag is re-added by OnSlotConnected on the next connect
+        SendSeedSignal(false);
         {
             std::lock_guard<std::mutex> lock(m_deathMutex);
             m_deathPolicy.OnDisconnect();
@@ -802,6 +824,7 @@ namespace haloap {
                     std::cout << "[ap] DeathLink amnesty = " << amnesty << " (" << m_deathPolicy.Amnesty().Count() << "/" << amnesty << " deaths counted so far)\n";
             }
             if (dl) {
+                SendSeedSignal(true);   // the game hooks stay with observe_logging=0 while this seed has DeathLink (QA M1)
                 m_client->ConnectUpdate(false, 0, true, { "DeathLink" });  // the whole tag list: Connect sent none
                 std::cout << "[ap] DeathLink tag added (death_link is on in this seed)\n";
                 NoteDeathlinkCaps(nullptr);

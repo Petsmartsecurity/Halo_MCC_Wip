@@ -94,7 +94,7 @@ class LockSource(unittest.TestCase):
 
     def test_observe_logging_off_keeps_the_lock_of_an_h3_seed(self):
         # QA B2 m3: the observer stays installed when the seed plays Halo 3; only telemetry is silenced
-        self.assertIn('bool KeepWhenLoggingOff() { return SeedOn(); }', SRC)
+        self.assertIn('bool KeepWhenLoggingOff() { return SeedOn() || DeathLinkSeedOn(); }', SRC)   # DL5 QA M1: or the seed has DeathLink
         self.assertRegex(SRC, r'InstallFields, KeepWhenLoggingOff \}')
         obs = (ROOT / 'mcc-ap' / 'HaloAP_DLL' / 'hooks' / 'module_observer.cpp').read_text(encoding='utf-8')
         self.assertIn('ObserverWanted(ObserveLoggingEnabled(), m_spec.keepWhenLoggingOff && m_spec.keepWhenLoggingOff())', obs)

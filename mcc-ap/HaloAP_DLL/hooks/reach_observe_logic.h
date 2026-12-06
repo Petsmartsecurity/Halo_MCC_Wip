@@ -41,6 +41,7 @@ namespace reach {
     // The primary Firefight gate: the 12 campaign map ids (LegacyMapId, data/reach/missions.json). Firefight and Lone Wolf-style
     // extras live in separate map files with ids 7000+ (QA R1 m3), so this set is the exact "campaign" test.
     constexpr int kCampaignMaps[] = { 5005, 5010, 5020, 5030, 5035, 5045, 5050, 5052, 5060, 5070, 5075, 5080 };
+    constexpr int kLoneWolfMap = 5080;   // m70_bonus (data/reach/missions.json legacy_map_id): a campaign-gate map; DeathLink holds its deaths (QA M3)
     constexpr int kGModeCampaign = 1;  // G[0x10] == 1
     constexpr int kGTypeCampaign = 3;  // *(int*)(G+0x14e8): 3 campaign (never `!= 4`: 4 = survival is H until a Firefight start is logged)
 

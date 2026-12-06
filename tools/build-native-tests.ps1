@@ -26,6 +26,7 @@ $cmd += " && cl /nologo /std:c++20 /EHsc /W4 /WX /I`"$src`" /Fe`"$out\test_death
 $cmd2 = "call `"$vcvars`" >nul 2>&1"
 $cmd2 += " && cl /nologo /std:c++20 /EHsc /W4 /WX /I`"$src`" /Fe`"$out\test_deathlink_amnesty.exe`" `"$root\mcc-ap\tests\test_deathlink_amnesty.cpp`" `"$src\deathlink_amnesty.cpp`" && `"$out\test_deathlink_amnesty.exe`""
 $cmd2 += " && cl /nologo /std:c++20 /EHsc /W4 /WX /I`"$dll`" /Fe`"$out\test_player_reads.exe`" `"$root\mcc-ap\tests\test_player_reads.cpp`" && `"$out\test_player_reads.exe`""
+$cmd2 += " && cl /nologo /std:c++20 /EHsc /W4 /WX /I`"$dll`" /Fe`"$out\test_gen3_live.exe`" `"$root\mcc-ap\tests\test_gen3_live.cpp`" && `"$out\test_gen3_live.exe`""
 $cmd2 += " && cl /nologo /std:c++20 /EHsc /W4 /WX /I`"$dll`" /Fe`"$out\test_gen3_post.exe`" `"$root\mcc-ap\tests\test_gen3_post.cpp`" && `"$out\test_gen3_post.exe`""
 $cmd2 += " && cl /nologo /std:c++20 /EHsc /W4 /WX /I`"$dll`" /Fe`"$out\test_console_log.exe`" `"$root\mcc-ap\tests\test_console_log.cpp`" && `"$out\test_console_log.exe`""
 $cmd2 += " && cl /nologo /std:c++20 /EHsc /W4 /WX /I`"$src`" /Fe`"$out\test_scoped_thread.exe`" `"$root\mcc-ap\tests\test_scoped_thread.cpp`" && `"$out\test_scoped_thread.exe`""

@@ -134,9 +134,11 @@ class ObserveOnly(unittest.TestCase):
         self.assertIn('g_chapters.Clear()', self.body('DetourStart'))   # the dedupe restarts at every fresh load
         self.assertIn('g_wonCalls.store(0', self.body('DetourStart'))
 
-    def test_observe_logging_off_removes_the_hooks(self):
-        # like ODST: keepWhenLoggingOff is null, so observe_logging=0 removes the hooks
-        self.assertRegex(SRC, r'InstallFields, nullptr \}')
+    def test_observe_logging_off_keeps_the_hooks_only_for_a_deathlink_seed(self):
+        # DL5 QA M1: with the launcher's DEATHLINK_SEED on, the hooks stay (they are DeathLink's send and live-state source); otherwise
+        # observe_logging=0 removes them as before
+        self.assertIn('bool KeepWhenLoggingOff() { return DeathLinkSeedOn(); }', SRC)
+        self.assertRegex(SRC, r'InstallFields, KeepWhenLoggingOff \}')
 
     def test_logic_is_pure(self):
         for needle in ('windows.h', 'MH_', 'GetModuleHandle', '__try'):

@@ -27,12 +27,19 @@ namespace haloap {
     // The player-death detour of `game`, game thread, BEFORE the original: the unit that is about to die. The CALLER has checked that `unit`
     // is the local player's. `ekf` = the scripted-kill flags as CE's `obj+0xF6 & 0x60` reads (0x20 = unit_kill; 0xFF unreadable; other games:
     // dl::NormalizeKillFlags). Reports DEATH to the launcher, or consumes the echo of our own kill.
-    void DeathLinkOnUnitDeath(PipeClient* pipe, dl::LiveGame game, uint32_t unit, uint32_t ekf, bool feign, bool inErase, bool coop = false);
+    void DeathLinkOnUnitDeath(PipeClient* pipe, dl::LiveGame game, uint32_t unit, uint32_t ekf, bool feign, bool inErase, bool coop = false,
+                              uint64_t holdMs = 0);
+    // holdMs > 0 (Reach Lone Wolf only): a death that would be sent is held that long and sent only if the same mission is still running then.
+
+    // Pipe thread: "DEATHLINK_SEED: <0|1>" from the launcher (this seed has death_link on). While on, the game observers keep their hooks even
+    // with observe_logging=0 (QA M1). Lock-free.
+    void DeathLinkOnSeed(const std::string& message);
+    bool DeathLinkSeedOn();
 
     // The player-death hook body shared by Halo 3, ODST and Reach (DL5c / DL5d), game thread, BEFORE the original unit_die. `tls` = the calling
     // game thread's TLS block of that game's module. Identifies the player's unit, normalises the scripted-kill flag, holds a co-op game (more than
     // one player element in use, or unreadable) and reports through DeathLinkOnUnitDeath. Reads only.
-    void DeathLinkGen3UnitDie(PipeClient* pipe, dl::LiveGame game, const uint8_t* tls, uint32_t unit);
+    void DeathLinkGen3UnitDie(PipeClient* pipe, dl::LiveGame game, const uint8_t* tls, uint32_t unit, uint64_t holdMs = 0);
 
     // Bumped on every real player death (lock-free): the effects worker ends a stale Invulnerable timer when it changes.
     uint32_t DeathLinkPlayerDeathSeq();
@@ -42,5 +49,7 @@ namespace haloap {
 
     // The same for any game (DL5b-d call it once their send / receive path is installed or fails): remembered per game, sent when it
     // changed or after a pipe reconnect. `why` = 1..24 chars of [a-z0-9_]. Worker thread.
+    // Threading (QA m2): the caps table is unsynchronised and is only touched on the single worker thread (every observer's Tick, the
+    // effects tick and dllmain's install all run on it); do not call it from a detour or the pipe thread.
     void DeathLinkReportCaps(PipeClient* pipe, dl::LiveGame game, bool send, bool recv, const char* why);
 }

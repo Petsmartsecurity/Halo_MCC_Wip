@@ -173,6 +173,25 @@ def analyse_site(secs, site, opc, label_ret=''):
     return r.status, lines
 
 
+ENTRY_TRACKED = frozenset((10, 11))   # R10 / R11: the registers custom-convention (whole-program-optimised) functions take hidden inputs in
+
+
+def analyse_entry(secs, rva):
+    """-> (status, [detail lines]) for the ENTRY side of a hooked target (QA m1): a function that reads R10 / R11 before writing them takes a
+    hidden input there, which our C++ detour (a normal-convention function) would clobber before it calls the original. The walk is the caller
+    walk started at the entry; the volatile argument registers are legitimate inputs, so only R10 / R11 are tracked."""
+    base, code = next((b, c) for b, c in secs if b <= rva < b + len(c))
+    r = xl.analyse(code, base, rva, tracked=ENTRY_TRACKED, budget=BUDGET, sections=secs)
+    lines = []
+    if r.status == 'FAIL':
+        for reg, at, via in r.fails:
+            lines.append(f'entry {rva:#x}: {xl.reg_name(reg)} read at {at:#x} before it is written (a hidden input of the hooked function)')
+    elif r.status == 'WARN':
+        for at, why, hx in r.unknowns:
+            lines.append(f'entry {rva:#x}: {why} at {at:#x} [{hx}]')
+    return r.status, lines
+
+
 def check_module(game, dll, targets, verbose=False, out=print):
     """-> (n_fail, n_warn, n_sites, n_indirect). Prints one line per target plus a detail line per FAIL / WARN site.
     A tail jump (E9) to a target makes its host function a second-level target: the host's direct callers are analysed instead."""
@@ -194,12 +213,22 @@ def check_module(game, dll, targets, verbose=False, out=print):
             fail += 1
             continue
         calls = sorted(sites[rva])
+        estatus, elines = analyse_entry(secs, rva)
         if not calls:
-            out(f'PASS  {GAME_DLL[game]:5} {label} {rva:#x}: indirect only (no direct caller)')
+            out(f'{"PASS" if estatus == "PASS" else estatus:5} {GAME_DLL[game]:5} {label} {rva:#x}: indirect only (no direct caller)')
+            for l in elines:
+                out(f'      {estatus:5} {l}')
+            fail += estatus == 'FAIL'
+            warn += estatus == 'WARN'
             indirect += 1
             continue
         t_fail = t_warn = 0
         details = []
+        if estatus == 'FAIL':
+            t_fail += 1
+        elif estatus == 'WARN':
+            t_warn += 1
+        details.extend(f'      {estatus:5} {l}' for l in elines)
 
         def add(status, lines, tag):
             nonlocal t_fail, t_warn

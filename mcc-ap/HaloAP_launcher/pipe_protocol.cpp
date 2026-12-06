@@ -330,6 +330,16 @@ namespace haloap {
         return c;
     }
 
+    std::string DeathlinkSeedMessage(bool on) { return on ? "DEATHLINK_SEED: 1" : "DEATHLINK_SEED: 0"; }
+
+    std::optional<bool> ParseDeathlinkSeed(std::string_view message) {
+        auto rest = AfterPrefix(message, "DEATHLINK_SEED: ");
+        if (!rest) return std::nullopt;
+        if (*rest == "1") return true;
+        if (*rest == "0") return false;
+        return std::nullopt;
+    }
+
     std::string DeathlinkMessage(uint32_t seq) { return "DEATHLINK: " + std::to_string(seq); }
 
     std::optional<uint32_t> ParseDeathlinkMessage(std::string_view message) {

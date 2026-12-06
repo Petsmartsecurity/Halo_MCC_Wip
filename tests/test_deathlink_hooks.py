@@ -100,14 +100,42 @@ class Gen3Source(unittest.TestCase):
             self.assertRegex(t, r'enum Pat \{[^}]*P_UNIT_DIE,\s*P_RESET_MAP' if game != 'Reach' else r'P_UNIT_DIE', name)
             self.assertIn('reinterpret_cast<void*>(DetourUnitDie)', t[t.index('kDetours[kHookCount]'):], name)
 
-    def test_live_signals_clear_on_every_way_a_mission_can_end(self):
+    def test_live_signals_go_through_the_tested_state_machine(self):
         for name, _, game, *_ in GEN3:
             t = src(name)
-            if 'DlLive' not in t:
-                continue
-            self.assertGreaterEqual(t.count('DlLive(false)'), 4, name)   # change, won / level end, shell, clear anchors
-            self.assertIn('msg == 2 || msg == 0xD', t, name)
+            self.assertIn('#include "gen3_live_logic.h"', t, name)
+            for ev in ('g_dl.OnStart(', 'g_dl.OnChange()', 'g_dl.OnWon()', 'g_dl.OnShell(msg)', 'g_dl.Reset()', 'g_dl.OnAttachLate('):
+                self.assertIn(ev, t, (name, ev))
+            self.assertIn('dl::Gen3Live::EndsMission(msg)', t, name)
+            self.assertNotIn('g_dlCampaign', t, name)   # no hand-copied flags any more (QA m7)
 
+    def test_every_observer_keeps_its_hooks_while_the_seed_has_deathlink(self):
+        for name in ('h2_observe.cpp', 'h3_observe.cpp', 'odst_observe.cpp', 'reach_observe.cpp'):
+            t = src(name)
+            self.assertIn('DeathLinkSeedOn()', t, name)
+            spec = t[t.index('const obs::ObserverSpec kSpec'):]
+            spec = spec[:spec.index('};')]
+            self.assertRegex(spec, r'InstallFields, KeepWhenLoggingOff\s*$', name)   # the 16th field (keepWhenLoggingOff) is set, not nullptr
+
+    def test_lone_wolf_deaths_are_held(self):
+        t = src('reach_observe.cpp')
+        self.assertIn('CurrentMap() == reach::kLoneWolfMap ? dl::kLoneWolfHoldMs : 0', t)
+        self.assertIn('constexpr int kLoneWolfMap = 5080;', src('reach_observe_logic.h'))
+        self.assertIn('constexpr uint64_t kLoneWolfHoldMs = 10000;', src('deathlink_logic.h'))
+        self.assertIn('held.Hold(', src('deathlink.cpp').replace('g_held.Hold(', 'held.Hold('))
+
+
+class EntrySide(unittest.TestCase):
+    """QA m1: the hook-callers gate also walks each hooked target's ENTRY for hidden R10 / R11 inputs."""
+    def test_entry_walk_flags_a_read_of_r10_and_passes_a_normal_prologue(self):
+        sys.path.insert(0, str(ROOT / 'tools/shared'))
+        import check_hook_callers as c
+        bad = bytes([0x49, 0x8B, 0xC2, 0xC3])                          # mov rax,r10 ; ret   (R10 read first)
+        good = bytes([0x45, 0x33, 0xD2, 0x49, 0x8B, 0xC2, 0xC3])     # xor r10d,r10d ; mov rax,r10 ; ret
+        st, lines = c.analyse_entry([(0x1000, bad)], 0x1000)
+        self.assertEqual(st, 'FAIL')
+        self.assertTrue(any('r10' in l for l in lines))
+        self.assertEqual(c.analyse_entry([(0x1000, good)], 0x1000)[0], 'PASS')
 
 @unittest.skipUnless(INSTALL.exists(), 'no MCC install')
 class Gen3Live(unittest.TestCase):

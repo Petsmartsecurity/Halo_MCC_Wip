@@ -82,3 +82,6 @@ User request 2026-12-06: DeathLink (send + receive) in Halo 2, Halo 3, ODST and 
 
 ### DL5b-d done (2026-12-06): Halo 2, Halo 3, ODST, Reach
 `docs/stage-reports/dl5b-halo2.md`, `dl5c-halo3-odst.md`, `dl5d-reach.md`. Four `unit_die` hooks (H2 0x8f6a90 #11, H3 0x354f70 #10, ODST 0x399750 #15, Reach 0x489aac #11), each a pre-hook that forwards every argument once; `check_hook_callers` 0 FAIL / 0 WARN (61 targets). Players array walk and object flag word in `player_reads_logic.h` (native-tested); `HasReceivePath` is true for every game; gen3 live state from the start / change / won / level_advance / shell hooks via `DeathLinkSetLive`; co-op held (H2 native byte, gen3 players-in-use != 1); H2 cutscene byte read; Lone Wolf end never sends (scripted flag + won clears live). Texts changed to "every supported game"; PLAYTEST has the per-game sheet. Open: Reach apworld enable option / 1.2.13 rule, all R-checks (user playtest), Opus QA.
+
+### DL5 QA fixes (2026-12-06)
+`docs/stage-reports/dl5-qa-fixes.md`: `DEATHLINK_SEED` pipe line keeps the game hooks with observe_logging=0 (+ launcher no-caps warning); unreadable flag word = never sent and consumed as the echo; Reach Lone Wolf deaths held 10 s and sent only if the mission is still running (#32 c changed); gen3 cutscene text corrected; entry-side hook gate; pure `Gen3Live` state machine.

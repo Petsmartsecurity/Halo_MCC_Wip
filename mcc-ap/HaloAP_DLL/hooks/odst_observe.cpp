@@ -3,6 +3,7 @@
 #include "module_observer.h"
 #include "gen3_post.h"
 #include "deathlink.h"
+#include "gen3_live_logic.h"
 #include <intrin.h>
 #include <atomic>
 #include <cstdio>
@@ -168,7 +169,7 @@ namespace haloap {
         std::atomic<uint32_t> g_advanceCalls{ 0 };  // game_level_advance calls since the load started (the once rule's n)
         std::atomic<uint32_t> g_gpOther{ 0 };       // non-script gp_bit_set calls since the load started
         // DeathLink (DL5c): is the running load a campaign mission (hub and flashbacks, never Firefight), and was it left (level_advance / game_won)
-        std::atomic<bool> g_dlCampaign{ false }, g_dlWon{ false };
+        dl::Gen3Live g_dl;
         void DlLive(bool live) { DeathLinkSetLive(dl::LiveGame::Odst, live); }
         std::atomic<int> g_curMap{ -1 };            // map id of the last load this module saw start; -1 = none
 
@@ -374,11 +375,7 @@ namespace haloap {
             odst::StartKind kind = odst::ClassifyStart(ret, g_loadRet.load(std::memory_order_relaxed), g_resetRet.load(std::memory_order_relaxed));
             if (kind != odst::StartKind::Other) g_eraseCount.store(0, std::memory_order_relaxed);
             if (kind != odst::StartKind::Other) {   // DeathLink live state: a Load decides it, a Reset (revert / restart) keeps it
-                if (kind == odst::StartKind::Load) {
-                    g_dlCampaign.store(s.ok && s.mode == 1 && s.camp == kCampaignId && s.surv == 0);   // Firefight is mode 1 with surv != 0 (QA R1 M2)
-                    g_dlWon.store(false);
-                }
-                DlLive(g_dlCampaign.load() && !g_dlWon.load());
+                DlLive(g_dl.OnStart(kind == odst::StartKind::Load, s.ok && s.mode == 1 && s.camp == kCampaignId && s.surv == 0));   // Firefight is mode 1 with surv != 0 (QA R1 M2)
             }
             if (kind == odst::StartKind::Load) {
                 g_curMap.store(s.ok ? s.map : -1, std::memory_order_relaxed);
@@ -413,7 +410,7 @@ namespace haloap {
             ReadStart(static_cast<const uint8_t*>(opts), &s);
             odst::ChangeSrc src = odst::ClassifyChangeSrc(ret, g_queueRet.load(std::memory_order_relaxed),
                                                           g_ckptRet.load(std::memory_order_relaxed), g_menuRet.load(std::memory_order_relaxed));
-            DlLive(false);   // every load request ends the running mission for DeathLink (the Start that follows decides the next)
+            DlLive(g_dl.OnChange());   // every load request ends the running mission for DeathLink (the Start that follows decides the next)
             obs::Msg m = NewMsg("change");
             m.Add("src=%s", odst::ChangeSrcName(src));
             AddRet(m, "ret", ret);
@@ -461,7 +458,7 @@ namespace haloap {
             const odst::WonDecision d = odst::DecideWon(was, rep, kWonRepeatLogCap);
             if (d.first) g_wonRep.store(0, std::memory_order_relaxed);
             else g_wonRep.fetch_add(1, std::memory_order_relaxed);
-            if (d.first) { g_dlWon.store(true); DlLive(false); }
+            if (d.first) DlLive(g_dl.OnWon());
             if (!d.log) return r;
             obs::Msg m = NewMsg("won");
             m.Add("first=%d was=%d", d.first ? 1 : 0, was);
@@ -483,8 +480,7 @@ namespace haloap {
             GInfo g;
             ReadGlobals(&g);
             const int map = CurrentMap();
-            g_dlWon.store(true);   // a mission / hub exit: deaths after it (and the revert that may follow) are not sent until the next load
-            DlLive(false);
+            DlLive(g_dl.OnWon());   // a mission / hub exit: deaths after it (and the revert that may follow) are not sent until the next load
             const uint32_t before = g_advanceCalls.fetch_add(1, std::memory_order_relaxed);
             const odst::AdvanceInfo adv = odst::DecideAdvance(before, g.ok ? g.surv : -1, map, id);
             obs::Msg m = NewMsg("level_advance");
@@ -565,7 +561,7 @@ namespace haloap {
             const uintptr_t ret = reinterpret_cast<uintptr_t>(_ReturnAddress());
             const bool always = msg == 0 || msg == 1 || msg == 2 || msg == 3 || msg == 4 || msg == 0xD;
             Gen3NoteEngine(gen3post::Game::Odst, engine);  // the DeathLink post channel (DL5a); a compare unless it changed
-            if (msg == 2 || msg == 0xD) DlLive(false);     // host: mission over / quit to the menu
+            if (dl::Gen3Live::EndsMission(msg)) DlLive(g_dl.OnShell(msg));     // host: mission over / quit to the menu
             int32_t prev = g_lastShell.exchange(msg, std::memory_order_relaxed);
             if (always) {
                 uint32_t rep = g_shellRep.exchange(0, std::memory_order_relaxed);
@@ -694,8 +690,7 @@ namespace haloap {
         void ClearAnchors() {
             g_curMap = -1; g_advanceCalls = 0; g_gpOther = 0; g_eraseCount = 0;
             Gen3ClearEngine(gen3post::Game::Odst);
-            g_dlCampaign = false; g_dlWon = false;
-            DlLive(false);
+            DlLive(g_dl.Reset());
             g_wonRep = 0; g_lastShell = INT32_MIN; g_shellRep = 0;
             g_tlsVar = 0; g_scnVar = 0;
             g_loadRet = 0; g_resetRet = 0; g_queueRet = 0; g_ckptRet = 0; g_menuRet = 0; g_killRet = 0; g_aiKillRet = 0; g_gpScriptRet = 0;
@@ -718,7 +713,9 @@ namespace haloap {
             int c, id;
             if (g_curMap.load() == -1 && ReadScenario(&c, &id) && c == kCampaignId) {
                 g_curMap = id;
-                g_dlCampaign.store(true); DlLive(true);   // attached after the mission started
+                GInfo ag;   // attached after the mission started: the same gate as a Load (QA m3: never Firefight)
+                ReadGlobals(&ag);
+                DlLive(g_dl.OnAttachLate(ag.ok && ag.mode == 1 && ag.surv == 0));
                 ins.Add("late=1 map=%d", id);
             }
             ins.Add("tls=%d scn=%d load=%d reset=%d queue=%d ckpt=%d menu=%d kill=%d aikill=%d gpset=%d", g_tlsVar.load() ? 1 : 0,
@@ -729,9 +726,10 @@ namespace haloap {
             DeathLinkReportCaps(nullptr, dl::LiveGame::Odst, tlsOk, tlsOk, tlsOk ? "ok" : "no_tls_index");
         }
 
-        // keepWhenLoggingOff = nullptr: the observer has no other job, so observe_logging=0 removes its hooks (the telemetry gate of H3).
+        // observe_logging=0 must not silently switch DeathLink off (QA M1): while the launcher says the seed has death_link on, the hooks stay.
+        bool KeepWhenLoggingOff() { return DeathLinkSeedOn(); }
         const obs::ObserverSpec kSpec = { odst::kTag, "odst", "halo3odst.dll", P_COUNT, kHookCount, kPatName, kPatText, kDetours,
-                                          nullptr, Derive, Commit, ClearAnchors, AnchorsMissing, Report, InstallFields, nullptr };
+                                          nullptr, Derive, Commit, ClearAnchors, AnchorsMissing, Report, InstallFields, KeepWhenLoggingOff };
         obs::ModuleObserver g_obs(kSpec);
     }  // namespace
 

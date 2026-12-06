@@ -54,7 +54,7 @@ death per kill, vehicle drivers, Flood, co-op.
 - Reverting to a checkpoint is fine; the analysis de-duplicates by actor and mission load.
 
 ## Switching the Halo 2 / Halo 3 / ODST / Reach observe logging off
-The Halo 2, Halo 3, ODST and Reach observe hooks are on by default (that is what writes the `H2:` / `H3:` / `ODST:` / `REACH:` telemetry lines). `observe_logging=0` also removes the ODST and Reach hooks (they have no lock to keep). To turn all of them off, add a
+The Halo 2, Halo 3, ODST and Reach observe hooks are on by default (that is what writes the `H2:` / `H3:` / `ODST:` / `REACH:` telemetry lines). `observe_logging=0` also removes the ODST and Reach hooks (they have no lock to keep), unless the seed has `death_link` on (then every game hook stays, only telemetry stops). To turn all of them off, add a
 line `observe_logging=0` below the MCC folder path in `haloap_config.txt` (next to the launcher; `1`, `on` or no line = on). Off also disables Halo 2 effect items (they need the same hooks; items just wait). The launcher
 prints `Halo 2 / Halo 3 observe logging: on|off` after the DLL connects and tells the DLL; when off, the Halo 2 / Halo 3 hooks are removed
 within a tick of the DLL hearing it (a game loaded before the launcher connects may have them, and log a line or two, for that moment) and are not installed again (the DLL console shows `[pipe] Observe logging ...: off`). The CE hooks are not affected.
@@ -268,7 +268,10 @@ the game under test enabled in A's YAML (H2 / H3 / ODST need `HALOAP_EXPERIMENTA
 - **Halo 2:** an Arbiter mission (player 0 is the Arbiter: death sends); a cutscene receive is held until it ends.
 - **Halo 3:** a death in a vehicle sends once; a cinematic death and a receive during an in-engine cutscene (R-G3-5 record).
 - **ODST:** a death in the hub (Mombasa Streets, as the Rookie) sends and receives; a flashback death sends; entering / leaving a flashback (`level_advance`) sends nothing; Firefight is never live.
-- **Reach:** a campaign death sends; in **Lone Wolf** (`m70_bonus`) normal deaths send, but its scripted end sends nothing (record the `player_die` flags word and the `won` line of each death); the credits map and the Noble Actual cutscene map send nothing.
+- **Reach:** a campaign death sends at once. **Lone Wolf** (`m70_bonus`, QA M3): a death is held 10 s (`death held 10000 ms (Lone Wolf)`) and sent only if the mission is still running when it ends (`held Lone Wolf death sent`); die and quit / restart / let the game end within 10 s: `held Lone Wolf death dropped`, 0 Bounces. Record the `player_die` flags word of the ending (scripted `unit_kill` 0x20 or a real death) and whether a `won` line or a load follows it, and how long after the death (R-G3-7); the credits map (m70_a) is live but has no combat.
+**observe_logging=0 (QA M1):** with `death_link` on, add `observe_logging=0` to `haloap_config.txt`, restart: every step above still works (the hooks stay, only the telemetry lines stop), `[deathlink] seed has DeathLink on` appears in the game console. With `death_link` off the hooks are gone as before.
+**No-caps warning:** break the hooks on purpose (not needed in normal tests): if a mission loads and no game reports caps for 20 s with `death_link` on, the launcher prints `DeathLink is on but the game reported no DeathLink support`.
+**Extra gen3 checks:** receive at load + 5 s on a long load screen (R-G3 m8: the kill may post while loading and end `not_observed`); post, then quit within the same second (R-G3-3: a line queued before a quit, H3 / ODST); an `unreadable` `rule=` on any real death means the flag read failed in that game (record it; nothing was sent).
 
 ## If something goes wrong
 - The game won't start, or stays modded after a crash: verify the files in Steam (Halo MCC -> Properties ->

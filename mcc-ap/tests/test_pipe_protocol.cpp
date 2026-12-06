@@ -563,6 +563,12 @@ static void TestDeathlinkProtocol() {
     auto dm = ParseDeathlinkDone("DEATHLINK_DONE: 9 dropped mission_changed");
     CHECK(dm && dm->reason == "mission_changed");
 
+    // launcher -> DLL DEATHLINK_SEED (QA M1)
+    CHECK(DeathlinkSeedMessage(true) == "DEATHLINK_SEED: 1" && DeathlinkSeedMessage(false) == "DEATHLINK_SEED: 0");
+    CHECK(ParseDeathlinkSeed("DEATHLINK_SEED: 1") == true && ParseDeathlinkSeed("DEATHLINK_SEED: 0") == false);
+    CHECK(!ParseDeathlinkSeed("DEATHLINK_SEED: 2") && !ParseDeathlinkSeed("DEATHLINK_SEED: ") && !ParseDeathlinkSeed("DEATHLINK_SEED:1"));
+    CHECK(!ParseDeathlinkSeed("DEATHLINK_SEED: 1 ") && !ParseDeathlinkSeed("DEATHLINK: 1") && !ParseDeathlinkMessage("DEATHLINK_SEED: 1"));
+
     // DLL -> launcher DEATHLINK_CAPS
     auto c = ParseDeathlinkCaps("DEATHLINK_CAPS: send=1 recv=0 why=no_post_channel");
     CHECK(c && c->send && !c->recv && c->why == "no_post_channel");

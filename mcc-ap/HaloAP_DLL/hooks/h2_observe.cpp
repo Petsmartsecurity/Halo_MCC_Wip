@@ -860,8 +860,10 @@ namespace haloap {
                                 !sendOk ? "no_player_anchors" : !g_cinVar.load() ? "no_cutscene_anchor" : !recvOk ? "no_post_channel" : "ok");
         }
 
+        // observe_logging=0 must not silently switch DeathLink off (QA M1): while the launcher says the seed has death_link on, the hooks stay.
+        bool KeepWhenLoggingOff() { return DeathLinkSeedOn(); }
         const obs::ObserverSpec kSpec = { h2::kTag, "h2", "halo2.dll", P_COUNT, kHookCount, kPatName, kPatText, kDetours,
-                                          Decorate, Derive, Commit, ClearAnchors, AnchorsMissing, Report, InstallFields };
+                                          Decorate, Derive, Commit, ClearAnchors, AnchorsMissing, Report, InstallFields, KeepWhenLoggingOff };
         obs::ModuleObserver g_obs(kSpec);
     }  // namespace
 
@@ -904,9 +906,7 @@ namespace haloap {
         obs::Pin p;
         if (pin) {
             if (!p.Acquire("halo2.dll", reinterpret_cast<HMODULE>(mod))) return -1;
-        } else if (reinterpret_cast<uintptr_t>(GetModuleHandleA("halo2.dll")) != mod) {
-            return -1;
-        }
+        }   // pin = false: on the game thread inside a halo2 detour the module cannot unload while its own code runs (QA m6): no loader call
         return ReadCinByte();
     }
 

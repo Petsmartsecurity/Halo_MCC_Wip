@@ -208,10 +208,13 @@ namespace dl {
             m_until.store(now + kArmMs, std::memory_order_release);
         }
         // Game thread: this player death is the echo of our kill? Only a death with the scripted-kill flag (`ekf & 0x20`, which our
-        // `unit_kill` sets) can be: a real death inside the window is NOT swallowed (it stays armed and is reported). Returns the seq
-        // (and clears the arm) or 0.
+        // `unit_kill` sets) can be: a real death inside the window is NOT swallowed (it stays armed and is reported). An UNREADABLE flag
+        // word (0xFF) inside the window is consumed too (QA M2): if the read fails at runtime, our own kill must never come back as a fresh
+        // death (two players would re-kill each other); the cost is that a real death with an unreadable flag inside the 5 s window after a
+        // post is not reported, and an unreadable death outside it is never sent at all (DecideSend: Unreadable). Returns the seq (and
+        // clears the arm) or 0.
         uint32_t Consume(uint64_t now, uint32_t ekf) {
-            if (ekf == 0xFF || !(ekf & 0x20)) return 0;
+            if (ekf != 0xFF && !(ekf & 0x20)) return 0;
             uint64_t u = m_until.load(std::memory_order_acquire);
             if (u == 0 || now > u) return 0;
             if (!m_until.compare_exchange_strong(u, 0, std::memory_order_acq_rel)) return 0;
@@ -231,6 +234,51 @@ namespace dl {
         std::atomic<uint32_t> m_seq{ 0 };
     };
 
+    // ---- DeathLink seed signal (QA M1) -----------------------------------------------------------------------------------------
+    // launcher -> DLL "DEATHLINK_SEED: <0|1>": this seed has death_link on. While 1 the game observers keep their hooks even with
+    // observe_logging=0 (the hooks are DeathLink's send and live-state source); telemetry lines stay silenced.
+    inline std::optional<bool> ParseSeedMessage(std::string_view m) {
+        constexpr std::string_view p = "DEATHLINK_SEED: ";
+        if (m.substr(0, p.size()) != p) return std::nullopt;
+        m.remove_prefix(p.size());
+        if (m == "1") return true;
+        if (m == "0") return false;
+        return std::nullopt;
+    }
+
+    // ---- a death held before it is sent (Reach Lone Wolf, QUESTIONS #32 c) ------------------------------------------------------
+    // Lone Wolf's own ending is most likely a real damage death that happens BEFORE the mission ends (H, not V). So a player death there is
+    // held for kLoneWolfHoldMs and sent only if the same mission is still running when the window ends: if the mission ends, is won, is
+    // quit or reloads inside the window the death is dropped. One held death at a time (a second death inside the window replaces nothing:
+    // the send cooldown / amnesty rules treat it as the same death).
+    constexpr uint64_t kLoneWolfHoldMs = 10000;
+    class HeldDeath {
+    public:
+        enum class Verdict { None, Send, Drop };
+        bool Active() const { return m_active; }
+        // `epoch` identifies the running mission (the gen3 load counter): a load changes it.
+        bool Hold(uint64_t now, uint32_t unit, uint32_t ekf, uint32_t epoch, uint64_t windowMs) {
+            if (m_active) return false;
+            m_active = true; m_unit = unit; m_ekf = ekf; m_epoch = epoch; m_due = now + windowMs;
+            return true;
+        }
+        // Every tick: `stillLive` = the same game's mission is live now, `epoch` = the current mission epoch.
+        Verdict Poll(uint64_t now, bool stillLive, uint32_t epoch) {
+            if (!m_active) return Verdict::None;
+            if (!stillLive || epoch != m_epoch) { m_active = false; return Verdict::Drop; }
+            if (now < m_due) return Verdict::None;
+            m_active = false;
+            return Verdict::Send;
+        }
+        void Clear() { m_active = false; }
+        uint32_t Unit() const { return m_unit; }
+        uint32_t Ekf() const { return m_ekf; }
+    private:
+        bool m_active = false;
+        uint32_t m_unit = 0, m_ekf = 0, m_epoch = 0;
+        uint64_t m_due = 0;
+    };
+
     // ---- send side ---------------------------------------------------------------------------------------------------------
     struct DeathSeen {
         bool isPlayer = false;     // the unit is player 0's unit
@@ -243,7 +291,7 @@ namespace dl {
         uint64_t now = 0;
         uint64_t lastSentMs = 0;   // 0 = none yet
     };
-    enum class SendRule { Send, NotPlayer, Feign, Erase, NotInMission, Coop, Cutscene, Scripted, Cooldown };
+    enum class SendRule { Send, NotPlayer, Feign, Erase, NotInMission, Coop, Cutscene, Unreadable, Scripted, Cooldown };
 
     // Order matters only for the log text. 0x20 = `unit_kill` (a mission script, and our own DeathLink kill); 0x40 is sent (QA m1).
     inline SendRule DecideSend(const DeathSeen& d) {
@@ -254,6 +302,7 @@ namespace dl {
         if (d.coop) return SendRule::Coop;
         if (d.cutscene != 0) return SendRule::Cutscene;
         if (d.ekf != 0xFF && (d.ekf & 0x20)) return SendRule::Scripted;
+        if (d.ekf == 0xFF) return SendRule::Unreadable;   // fail closed (QA M2): a death whose scripted-kill flag cannot be read is never sent
         if (d.lastSentMs && d.now >= d.lastSentMs && d.now - d.lastSentMs < kCooldownMs) return SendRule::Cooldown;
         return SendRule::Send;
     }
@@ -267,6 +316,7 @@ namespace dl {
         case SendRule::NotInMission: return "not_in_mission";
         case SendRule::Coop: return "coop";
         case SendRule::Cutscene: return "cutscene";
+        case SendRule::Unreadable: return "unreadable";
         case SendRule::Scripted: return "scripted";
         case SendRule::Cooldown: return "cooldown";
         }

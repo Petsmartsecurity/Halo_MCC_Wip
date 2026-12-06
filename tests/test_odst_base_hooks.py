@@ -115,9 +115,11 @@ class ObserveOnly(unittest.TestCase):
         for needle in ('g_curMap = -1', 'g_advanceCalls = 0', 'g_gpOther = 0', 'g_eraseCount = 0', 'g_wonRep = 0', 'g_gpScriptRet = 0'):
             self.assertIn(needle, body)
 
-    def test_observe_logging_off_removes_the_hooks(self):
-        # like H3's telemetry gate, but with no lock to keep: keepWhenLoggingOff is null
-        self.assertRegex(SRC, r'InstallFields, nullptr \}')
+    def test_observe_logging_off_keeps_the_hooks_only_for_a_deathlink_seed(self):
+        # DL5 QA M1: with the launcher's DEATHLINK_SEED on, the hooks stay (they are DeathLink's send and live-state source); otherwise
+        # observe_logging=0 removes them as before
+        self.assertIn('bool KeepWhenLoggingOff() { return DeathLinkSeedOn(); }', SRC)
+        self.assertRegex(SRC, r'InstallFields, KeepWhenLoggingOff \}')
 
     def test_logic_is_pure(self):
         for needle in ('windows.h', 'MH_', 'GetModuleHandle', '__try'):

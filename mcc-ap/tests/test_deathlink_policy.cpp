@@ -156,6 +156,22 @@ static void TestCrossGameAmnesty() {
     CHECK(DeathCause("DLTestA", "h100", "odst").find("ODST") != std::string::npos);
 }
 
+static void TestCapsWatch() {
+    CapsWatch w;
+    CHECK(!w.ShouldWarn(100.0, true, false));                              // no mission yet: nothing to say
+    w.OnMissionLoad(100.0);
+    CHECK(!w.ShouldWarn(100.0 + kCapsWaitSeconds - 0.1, true, false));     // still waiting
+    CHECK(!w.ShouldWarn(130.0, false, false));                             // option off: never
+    CHECK(!w.ShouldWarn(130.0, true, true));                               // some game reported: fine
+    CHECK(w.ShouldWarn(130.0, true, false));                               // due
+    CHECK(!w.ShouldWarn(200.0, true, false));                              // once
+    w.OnHello();                                                           // the DLL restarted: armed again, a new first load
+    CHECK(!w.ShouldWarn(300.0, true, false));
+    w.OnMissionLoad(300.0);
+    w.OnMissionLoad(310.0);                                                // the FIRST load counts
+    CHECK(!w.ShouldWarn(319.0, true, false) && w.ShouldWarn(320.5, true, false));
+}
+
 static void TestCapsBook() {
     CapsBook b;
     CHECK(b.All().empty() && b.Find("ce") == nullptr);
@@ -191,6 +207,7 @@ int main() {
     TestAmnestyInPolicy();
     TestCrossGameAmnesty();
     TestCapsBook();
+    TestCapsWatch();
     std::printf("test_deathlink_policy: %d checks, %d failed\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;
 }

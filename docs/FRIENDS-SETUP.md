@@ -86,7 +86,7 @@ The options are checked at generation: an out-of-range value or an experimental 
    - Steam: right-click Halo MCC in your library, Manage, Browse local files; copy that folder path.
    - Windows Store / Game Pass: usually `C:/XboxGames/Halo- The Master Chief Collection/content`.
    - To change it later, edit or delete `haloap_config.txt` next to the launcher.
-   - Halo 2 and Halo 3 write extra telemetry lines (`H2:` / `H3:`) by default; to switch that off add a line `observe_logging=0` below the folder path in `haloap_config.txt`. Note: this also turns off Halo 2 effect items (they need the same hooks), so they wait forever. It does NOT turn off the Halo 3 lock or Halo 3 checks of a seed that plays Halo 3 (those hooks stay; only the `H3:` telemetry lines stop). A seed without Halo 3 has no Halo 3 hooks when it is off.
+   - Halo 2 and Halo 3 write extra telemetry lines (`H2:` / `H3:`) by default; to switch that off add a line `observe_logging=0` below the folder path in `haloap_config.txt`. Note: this also turns off Halo 2 effect items (they need the same hooks), so they wait forever. It does NOT turn off the Halo 3 lock or Halo 3 checks of a seed that plays Halo 3 (those hooks stay; only the `H3:` telemetry lines stop). A seed without Halo 3 has no Halo 3 hooks when it is off. **DeathLink is exempt:** while your seed has `death_link` on, the launcher tells the game side and the Halo 2 / Halo 3 / ODST / Reach hooks stay, only the telemetry lines stop (launcher 1.2.13 and newer).
 3. The launcher copies the mod into the MCC folder and starts MCC with **anti-cheat off** (it does that itself on Steam; on
    the Windows Store version it asks you to start MCC from the Start menu with anti-cheat off). The launcher connects to the server
    **before** it starts MCC (about 10 seconds to succeed), so you cannot start the game offline. Because anti-cheat is off,
@@ -135,8 +135,11 @@ campaign mission (Halo CE, Halo 2, Halo 3, Halo 3: ODST, Halo: Reach) is sent to
 whichever game each of you is playing. Needs launcher **1.2.11 or newer**, **1.2.13 or newer** when your seed enables Halo 2, Halo 3 or ODST: the
 server refuses an older launcher on such a seed (other seeds are unaffected). Co-op games send and receive nothing (a second local player is not supported).
 - What counts: any real death of your character in a campaign mission of any of those games (enemy fire, a fall, a vehicle, a grenade, a lethal trap item). Reverting to
-  a checkpoint, restarting, quitting, finishing the mission, cutscenes and deaths a mission script causes on purpose are not sent.
-- When it kills you: only in a campaign mission, 8 seconds or more after a mission start, never in a cutscene, never during an active Invulnerable
+  a checkpoint, restarting, quitting, finishing the mission and deaths a mission script causes on purpose are not sent; a death whose cause the game cannot tell apart (an unreadable flag) is not sent either.
+- **Cutscenes:** in Halo CE and Halo 2 a DeathLink never kills you in a cutscene (it waits, up to 10 seconds). In Halo 3, ODST and Reach the game gives the mod no way to see a cutscene, so a DeathLink **can land during a cutscene or cinematic** (what happens then is still being measured), and a death inside one is sent like any other.
+- **Halo: Reach, Lone Wolf:** a death there is held for 10 seconds and sent only if the mission is still running when the time is up (its ending may be a real death, which must not be sent); dying and restarting or quitting within 10 seconds sends nothing.
+- DeathLink acts in whichever installed game you play, not only the ones your seed enables.
+- When it kills you: only in a campaign mission, 8 seconds or more after a mission start, never during an active Invulnerable
   item. A DeathLink that has to wait is dropped after 10 seconds; one that arrives outside a mission (menu, between missions) is dropped at once.
   Several at once are one death, and there is a few seconds pause after each. Nothing is saved or replayed after a reconnect.
 - You see who died in the launcher console (`[ap] DeathLink from <slot>: <slot> died in a10 (Halo CE)`, or Halo 2 / Halo 3 / Halo 3: ODST / Halo: Reach); there is no in-game message yet.

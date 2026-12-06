@@ -252,6 +252,12 @@ void PipeClient::HandleMessage(const std::string& message)
         return;
     }
 
+    if (message.rfind("DEATHLINK_SEED: ", 0) == 0)
+    {
+        haloap::DeathLinkOnSeed(message);
+        return;
+    }
+
     if (message.rfind(completedPrefix, 0) == 0)
     {
         bool completed[10] = {};  // 10 CE missions; was [9] while indices 0..9 are written and read (stack overwrite)

@@ -4,6 +4,7 @@
 #include "module_observer.h"
 #include "gen3_post.h"
 #include "deathlink.h"
+#include "gen3_live_logic.h"
 #include "../item_handler.h"
 #include "shared/h3_map.h"
 #include <intrin.h>
@@ -148,7 +149,7 @@ namespace haloap {
         std::atomic<int> g_curMap{ -1 };             // map id of the last load this module saw start; -1 = none (attach-late, nothing yet)
         std::atomic<int> g_sentMap{ -1 };
         // DeathLink (DL5c): is the running load a campaign mission this game plays, and was it won (deaths after game_won are ignored until the next load)
-        std::atomic<bool> g_dlCampaign{ false }, g_dlWon{ false };
+        dl::Gen3Live g_dl;
         void DlLive(bool live) { DeathLinkSetLive(dl::LiveGame::H3, live); }            // map id MISSION_LOAD was sent for: no other check is sent for any other map
 
         // The shared lifecycle (module watch, scan, install, retries, integrity, reattach, uninstall, line numbering, send).
@@ -370,11 +371,8 @@ namespace haloap {
             // The lock flag of this load (set by DetourChange) is consumed here: true = a locked load that was let through (quit mode).
             const bool suppressed = g_gate.OnStart(kind, GetTickCount64());   // arms the quit with its deadline already stored (QA B2 m1)
             if (kind != h3::StartKind::Other) {   // DeathLink live state: a Load decides it, a Reset (revert / restart) keeps it
-                if (kind == h3::StartKind::Load) {
-                    g_dlCampaign.store(!suppressed && s.ok && s.mode == 1 && s.camp == kTraits.campaign && gen3::FindByMap(kTraits, s.map) != nullptr);
-                    g_dlWon.store(false);
-                }
-                DlLive(g_dlCampaign.load() && !g_dlWon.load() && !suppressed);
+                const bool gate = !suppressed && s.ok && s.mode == 1 && s.camp == kTraits.campaign && gen3::FindByMap(kTraits, s.map) != nullptr;
+                DlLive(g_dl.OnStart(kind == h3::StartKind::Load, gate) && !suppressed);
             }
             if (kind == h3::StartKind::Load) {
                 g_curMap.store(s.ok ? s.map : -1, std::memory_order_relaxed);
@@ -410,7 +408,7 @@ namespace haloap {
             in.mode = s.mode; in.camp = s.camp; in.map = s.map;
             in.src = src;
             const gen3::ChangeOut out = g_gate.OnChange(in, kTraits, GetMissionAccess());
-            DlLive(false);   // every load request ends the running mission for DeathLink (the Start that follows decides the next)
+            DlLive(g_dl.OnChange());   // every load request ends the running mission for DeathLink (the Start that follows decides the next)
             obs::Msg m = NewMsg("change");
             m.Add("src=%s", h3::ChangeSrcName(src));
             AddRet(m, "ret", ret);
@@ -476,7 +474,7 @@ namespace haloap {
             const h3::WonDecision d = h3::DecideWon(was, rep, kWonRepeatLogCap);
             if (d.first) g_wonRep.store(0, std::memory_order_relaxed);
             else g_wonRep.fetch_add(1, std::memory_order_relaxed);
-            if (d.first) { g_dlWon.store(true); DlLive(false); }   // deaths after game_won (and the revert that follows) are not sent
+            if (d.first) DlLive(g_dl.OnWon());   // deaths after game_won (and the revert that follows) are not sent
             if (!d.log) return;
             obs::Msg m = NewMsg("won");
             m.Add("first=%d was=%d", d.first ? 1 : 0, was);
@@ -530,7 +528,7 @@ namespace haloap {
         void DetourShell(void* engine, int msg, void* ctx) {
             const uintptr_t ret = reinterpret_cast<uintptr_t>(_ReturnAddress());
             const bool always = msg == 0 || msg == 1 || msg == 2 || msg == 3 || msg == 4 || msg == 0xD;
-            if (msg == 2 || msg == 0xD) DlLive(false);   // host: mission over / quit to the menu
+            if (dl::Gen3Live::EndsMission(msg)) DlLive(g_dl.OnShell(msg));   // host: mission over / quit to the menu
             g_engine.store(engine, std::memory_order_release);
             Gen3NoteEngine(gen3post::Game::H3, engine);  // the DeathLink post channel (DL5a); a compare unless it changed
             g_gate.NoteShell(msg);  // MCC's own teardown makes a pending quit redundant
@@ -657,8 +655,7 @@ namespace haloap {
             g_gate.Reset();  // per-load flags, attach and detach (ADR-007 d8): the lock state of the old module must not outlive it
             g_engine = nullptr; g_curMap = -1; g_sentMap = -1;
             Gen3ClearEngine(gen3post::Game::H3);
-            g_dlCampaign = false; g_dlWon = false;
-            DlLive(false);
+            DlLive(g_dl.Reset());
             g_wonRep = 0; g_lastShell = INT32_MIN; g_shellRep = 0;
             g_tlsVar = 0; g_scnVar = 0;
             g_loadRet = 0; g_resetRet = 0; g_queueRet = 0; g_ckptRet = 0; g_menuRet = 0; g_killRet = 0; g_aiKillRet = 0;
@@ -685,7 +682,7 @@ namespace haloap {
             if (!row) return;
             g_curMap = id;
             const bool locked = gen3::IsPool(*row) && !GetMissionAccess().Allowed(kTraits, row->n);
-            g_dlCampaign.store(!locked); DlLive(!locked);   // attached after the mission started: it is live now unless a lock quits it
+            DlLive(g_dl.OnAttachLate(!locked));   // attached after the mission started: it is live now unless a lock quits it
             g_gate.OnAttachLate(locked, GetTickCount64());
             ins.Add("late=1 map=%d lock=%d", id, locked ? 1 : 0);
         }
@@ -702,7 +699,7 @@ namespace haloap {
 
         // observe_logging=0 must not switch off the lock or the checks of a seed that plays Halo 3 (the launcher reported On; QA B2 m3).
         // For a seed without Halo 3 (H3_OFF) or before the report, nothing changes: the hooks are not installed.
-        bool KeepWhenLoggingOff() { return SeedOn(); }
+        bool KeepWhenLoggingOff() { return SeedOn() || DeathLinkSeedOn(); }   // the lock / checks of a Halo 3 seed, or DeathLink (QA M1)
 
         const obs::ObserverSpec kSpec = { h3::kTag, "h3", "halo3.dll", P_COUNT, kHookCount, kPatName, kPatText, kDetours,
                                           nullptr, Derive, Commit, ClearAnchors, AnchorsMissing, Report, InstallFields, KeepWhenLoggingOff };
