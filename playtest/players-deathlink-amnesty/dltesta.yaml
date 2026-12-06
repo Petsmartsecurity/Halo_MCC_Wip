@@ -1,0 +1,13 @@
+# Throwaway slot for the DeathLink amnesty playtest (DL4). Local room only; never reuse on a real multiworld.
+# Amnesty 3: deaths 1 and 2 send nothing, death 3 sends one DeathLink. Silent Cartographer open from the start.
+name: DLTestA
+game: Halo The Master Chief Collection
+requires:
+  version: 0.6.8
+Halo The Master Chief Collection:
+  ce_enabled: true
+  death_link: true
+  death_link_amnesty: 3
+  skullsanity: "off"
+  start_inventory:
+    The Silent Cartographer Access: 1

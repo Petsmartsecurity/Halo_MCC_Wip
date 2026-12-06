@@ -1,0 +1,20 @@
+# Throwaway slot for the all-games DeathLink playtest (DL5). Local room only; never reuse on a real multiworld.
+# CE + Halo 2 + Halo 3 + ODST (experimental: generate with HALOAP_EXPERIMENTAL=1); Reach has no enable option yet, but its
+# DeathLink works on any Reach mission while connected. Amnesty 3 = one counter across all games.
+name: DLTestA
+game: Halo The Master Chief Collection
+requires:
+  version: 0.6.8
+Halo The Master Chief Collection:
+  ce_enabled: true
+  h2_enabled: true
+  h3_enabled: true
+  odst_enabled: true
+  death_link: true
+  death_link_amnesty: 3
+  skullsanity: "off"
+  start_inventory:
+    The Silent Cartographer Access: 1
+    Outskirts Access: 1
+    Sierra 117 Access: 1
+    Tayari Plaza Access: 1
