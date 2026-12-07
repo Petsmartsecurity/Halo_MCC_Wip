@@ -5,7 +5,18 @@ description: Halo 2 (MCC) engine and data expert for the halo-ap killsanity fork
 
 # Halo 2 expert
 
-Status: **scoped (8.H2.0, 2026-11-21)**; full report `docs/research/h2-scoping.md`. The mod supports only Halo CE today. Nothing below is verified unless marked.
+Status (2026-12-06): **H2 is a supported game (experimental flag `h2_enabled`)**: base support, mission locking, skulls (8.H2.9b),
+DeathLink (DL5b, built, not yet playtested). The history below is chronological; later sections override earlier "not yet" notes.
+Read `docs/research/h2-*.md`, ADR-004/005, `docs/stage-reports/phase8-h2-*.md`, `dl5b-halo2.md`.
+
+## Current state (2026-12-06)
+- **DeathLink send** = `unit_die` 0x8f6a90 pre-hook (player unit; scripted-kill flag guard; unreadable flag = never sent).
+  **Receive** = `H2PostHaloScript` with the self-checking line
+  `(if (> (unit_get_health (unit (list_get (players) 0))) 0) (unit_kill ...))`; a pending kill is dropped on a game/mission switch.
+- 8.H2.8 (hide locked missions) is absorbed into the shared 8.UI task (one filter for all games); H2 rows do not pass through the
+  CE allocator filter.
+- Hook safety: run `tools/shared/check_hook_callers.py` for any new detour (R10 lesson, `../haloreach-expert`).
+- Playtest slots grant H2 missions with `<Mission> Access` items in `start_inventory` (see `playtest/players-deathlink-all/`).
 
 ## Verified (2026-11-21, read-only survey of the install)
 - Module: `<MCC>/halo2/halo2.dll`; maps in `<MCC>/halo2/h2_maps_win64_dx11` (header magic `daeh`, u32 at +4 = 13; meaning per game unverified).

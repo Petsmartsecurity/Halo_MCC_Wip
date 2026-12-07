@@ -86,3 +86,17 @@
 ## 2026-12-02 - Every halo1.dll hook installs through obs::CreateHalo1Hook
 - Symptom (user session): after a visit to Halo 3, MCC unloaded halo1.dll and mapped it again at the same base; the old Remove/Disable could not restore the unmapped image, MinHook kept the entries, and every CE hook failed with MH_ERROR_ALREADY_CREATED (checks, kills, effects dead for the session).
 - Rule: any MH_CreateHook on a game-module target goes through the shared helper (same build, by PE stamp+size: remove stale entry and recreate; other build: refuse loudly); never a raw MH_CreateHook, and a new hook site is not done until it uses it.
+
+## 2026-12-05 - Detours must not clobber registers a caller keeps live (Reach R10 crash)
+- Symptom: Reach crashed after Nightfall and on an ONI Sword Base restart, in the HS cast table and later in the NVIDIA heap; no HaloAP frame on either stack.
+- Cause: whole-program-optimised callers keep live values in volatile registers (R10) across a call to a small impl; our C++ detour clobbered them.
+- Rule: hook HS-table evaluates or other indirect entries; the `hook-callers` gate (check_hook_callers.py + x64_liveness.py) must pass for every hook.
+
+## 2026-12-05 - A joinable std::thread at exit = crash on quit
+- Symptom: launcher crashed when MCC/the launcher exited. Cause: `apPollThread` never joined (std::terminate).
+- Rule: threads are `haloap::ScopedThread`; every early-return path signals the thread to stop (SignalOnExit) or it hangs forever.
+
+## 2026-12-06 - Logs, packaging, rooms
+- The DLL console is teed to `%LOCALAPPDATA%\HaloAP\haloap_dll_<stamp>.log`; never ask the user to paste the console.
+- The release-package gate checks, it does not rebuild the package: run `tools/package-release.ps1` after C++ changes.
+- Start MultiServer rooms one at a time (host.yaml.tmp race).

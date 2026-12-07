@@ -50,3 +50,16 @@ orchestrator has read the diff, and (T2) the stage report exists. New logic ship
 4. `upstream/` is read-only reference. All mod changes happen in `mcc-ap/`, committed in the one project repo.
 5. Nothing is pushed, published, or PR'd upstream without the user's explicit OK.
 6. EasyAntiCheat: the mod only runs with MCC launched anti-cheat-off. Never touch `easyanticheat/`.
+
+## Where we are (2026-12-06; a fresh session should read this, not old transcripts)
+| Game | apworld | Locking | Checks | DeathLink | Playtested |
+|---|---|---|---|---|---|
+| CE | yes | yes (+ hidden locked rows) | missions/chapters/kills/skulls, effects | yes | yes (DeathLink full PASS) |
+| H2 | experimental | yes | missions/chapters/skulls | built DL5b | base yes; DL no |
+| H3 | experimental | yes (change_immediate NULL, D9 menu after win) | missions | built DL5c | B3 PASS 12-03; DL no |
+| ODST | experimental | partial (ODST B pending) | missions via level_advance | built DL5c | observe PASS 12-04; DL no |
+| Reach | **none yet** (not selectable) | no | observe only | built DL5d | observe PASS 12-06 after won-hook fix |
+| H4 | none | - | - | - | stub expert only |
+Next, in order (user picks): all-games DeathLink playtest (`playtest/PLAYTEST-next-session.md`, seed `playtest/seed-deathlink-all`)
+-> 8.REACH.A/B -> 8.UI shared hide-locked-missions -> push the local commits (user's OK). Open questions: `docs/QUESTIONS.md`
+(#31 Reach co-op completion, #32 DL5 defaults). Build/release/room how-to: `mcc-ap-expert`.

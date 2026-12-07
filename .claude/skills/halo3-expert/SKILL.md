@@ -5,7 +5,24 @@ description: Halo 3 (MCC) engine and data expert for the halo-ap killsanity fork
 
 # Halo 3 expert
 
-Status: **scoped (8.H3.0, 2026-11-24)**; full report `docs/research/h3-scoping.md`, kill path `docs/research/h3-kill-path.md`. The mod supports only Halo CE today (H2 base support in progress). Nothing is verified unless marked.
+Status (2026-12-06): **base support + mission locking built and playtested (B3 PASSED 2026-12-03); DeathLink built (DL5c, not
+yet playtested).** apworld row exists (experimental, `h3_enabled`, needs `HALOAP_EXPERIMENTAL=1` to generate). Kills/effects/skulls
+for H3 not started. Older history below (8.H3.0/1 scoping) is still accurate for offsets. Read first:
+`docs/research/h3-scoping.md`, `h3-kill-path.md`, `h3-base-hooks.md`, `docs/decisions/ADR-007-h3-odst-base-support.md`,
+`docs/stage-reports/phase8-h3-*.md`, `playtest-2026-12-03-h3-locking.md`, `dl5c-halo3-odst.md`.
+
+## Current state (2026-12-06)
+- Observer `mcc-ap/HaloAP_DLL/hooks/h3_observe.cpp` on the shared gen3 layer (`gen3_lock_logic.h`, `gen3_post.*`,
+  `module_observer*`), shared with ODST (`../halo3odst-expert`).
+- **Locking**: hook on `change_immediate` 0x12e6d8; a locked mission returns NULL = MCC refuses the load (user saw "Crow's Nest did
+  not start", which is correct). After a win the game goes back to the menu (decision D9) instead of auto-advancing into a locked map.
+- **Completion** = `game_won` (HS evaluate path, passes hook-callers). Every hook passes `tools/shared/check_hook_callers.py`
+  (the R10 lesson, see `../haloreach-expert`).
+- **DeathLink**: send = `unit_die` 0x354f70 pre-hook (player unit, scripted-kill flag guard); receive = self-checking HS line
+  posted via the gen3 post channel (engine vtable slot 9). Cutscenes are invisible on gen3 (#32a).
+- MCC menu label exactly `HALO 3`. Hide-locked-missions (8.UI): H3 list logs `0 allocs` in the CE allocator filter, so H3 needs
+  its own row-builder research.
+- apworld ids: game digit 3 (`mcc-ap/apworld/halo_mcc/data/halo3_location_data.py`).
 
 ## Verified (2026-11-21, read-only survey of the install)
 - Module: `<MCC>/halo3/halo3.dll`; maps in `<MCC>/halo3/maps` (header magic `daeh`, u32 at +4 = 13; meaning per game unverified).
