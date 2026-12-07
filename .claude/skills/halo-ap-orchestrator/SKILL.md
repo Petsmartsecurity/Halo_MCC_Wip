@@ -58,7 +58,7 @@ orchestrator has read the diff, and (T2) the stage report exists. New logic ship
 | H2 | experimental (apworld has missions/chapters/skulls) | **no** (observe-only DLL; 8.H2.7c) | **none sent** | built DL5b | observe yes; DL no |
 | H3 | experimental | yes (change_immediate NULL, D9 menu after win) | missions | built DL5c | B3 PASS 12-03; DL no |
 | ODST | experimental (apworld has missions) | **no** (observe-only DLL; 8.ODST.B) | **none sent** | built DL5c | observe PASS 12-04; DL no |
-| Reach | **none yet** (not selectable) | no | observe only | built DL5d | observe PASS 12-06 after won-hook fix |
+| Reach | experimental (8.REACH.A 2026-12-07, ids 602000+) | no | observe only | built DL5d | observe PASS 12-06 after won-hook fix |
 | H4 | none | - | - | - | stub expert only |
 Next, in order (user picks): all-games DeathLink playtest (`playtest/PLAYTEST-next-session.md`, seed `playtest/seed-deathlink-all`)
 -> 8.REACH.A/B -> 8.UI shared hide-locked-missions -> push the local commits (user's OK). Open questions: `docs/QUESTIONS.md`
