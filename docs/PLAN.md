@@ -43,13 +43,16 @@ Review tiers: T1 = gates + orchestrator diff read; T2 = T1 + Opus QA (rules in t
    `python -I tools/h2/summarize_telemetry.py <jsonl>`, confirm h2-base-hooks section 9, then 8.H2.7c (locking + checks).
 
 ## User to-dos (2026-12-06)
-- [ ] Say in the repo (README, FRIENDS-SETUP, the all-games slot `playtest/multiworld-all-games/Halo.yaml`) that "every game"
+- [x] (045a999) Say in the repo (README, FRIENDS-SETUP, the all-games slot `playtest/multiworld-all-games/Halo.yaml`) that "every game"
       / "all supported games" does NOT include Halo 4.
 - [ ] Add Halo Reach as a game option in the apworld (`reach_enabled` + final mission; 8.REACH.A row, then locking/checks).
-- [ ] Find out what is still "experimental" about Halo 2, Halo 3 and ODST (the `HALOAP_EXPERIMENTAL=1` gate in
+- [x] (audit: `docs/research/experimental-audit.md`) Find out what is still "experimental" about Halo 2, Halo 3 and ODST (the `HALOAP_EXPERIMENTAL=1` gate in
       `generate_early.py`; its messages look stale, e.g. H3 "no launcher or DLL side yet" after the locking playtest passed)
-      and list what each needs to leave the gate.
-- [ ] Kill checks for every game (today CE only): H2, H3 (8.H3.K), ODST, Reach (K).
+      and list what each needs to leave the gate. Result: H3 closest (D9-with-unlocked-next + final/goal run, gate text);
+      ODST and H2 are observe-only in the DLL (no locking, no checks sent) -> need 8.ODST.B / 8.H2.7c first. **Never put
+      H2 or ODST in a real multiworld until then** (their locations can never be collected).
+- [ ] Kill checks for every game (today CE only): plan `docs/research/kills-all-games.md` (8.KILL.0 shared refactor, then
+      8.H3.K, 8.H2.K, 8.ODST.K, 8.REACH.K; 9 open questions with defaults).
 
 ## Open steps
 - 4.2 User plays each CE mission once on Normal (ideally Legendary) with telemetry -> `data/h1/telemetry/`; 4.3 tag every

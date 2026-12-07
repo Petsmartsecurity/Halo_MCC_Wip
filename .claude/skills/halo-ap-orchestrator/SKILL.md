@@ -55,9 +55,9 @@ orchestrator has read the diff, and (T2) the stage report exists. New logic ship
 | Game | apworld | Locking | Checks | DeathLink | Playtested |
 |---|---|---|---|---|---|
 | CE | yes | yes (+ hidden locked rows) | missions/chapters/kills/skulls, effects | yes | yes (DeathLink full PASS) |
-| H2 | experimental | yes | missions/chapters/skulls | built DL5b | base yes; DL no |
+| H2 | experimental (apworld has missions/chapters/skulls) | **no** (observe-only DLL; 8.H2.7c) | **none sent** | built DL5b | observe yes; DL no |
 | H3 | experimental | yes (change_immediate NULL, D9 menu after win) | missions | built DL5c | B3 PASS 12-03; DL no |
-| ODST | experimental | partial (ODST B pending) | missions via level_advance | built DL5c | observe PASS 12-04; DL no |
+| ODST | experimental (apworld has missions) | **no** (observe-only DLL; 8.ODST.B) | **none sent** | built DL5c | observe PASS 12-04; DL no |
 | Reach | **none yet** (not selectable) | no | observe only | built DL5d | observe PASS 12-06 after won-hook fix |
 | H4 | none | - | - | - | stub expert only |
 Next, in order (user picks): all-games DeathLink playtest (`playtest/PLAYTEST-next-session.md`, seed `playtest/seed-deathlink-all`)

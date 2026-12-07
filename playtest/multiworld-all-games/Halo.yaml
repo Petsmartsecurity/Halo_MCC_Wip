@@ -1,15 +1,20 @@
-# Halo MCC: every supported game (CE, Halo 2, Halo 3, ODST) in one slot, for a real multiworld.
+# Halo MCC: every game that can actually send checks today (CE + Halo 3) in one slot, for a real multiworld.
+#
+# WHY NOT HALO 2 / ODST (audit 2026-12-07, docs/research/experimental-audit.md): their DLL hooks are observe-only. They lock
+# nothing and send no checks, so their locations could never be collected and other players' items placed there would be
+# stuck. Turn them on only after 8.H2.7c (Halo 2) / 8.ODST.B (ODST) ship and pass a playtest. Halo 3 works (locking,
+# completion, chapters; playtest 2026-12-03) but finishing its final mission as a goal has not been played yet.
 #
 # Host checklist (read before generating):
 #   1. Put this fork's halo_mcc.apworld (world_version 1.2.10 or newer) in the host's custom_worlds folder.
-#   2. Halo 2, Halo 3 and ODST are still marked experimental: the host must generate with the environment variable
+#   2. Halo 3 is still marked experimental: the host must generate with the environment variable
 #      HALOAP_EXPERIMENTAL=1 set, or generation stops with an OptionError. (PowerShell: $env:HALOAP_EXPERIMENTAL = "1")
-#      If the host won't do that, set h2_enabled / h3_enabled / odst_enabled to false and play CE only.
+#      If the host won't do that, set h3_enabled to false and play CE only.
 #   3. Reach is not a slot option yet, so it is not part of this seed. Halo 4 is not supported at all ("all games" never includes it).
 #
 # Kill checks exist only for CE today; the kill_* options below change nothing in the other games.
 name: Halo
-description: Halo CE + Halo 2 + Halo 3 + ODST; CE kill checks every 10 kills; effect items on
+description: Halo CE + Halo 3; CE kill checks every 10 kills; effect items on
 game: Halo The Master Chief Collection
 requires:
   version: 0.6.8
@@ -22,9 +27,9 @@ Halo The Master Chief Collection:
 
   # Games
   ce_enabled: true
-  h2_enabled: true
+  h2_enabled: false                 # observe-only in the game: no checks can be sent (see top)
   h3_enabled: true
-  odst_enabled: true
+  odst_enabled: false               # observe-only in the game: no checks can be sent (see top)
   goal_mode: per_game               # finish every game's final mission to win; one_final = one random final for all
 
   # Final missions (defaults: the last mission of each game)

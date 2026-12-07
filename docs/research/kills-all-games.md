@@ -1,0 +1,46 @@
+# Kill checks for every game (CE done; H2, H3, ODST, Reach) - scoping, 2026-12-07
+Scope: user to-do 2026-12-06; "every game" = CE, H2, H3, ODST, Reach (not H4). Read-only inventory; nothing built.
+Sources: CE pipeline `ADR-001` (+Amendments A/B), `ADR-003`, `mcc-ap/apworld/halo_mcc/data/kill_ids.py` (ids, `basis_for`, `scan_basis` 70%), `halo_ce_kill_data.py`,
+`locations.py:92-119`, `mcc_options.py:32-120,380-385`, launcher `kill_tracker.{h,cpp}` (`KillTables`, `MilestoneId`), `PLAN.md` Decisions 2026-11-28 (no more measuring runs).
+Per game: `docs/research/{h2-kill-path,h3-kill-path,odst-base-hooks,reach-scoping 6.2,reach-base-hooks}.md`, `{h2,h3,odst-ap-design,reach}-scoping`, `data/<game>/actors.json`,
+`.claude/skills/halo{1,2}-expert/LESSONS.md`. Commits: DL5 `f643e99`, `4e20c70` (unit_die pre-hooks); ODST `fcf74d6/f5973ae/4de6ec8`; Reach `a3b84ad/ce1da3f/8ecd5af/aa4fa40`.
+
+## 1. Status table
+| Game | Count basis | Kill hook | Hostility rule | Missing | Size | Tier |
+|---|---|---|---|---|---|---|
+| CE | done: measured Normal 10 + Legendary 4 maps, scan fallback; `kill_basis.json` | done: `kill_hook.cpp` (actor_died + actor_erase, variant list, swarm 0xc044c8) | by actor variant from unit team (ADR-003 am. 2; `variant_teams.json`) | nothing | - | - |
+| H3 | `data/halo3/actors.json` (11 maps, `normal_hostile`, `legendary_hostile_est`, fire-team level); no measured run; scan basis applies | `actor_died` 0x560bfc hooked since observe build (`h3_observe.cpp:561` DetourDied logs `kind=` unit_die / ai_kill / unknown, raw actor); `actor_delete` died=0 erase hooked; `unit_die` 0x354f70 DL5c pre-hook (player only) | team from unit/char + init `ai_allegiance` (h3-scoping s3); doubts: sentinel (U), Elites in 050/100, Arbiter betrayal flips (070/100/120), Flood forms spawn by transformation (R) | send KILL/ERASE lines (observer only logs); actor -> character/variant read (layout only partly mapped, R); H3 catalog + identity ADR (squad + fire team); tables; UNCOUNTABLE set; options per game | M | T2 (first gen3 kill send) |
+| H2 | `data/halo2/actors.json` (15 maps, `normal_hostile`/`insane_hostile`); 4 Legendary runs measured (Cairo 115%, Outskirts 92%, Metropolis 102%, Arbiter 67% of scan; PLAN 2026-11-28), no complete Normal basis | `actor_died` 0x624b20 hooked (`h2_observe.cpp:602`, kind via unit_die +0x11F link); script kills reach it when skip_detach=1 (QA M2); `unit_die` DL5b pre-hook | side-relative: Arbiter missions flip Covenant/Spec Ops (halo2 LESSONS 2026-11-2x); 59 squads with no resolvable team stay `unknown` (never default) | same send path as H3; positive script-kill detection at evaluators (h2-kill-path 5.3); per-side hostility per mission; migrated-actor origin (ai_migrate) - count by character not squad; co-op dedupe (QUESTIONS #18, PLAN) ; 8.H2.7c checks still off | M | T2 |
+| ODST | `data/odst/actors.json` (10 maps, Normal hostile e.g. h100 1,603, sc130 1,820; flags U) | `actor_died` 0x5ab420 hooked (`odst_observe.cpp:592`); `unit_die` 0x399750 DL5c; H3 engine family, 31-34/40 bytes identical | Covenant/Prophet(7) hostile, Human friendly; player-vs-team table unread (U); Engineers counted hostile (U); stray `flood` palette rows | hub (h100: 369 script-placed squads, respawn/farming R, cap rule); actor char field is H (raw dwords logged); catalog + game=5 ids; no Complete for hub (Q19) | M | T1 after H3 (row on shared engine), T2 for hub cap |
+| Reach | `data/reach/actors.json` (12 maps; hostile by difficulty, designer vs templated cells 421 vs 759 on m30: double counting, R); scan basis | `actor_died` 0x6aa488 + `actor_delete` hooked in observe (`reach_observe.cpp:567`); ai_kill anchor 0x6aa3a8; `unit_die` 0x489aac DL5d | char team, `null_cov_*`->3, `null_human_*`->2 by tag name (reach-scoping s4, QA M1); vehicle crews/crewless Phantoms/turrets 42% of cells (QUESTIONS #27, default open) | needs 8.REACH.A (no apworld row) and 8.REACH.B (locking/chapters, ADR-007 addendum) first; designer-vs-templated spawn behaviour (R); crew vs vehicle credit | L (incl. A/B) / M (K alone) | T2 |
+
+Hooks already seeing deaths: all four games log `died`/`erase` with kind and raw actor dwords; DL5 `unit_die` pre-hooks add only the PLAYER's death (no actor), useful for filtering but not for counting.
+
+## 2. What to share (ADR-007 style: a row, not a rewrite)
+- **Apworld, one module** `kill_ids.py`: parametrise `game` (1/2/3/5/6) and per-game `mission_no` range (CE 1-10, H2 1-15, H3 1-11, ODST 1-11, Reach 1-12); keep `milestone_cap/ks/scan_basis/basis_for/datapackage_*` verbatim (already game-neutral). New `KILL_GAMES` table: `{game: (digit, max_mission, kill data, basis)}`; `locations.py:92-119` loops over enabled games instead of `CE_KILL_COUNTS`.
+- **Ids unchanged:** keep `1_000_000_000 + game*10^7 + (100+n)*10^4 + k` (milestone), `(200+n)` infection, `n` block for species/squads (ADR-001 s3: local 9000-9999 species). CE = game 1 only, so every existing id is byte-identical (add a golden test pinning all CE ids before the refactor). Max Reach `1,061,129,999` and H2 `1,021,159,999` < 2^31. Game digit 4 stays reserved for H4.
+- **Launcher:** `KillTracker` keyed by (game, mission code); `MilestoneId/InfectionId` take `game`; `KillTables` per game generated by one `tools/shared/gen_launcher_kills.py` (promote from `tools/h1/gen_launcher_kills.py`) that takes a catalog json. `SetConfig(interval, species, infection)` unchanged.
+- **Pipe/DLL:** one `KILL:`/`ERASE:` line shape with a `game` field; gen3 family (H3/ODST/Reach) sends from the existing `DetourDied`/`DetourDelete` via a shared `gen3_kill_logic.h` (classification already in `h3::ClassifyDeath`); H2 reuses its observer; CE `kill_hook.cpp` untouched.
+- **Options:** keep the six `kill_*` names (apply to every enabled game, no per-game duplicates); add only `kill_games` list? (default: all enabled games). `kill_species_checks` needs a per-game species list (CE `CE_KILL_DATA`); default off for new games until telemetry confirms species names.
+- **Data tools:** `tools/shared/build_kill_catalog.py` (from `build_catalog.py`, promotion rule in REGISTRY.md) + per-game `UNCOUNTABLE` sets; gate `<game>-catalog` fresh/append-only per game.
+
+## 3. Recommended order (each ends with `run-gates -Fast`, full gate when C++/packaging touched)
+| Step | Content | Done when | Playtest | Blocked on |
+|---|---|---|---|---|
+| 8.KILL.0 (T2) | ADR-009 (generalised kill identity), `kill_ids.py` game param, launcher `game` in tracker + ids, shared generator; CE output byte-identical | CE id golden + `test_kill_ids_agree` extended to all games; CE seeds byte-identical | no | nothing |
+| 8.H3.K (T2) | H3 catalog (squad+fire team), actor->character read, send KILL/ERASE from gen3 observer, tables, apworld H3 rows (experimental gate stays) | catalog gate; synthetic-log replay through launcher; every id < 2^31; native tests | one measured Normal run + one Legendary (sanity: counted >=59% of scan, kind=unit_die vs ai_kill mix) | 8.KILL.0; H3 stays experimental until its own exit list |
+| 8.H2.K (T2) | same for H2: side-relative hostility, script-kill detection, co-op dedupe, use measured Legendary runs | as above + `unknown` squads excluded | run per side (Arbiter mission) | 8.KILL.0; 8.H2.7c checks/locking turned on; co-op rules (#18) |
+| 8.ODST.K (T1 row, T2 hub cap) | ODST row; hub cap/exclusion rule (h100) | catalog gate; hub cap test | hub session (respawn / farming) | 8.H3.K (shared engine); ODST B locking pending |
+| 8.REACH.K (T2) | Reach catalog (squad name + cell), crew rule, designer-vs-templated | as above | observe sheet kill lines + one mission | 8.REACH.A, 8.REACH.B (ADR-007 addendum, locking); Q27; leaves unreleased until Reach locks |
+No game needs a measuring run to ship (scan basis 70%, PLAN 2026-11-28); playtests only validate and may replace basis. None of H2/H3/ODST/Reach may ship kills before it leaves `HALOAP_EXPERIMENTAL`; kill rows can generate under the gate meanwhile. Reach also needs the CE mission-select filter fix (10 rows) only for UI, not for K.
+
+## 4. Open questions (defaults proposed)
+1. Order after shared step: H3 -> H2 -> ODST -> Reach. Default: yes (H3 playtested, ODST shares engine, Reach not even selectable).
+2. Per-game kill options or one set? Default: one set for all enabled games, per-game basis only.
+3. Species checks and infection checks for new games? Default: milestones only at first; species after a telemetry species list; infection (Flood forms) off (H3/ODST/Reach Flood transformation R).
+4. Script kills (`ai_kill`) and erases: default CE rule (kills yes, `ai_kill` no, hostile erases count, QUESTIONS #5/#9/#11); H2/H3 telemetry must confirm the discriminators first.
+5. Hub (ODST h100) kills: default exclude from checks until a hub session shows respawn behaviour (cap-only alternative).
+6. Reach crewless vehicles/turrets (Q27): default count crew actors only, not the empty vehicle.
+7. Allies killing hostile enemies (vehicle, marines) count: default yes (ADR-001 s6), as CE.
+8. Legendary basis when no measured run: default `max(Normal, scan_basis)` as CE; Heroic = Normal.
+9. Does a kill-check release wait for a games' experimental exit? Default: yes for friends' seeds; generate-only under `HALOAP_EXPERIMENTAL=1` before.
