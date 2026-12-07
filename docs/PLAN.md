@@ -54,7 +54,10 @@ Review tiers: T1 = gates + orchestrator diff read; T2 = T1 + Opus QA (rules in t
       ODST and H2 are observe-only in the DLL (no locking, no checks sent) -> need 8.ODST.B / 8.H2.7c first. **Never put
       H2 or ODST in a real multiworld until then** (their locations can never be collected).
 - [ ] Kill checks for every game (today CE only): plan `docs/research/kills-all-games.md` (8.KILL.0 shared refactor, then
-      8.H3.K, 8.H2.K, 8.ODST.K, 8.REACH.K; 9 open questions with defaults).
+      8.H3.K, 8.H2.K, 8.ODST.K, 8.REACH.K; 9 open questions with defaults). **8.KILL.0 done** (9b0654f, ADR-009, QA GO).
+      8.H3.K must also (8.KILL.0 QA minors): pass the real game at `ap_bridge.cpp:478` (hard-codes CE), give `PROGRESSION_SAFE_CAP`
+      a per-game entry (KeyError with a 2nd game), add ODST/Reach to `GameOfLocation`, and add an apworld test with a 2nd kill game.
+      Halo 3 experimental exit: playtest sheet `playtest/PLAYTEST-h3-release-2026-12-07.md` (seed `playtest/seed-h3-release`).
 
 ## Open steps
 - 4.2 User plays each CE mission once on Normal (ideally Legendary) with telemetry -> `data/h1/telemetry/`; 4.3 tag every

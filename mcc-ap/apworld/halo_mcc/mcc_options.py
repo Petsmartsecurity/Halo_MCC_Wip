@@ -237,7 +237,7 @@ class H2SkullsRequired(Range):
 
 
 class H3Enabled(Toggle):
-    """EXPERIMENTAL, not available in release seeds: Halo 3 support is not in the launcher or the game DLL yet, so
+    """EXPERIMENTAL, not available in release seeds: Halo 3 has mission locking, completion and chapter checks, but its final-mission goal is not playtested yet, so
     generation refuses this option unless the environment variable HALOAP_EXPERIMENTAL=1 is set."""
     display_name = "Enable Halo 3"
     visibility = _H2_VISIBILITY
@@ -263,7 +263,7 @@ class H3FinalMission(Choice):
 
 
 class OdstEnabled(Toggle):
-    """EXPERIMENTAL, not available in release seeds: Halo 3: ODST support is not in the launcher or the game DLL yet, so
+    """EXPERIMENTAL, not available in release seeds: Halo 3: ODST only observes in the game (no mission locking, no checks sent yet), so
     generation refuses this option unless the environment variable HALOAP_EXPERIMENTAL=1 is set."""
     display_name = "Enable Halo 3: ODST"
     visibility = _H2_VISIBILITY

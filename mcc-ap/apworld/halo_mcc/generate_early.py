@@ -53,8 +53,8 @@ def generate_early(world):
     for g in GAMES:
         if g.experimental and on[g.code] and not slot and os.environ.get(EXPERIMENTAL_ENV) != "1":
             what = {"H2": "Halo 2 only observes in the game for now",
-                    "H3": "Halo 3 support is unfinished in the game (no launcher or DLL side yet)",
-                    "ODST": "Halo 3: ODST has no launcher or DLL side yet",
+                    "H3": "Halo 3 has mission locking, completion and chapter checks, but its final-mission goal is not playtested yet",
+                    "ODST": "Halo 3: ODST only observes in the game: no mission locking and no checks are sent yet",
                     "REACH": "Reach only has observe and DeathLink support in the game; no mission locking or checks yet"}[g.code]
             raise OptionError(f"{world.player_name}: {g.enabled} is experimental ({what}) and "
                               f"is not available in release seeds; remove it, or set {EXPERIMENTAL_ENV}=1 to generate a test seed")

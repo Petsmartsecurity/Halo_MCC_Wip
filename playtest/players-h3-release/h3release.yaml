@@ -1,0 +1,21 @@
+# Throwaway slot for the Halo 3 release playtest (experimental-exit, docs/research/experimental-audit.md). Local room only;
+# never reuse this slot name on a real multiworld. Generate with HALOAP_EXPERIMENTAL=1.
+# Sierra 117 is the FINAL mission here: a final has no Access item and opens once every other Halo 3 mission's Access is owned,
+# so all 8 are given. Winning Sierra 117 tests both open paths: D9 (back to the menu although Crows Nest is unlocked) and the goal.
+name: H3Release
+game: Halo The Master Chief Collection
+requires:
+  version: 0.6.8
+Halo The Master Chief Collection:
+  ce_enabled: false
+  h3_enabled: true
+  h3_final_mission: sierra_117
+  start_inventory:
+    Crows Nest Access: 1
+    Tsavo Highway Access: 1
+    The Storm Access: 1
+    Floodgate Access: 1
+    The Ark Access: 1
+    The Covenant Access: 1
+    Cortana Access: 1
+    Halo (Halo 3) Access: 1
