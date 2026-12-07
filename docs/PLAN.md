@@ -42,6 +42,15 @@ Review tiers: T1 = gates + orchestrator diff read; T2 = T1 + Opus QA (rules in t
 4. Halo 2: user session `docs/PLAYTEST.md` "Halo 2 observe-only session"; fold with
    `python -I tools/h2/summarize_telemetry.py <jsonl>`, confirm h2-base-hooks section 9, then 8.H2.7c (locking + checks).
 
+## User to-dos (2026-12-06)
+- [ ] Say in the repo (README, FRIENDS-SETUP, the all-games slot `playtest/multiworld-all-games/Halo.yaml`) that "every game"
+      / "all supported games" does NOT include Halo 4.
+- [ ] Add Halo Reach as a game option in the apworld (`reach_enabled` + final mission; 8.REACH.A row, then locking/checks).
+- [ ] Find out what is still "experimental" about Halo 2, Halo 3 and ODST (the `HALOAP_EXPERIMENTAL=1` gate in
+      `generate_early.py`; its messages look stale, e.g. H3 "no launcher or DLL side yet" after the locking playtest passed)
+      and list what each needs to leave the gate.
+- [ ] Kill checks for every game (today CE only): H2, H3 (8.H3.K), ODST, Reach (K).
+
 ## Open steps
 - 4.2 User plays each CE mission once on Normal (ideally Legendary) with telemetry -> `data/h1/telemetry/`; 4.3 tag every
   catalog row `seen`/`not_seen`/`excluded` (`tools/h1/reachability.py`). Squad/encounter checks (5.2/5.3 remainder, 5.4
