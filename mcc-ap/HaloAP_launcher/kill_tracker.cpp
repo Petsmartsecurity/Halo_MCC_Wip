@@ -5,13 +5,17 @@
 
 namespace haloap {
 
-    KillTracker::KillTracker(KillTables tables) : m_tables(std::move(tables)) {}
+    KillTracker::KillTracker(GameKillTables tables) : m_tables(std::move(tables)) {}
 
-    void KillTracker::OnMissionLoad(const std::string& code) {
+    void KillTracker::OnMissionLoad(int game, const std::string& code) {
         m_seen.clear();
         m_seenSwarm.clear();
-        auto it = m_tables.find(code);
-        m_cur = (it == m_tables.end()) ? nullptr : &it->second;
+        m_cur = nullptr;
+        m_curGame = game;
+        auto g = m_tables.find(game);
+        if (g == m_tables.end()) return;
+        auto it = g->second.find(code);
+        if (it != g->second.end()) m_cur = &it->second;
     }
 
     std::vector<int64_t> KillTracker::OnEvent(const AiEvent& ev) {
@@ -33,10 +37,10 @@ namespace haloap {
             if (m_emitted.insert(id).second) earned.push_back(id);
         };
         int count = Count();
-        int& peak = m_peak[m_cur->missionNo];
+        int& peak = m_peak[{ m_curGame, m_cur->missionNo }];
         if (count > peak) peak = count;
         if (m_interval > 0 && count % m_interval == 0 && count <= kMaxMilestoneCount) {
-            emit(MilestoneId(m_cur->missionNo, count));
+            emit(MilestoneId(m_curGame, m_cur->missionNo, count));
         }
         for (const auto& v : m_cur->variants) {
             if (v.variant != variant) continue;
@@ -56,10 +60,10 @@ namespace haloap {
         if (ev.ekf != 0xFF && (ev.ekf & 0x20)) return earned;  // scripted unit_kill, like CE kills
         if (!m_seenSwarm.insert(ev.unit).second) return earned;  // same form already counted this run
         const int count = SwarmCount();
-        int& peak = m_swarmPeak[m_cur->missionNo];
+        int& peak = m_swarmPeak[{ m_curGame, m_cur->missionNo }];
         if (count > peak) peak = count;
         if (m_infection > 0 && count % m_infection == 0 && count <= kMaxMilestoneCount) {
-            int64_t id = InfectionId(m_cur->missionNo, count);
+            int64_t id = InfectionId(m_curGame, m_cur->missionNo, count);
             if (m_emitted.insert(id).second) earned.push_back(id);
         }
         return earned;
@@ -71,24 +75,21 @@ namespace haloap {
         m_species = species;
         m_emitted.clear();
         std::vector<int64_t> earned;
-        if (m_interval > 0) {
-            for (const auto& [code, table] : m_tables) {
-                auto it = m_peak.find(table.missionNo);
-                if (it == m_peak.end()) continue;
-                for (int k = m_interval; k <= it->second && k <= kMaxMilestoneCount; k += m_interval) {
-                    if (m_emitted.insert(MilestoneId(table.missionNo, k)).second) earned.push_back(MilestoneId(table.missionNo, k));
+        // milestones first, then infection forms; per game, per mission code (the order the CE-only tracker used)
+        auto replay = [&](int every, const std::map<MissionKey, int>& peaks, int64_t (*id)(int, int, int)) {
+            if (every <= 0) return;
+            for (const auto& [game, missions] : m_tables) {
+                for (const auto& [code, table] : missions) {
+                    auto it = peaks.find({ game, table.missionNo });
+                    if (it == peaks.end()) continue;
+                    for (int k = every; k <= it->second && k <= kMaxMilestoneCount; k += every) {
+                        if (m_emitted.insert(id(game, table.missionNo, k)).second) earned.push_back(id(game, table.missionNo, k));
+                    }
                 }
             }
-        }
-        if (m_infection > 0) {
-            for (const auto& [code, table] : m_tables) {
-                auto it = m_swarmPeak.find(table.missionNo);
-                if (it == m_swarmPeak.end()) continue;
-                for (int k = m_infection; k <= it->second && k <= kMaxMilestoneCount; k += m_infection) {
-                    if (m_emitted.insert(InfectionId(table.missionNo, k)).second) earned.push_back(InfectionId(table.missionNo, k));
-                }
-            }
-        }
+        };
+        replay(m_interval, m_peak, MilestoneId);
+        replay(m_infection, m_swarmPeak, InfectionId);
         if (m_species) {
             for (int64_t id : m_speciesSeen) {
                 if (m_emitted.insert(id).second) earned.push_back(id);

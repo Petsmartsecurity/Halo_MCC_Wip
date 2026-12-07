@@ -251,6 +251,15 @@ class TestDataPackageIsOptionIndependent(KillTestBase):
         for name, (_, _, kill_id) in CE_KILL_DATA.items():
             self.assertEqual(names[name], kill_id)
 
+    def test_ce_kill_golden(self):
+        """8.KILL.0 / ADR-009: the data package's kill locations (ids >= 1e9) are byte-identical to before the kill identity
+        was made game-parametric (same digest as tests/test_kill_ids_golden.py, taken from the world's own table)."""
+        import hashlib
+        kills = {n: i for n, i in self.world.location_name_to_id.items() if i >= 1_000_000_000}
+        self.assertEqual(len(kills), 5035)
+        self.assertEqual(hashlib.sha256('\n'.join(f'{n}\t{i}' for n, i in sorted(kills.items())).encode()).hexdigest(),
+                         '3339517084c78ebc137f16b7ec4e2370935713bd9ac7c4bb94ac05dd7d3fa58a')
+
     def test_ids_unique_and_int32(self):
         names = self.world.location_name_to_id
         ids = list(names.values())

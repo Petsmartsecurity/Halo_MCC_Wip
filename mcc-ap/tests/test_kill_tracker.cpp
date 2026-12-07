@@ -22,7 +22,7 @@ static AiEvent Ev(uint32_t ah, int enc, int sq, int variant, bool kill = true, u
     return e;
 }
 
-static KillTables Small() {
+static GameKillTables Small() {
     KillTables t;
     t["m1"] = { 1, { {1, 0}, {1, 1}, {2, 0} },
                 { {"grunt", 201}, {"elite", 202} },
@@ -30,7 +30,7 @@ static KillTables Small() {
                 { 10, 11, 12, 99 },  // hostile countable variants; 50 = marine (friendly), 60 = flood_infection (uncountable)
                 100, 50 };  // killBasis, swarmMax (m1 has infection-form data, m2 has none)
     t["m2"] = { 2, { {1, 0} }, { {"grunt", 302} }, { {10, "grunt"} }, { 10, 99 } };
-    return t;
+    return { { kGameCe, t } };
 }
 
 // Feeds `n` fresh hostile kills (variant 99: hostile, no species) and returns every ID emitted.
@@ -43,9 +43,13 @@ static Ids Feed(KillTracker& k, uint32_t firstHandle, int n, int variant = 99) {
 }
 
 static void TestIdFormula() {
-    CHECK(MilestoneId(1, 25) == 1000000000LL + 10000000LL + 101LL * 10000 + 25);
-    CHECK(MilestoneId(10, 9999) == 1000000000LL + 10000000LL + 110LL * 10000 + 9999);
-    CHECK(MilestoneId(10, 9999) < 2147483647LL);
+    CHECK(MilestoneId(kGameCe, 1, 25) == 1000000000LL + 10000000LL + 101LL * 10000 + 25);
+    CHECK(MilestoneId(kGameCe, 10, 9999) == 1000000000LL + 10000000LL + 110LL * 10000 + 9999);
+    CHECK(MilestoneId(kGameCe, 10, 9999) < 2147483647LL);
+    // 8.KILL.0 golden (pre-refactor sums; tests/test_kill_ids_golden.py pins the same numbers): every CE id unchanged
+    int64_t sumM = 0, sumI = 0;
+    for (int n = 1; n <= 10; ++n) for (int k = 1; k <= 9999; ++k) { sumM += MilestoneId(kGameCe, n, k); sumI += InfectionId(kGameCe, n, k); }
+    CHECK(sumM == 101095889400000LL && sumI == 101195879400000LL);
 }
 
 static SwarmEvent Sw(uint32_t unit, uint32_t ekf = 0) {
@@ -63,35 +67,35 @@ static Ids FeedSwarm(KillTracker& k, uint32_t firstUnit, int n) {
 }
 
 static void TestInfectionFormula() {
-    CHECK(InfectionId(1, 25) == 1000000000LL + 10000000LL + 201LL * 10000 + 25);
-    CHECK(InfectionId(10, 9999) == 1000000000LL + 10000000LL + 210LL * 10000 + 9999);
-    CHECK(InfectionId(10, 9999) < 2147483647LL);
-    CHECK(InfectionId(1, 1) != MilestoneId(1, 1) && InfectionId(1, 1) != MilestoneId(10, 1));
+    CHECK(InfectionId(kGameCe, 1, 25) == 1000000000LL + 10000000LL + 201LL * 10000 + 25);
+    CHECK(InfectionId(kGameCe, 10, 9999) == 1000000000LL + 10000000LL + 210LL * 10000 + 9999);
+    CHECK(InfectionId(kGameCe, 10, 9999) < 2147483647LL);
+    CHECK(InfectionId(kGameCe, 1, 1) != MilestoneId(kGameCe, 1, 1) && InfectionId(kGameCe, 1, 1) != MilestoneId(kGameCe, 10, 1));
 }
 
 static void TestInfectionChecks() {
     KillTracker k(Small());
     k.SetConfig(0, false, 10);
-    k.OnMissionLoad("m1");
-    CHECK((FeedSwarm(k, 1, 25) == Ids{ InfectionId(1, 10), InfectionId(1, 20) }));
+    k.OnMissionLoad(kGameCe, "m1");
+    CHECK((FeedSwarm(k, 1, 25) == Ids{ InfectionId(kGameCe, 1, 10), InfectionId(kGameCe, 1, 20) }));
     CHECK(k.SwarmCount() == 25);
     CHECK(FeedSwarm(k, 1, 5).empty());                     // same unit handles: no recount
     CHECK(k.OnSwarm(Sw(500, 0x20)).empty());               // scripted unit_kill: not counted
     CHECK(k.SwarmCount() == 25);
-    CHECK((FeedSwarm(k, 100, 5) == Ids{ InfectionId(1, 30) }));
+    CHECK((FeedSwarm(k, 100, 5) == Ids{ InfectionId(kGameCe, 1, 30) }));
     // infection forms never touch the kill count or milestones
     CHECK(k.Count() == 0);
     // a mission without swarm data counts nothing
-    k.OnMissionLoad("m2");
+    k.OnMissionLoad(kGameCe, "m2");
     CHECK(FeedSwarm(k, 1, 40).empty());
     CHECK(k.SwarmCount() == 0);
     // a new run of m1 restarts the infection count
-    k.OnMissionLoad("m1");
+    k.OnMissionLoad(kGameCe, "m1");
     CHECK(k.SwarmCount() == 0);
     CHECK(FeedSwarm(k, 1, 10).empty());  // already emitted under this config (de-duplicated)
     // off by default and when 0
     KillTracker z(Small());
-    z.OnMissionLoad("m1");
+    z.OnMissionLoad(kGameCe, "m1");
     CHECK(FeedSwarm(z, 1, 50).empty());
     z.SetConfig(25, true, 0);
     CHECK(FeedSwarm(z, 100, 50).empty());
@@ -99,9 +103,9 @@ static void TestInfectionChecks() {
 
 static void TestInfectionSetConfigAfterKills() {
     KillTracker k(Small());
-    k.OnMissionLoad("m1");
+    k.OnMissionLoad(kGameCe, "m1");
     FeedSwarm(k, 1, 30);                                   // before the slot connected
-    CHECK((k.SetConfig(0, false, 10) == Ids{ InfectionId(1, 10), InfectionId(1, 20), InfectionId(1, 30) }));
+    CHECK((k.SetConfig(0, false, 10) == Ids{ InfectionId(kGameCe, 1, 10), InfectionId(kGameCe, 1, 20), InfectionId(kGameCe, 1, 30) }));
     CHECK(k.SetConfig(0, false, 0).empty());
     k.ResetHistory();
     CHECK(k.SetConfig(0, false, 10).empty());
@@ -111,39 +115,39 @@ static void TestInfectionSetConfigAfterKills() {
 static void TestIntervalMilestones() {
     KillTracker k(Small());
     k.SetConfig(25, false);
-    k.OnMissionLoad("m1");
+    k.OnMissionLoad(kGameCe, "m1");
     Ids got = Feed(k, 1, 60);
-    CHECK((got == Ids{ MilestoneId(1, 25), MilestoneId(1, 50) }));
+    CHECK((got == Ids{ MilestoneId(kGameCe, 1, 25), MilestoneId(kGameCe, 1, 50) }));
     CHECK(k.Count() == 60);
-    CHECK(Feed(k, 100, 15) == Ids{ MilestoneId(1, 75) });
+    CHECK(Feed(k, 100, 15) == Ids{ MilestoneId(kGameCe, 1, 75) });
 }
 
 static void TestIntervalOneAndNone() {
     KillTracker k(Small());
     k.SetConfig(1, false);
-    k.OnMissionLoad("m1");
-    CHECK((Feed(k, 1, 3) == Ids{ MilestoneId(1, 1), MilestoneId(1, 2), MilestoneId(1, 3) }));
+    k.OnMissionLoad(kGameCe, "m1");
+    CHECK((Feed(k, 1, 3) == Ids{ MilestoneId(kGameCe, 1, 1), MilestoneId(kGameCe, 1, 2), MilestoneId(kGameCe, 1, 3) }));
     KillTracker z(Small());
     z.SetConfig(0, false);
-    z.OnMissionLoad("m1");
+    z.OnMissionLoad(kGameCe, "m1");
     CHECK(Feed(z, 1, 80).empty());
     KillTracker d(Small());  // defaults (no SetConfig): nothing emitted either
-    d.OnMissionLoad("m1");
+    d.OnMissionLoad(kGameCe, "m1");
     CHECK(Feed(d, 1, 80).empty());
     KillTracker c(Small());  // out-of-range interval is clamped to 100
     c.SetConfig(500, false);
-    c.OnMissionLoad("m1");
-    CHECK(Feed(c, 1, 100) == Ids{ MilestoneId(1, 100) });
+    c.OnMissionLoad(kGameCe, "m1");
+    CHECK(Feed(c, 1, 100) == Ids{ MilestoneId(kGameCe, 1, 100) });
 }
 
 static void TestSpeciesToggle() {
     KillTracker off(Small());
     off.SetConfig(0, false);
-    off.OnMissionLoad("m1");
+    off.OnMissionLoad(kGameCe, "m1");
     CHECK(off.OnEvent(Ev(1, 1, 0, 10)).empty());  // species off: nothing
     KillTracker k(Small());
     k.SetConfig(0, true);
-    k.OnMissionLoad("m1");
+    k.OnMissionLoad(kGameCe, "m1");
     CHECK(k.OnEvent(Ev(1, 1, 0, 10)) == Ids{ 201 });
     CHECK(k.OnEvent(Ev(2, 1, 0, 10)).empty());       // second grunt: species only once
     CHECK(k.OnEvent(Ev(3, 1, 1, 11)) == Ids{ 202 });
@@ -159,17 +163,17 @@ static void TestIgnored() {
     KillTracker k(Small());
     k.SetConfig(1, true);
     CHECK(k.OnEvent(Ev(1, 1, 0, 10)).empty());  // no mission yet
-    k.OnMissionLoad("m1");
+    k.OnMissionLoad(kGameCe, "m1");
     CHECK(k.OnEvent(Ev(2, 1, 0, 10, true, 0x20)).empty());  // scripted unit_kill
-    CHECK((k.OnEvent(Ev(3, 1, 0, 10, true, 0x40)) == Ids{ MilestoneId(1, 1), 201 }));  // silent kill (0x40) counts
+    CHECK((k.OnEvent(Ev(3, 1, 0, 10, true, 0x40)) == Ids{ MilestoneId(kGameCe, 1, 1), 201 }));  // silent kill (0x40) counts
     CHECK(k.OnEvent(Ev(4, 9, 9, 50)).empty());              // friendly variant (marine), squad irrelevant
     CHECK(k.OnEvent(Ev(5, -1, -1, 50)).empty());
     CHECK(k.OnEvent(Ev(4, 1, 0, 50, false)).empty());       // friendly ERASE, even inside a hostile squad
     CHECK(k.OnEvent(Ev(6, 1, 0, 777)).empty());             // unknown variant: not counted
     CHECK(k.Count() == 1);
-    k.OnMissionLoad("nope");  // unknown mission -> nothing
+    k.OnMissionLoad(kGameCe, "nope");  // unknown mission -> nothing
     CHECK(k.OnEvent(Ev(6, 1, 0, 11)).empty());
-    k.OnMissionLoad("");
+    k.OnMissionLoad(kGameCe, "");
     CHECK(k.OnEvent(Ev(7, 1, 0, 11)).empty());
 }
 
@@ -177,12 +181,12 @@ static void TestIgnored() {
 static void TestCountByActor() {
     KillTracker k(Small());
     k.SetConfig(1, true);
-    k.OnMissionLoad("m1");
+    k.OnMissionLoad(kGameCe, "m1");
     // an actor migrated into an empty destination squad (7,7: not in the hostile squad list) still counts
-    CHECK((k.OnEvent(Ev(1, 7, 7, 10)) == Ids{ MilestoneId(1, 1), 201 }));
+    CHECK((k.OnEvent(Ev(1, 7, 7, 10)) == Ids{ MilestoneId(kGameCe, 1, 1), 201 }));
     // enc/sq = -1 (e.g. a50 hunters) counts
-    CHECK((k.OnEvent(Ev(2, -1, -1, 11)) == Ids{ MilestoneId(1, 2), 202 }));
-    CHECK(k.OnEvent(Ev(3, -1, -1, 12, false)) == Ids{ MilestoneId(1, 3) });  // erase with enc/sq = -1 counts
+    CHECK((k.OnEvent(Ev(2, -1, -1, 11)) == Ids{ MilestoneId(kGameCe, 1, 2), 202 }));
+    CHECK(k.OnEvent(Ev(3, -1, -1, 12, false)) == Ids{ MilestoneId(kGameCe, 1, 3) });  // erase with enc/sq = -1 counts
     // a friendly variant never counts, even sitting in a hostile squad (1,0), dying or erased
     CHECK(k.OnEvent(Ev(4, 1, 0, 50)).empty());
     CHECK(k.OnEvent(Ev(5, 1, 0, 50, false)).empty());
@@ -199,11 +203,11 @@ static void TestCountByActor() {
 static void TestDedupe() {
     KillTracker k(Small());
     k.SetConfig(2, true);
-    k.OnMissionLoad("m1");
+    k.OnMissionLoad(kGameCe, "m1");
     CHECK(k.OnEvent(Ev(7, 1, 0, 10)) == Ids{ 201 });  // first grunt
     CHECK(k.OnEvent(Ev(7, 1, 0, 10)).empty());        // same actor handle: no second count
     CHECK(k.Count() == 1);
-    CHECK((k.OnEvent(Ev(8, 1, 1, 11)) == Ids{ MilestoneId(1, 2), 202 }));  // 2nd kill: milestone, first elite
+    CHECK((k.OnEvent(Ev(8, 1, 1, 11)) == Ids{ MilestoneId(kGameCe, 1, 2), 202 }));  // 2nd kill: milestone, first elite
     CHECK(k.OnEvent(Ev(8, 1, 1, 11)).empty());
 }
 
@@ -211,11 +215,11 @@ static void TestDedupe() {
 static void TestEraseCounts() {
     KillTracker k(Small());
     k.SetConfig(3, true);
-    k.OnMissionLoad("m1");
+    k.OnMissionLoad(kGameCe, "m1");
     CHECK(k.OnEvent(Ev(1, 1, 0, 11, false)) == Ids{ 202 });       // erased elite: species
     CHECK(k.OnEvent(Ev(2, 1, 0, 12, false, 0x20)).empty());      // kill flags are ignored on ERASE: still counts
     CHECK(k.Count() == 2);
-    CHECK(k.OnEvent(Ev(3, 1, 0, 12, false)) == Ids{ MilestoneId(1, 3) });  // 3rd: milestone, from erases alone
+    CHECK(k.OnEvent(Ev(3, 1, 0, 12, false)) == Ids{ MilestoneId(kGameCe, 1, 3) });  // 3rd: milestone, from erases alone
     CHECK(k.OnEvent(Ev(3, 1, 0, 12)).empty());                   // the same actor dying too: no double count
     CHECK(k.OnEvent(Ev(4, 1, 0, 12)).empty());
     CHECK(k.OnEvent(Ev(4, 1, 0, 12, false)).empty());            // ...or erased after dying
@@ -225,52 +229,52 @@ static void TestEraseCounts() {
 static void TestMissionSwitchResetsCount() {
     KillTracker k(Small());
     k.SetConfig(2, true);
-    k.OnMissionLoad("m1");
+    k.OnMissionLoad(kGameCe, "m1");
     CHECK(Feed(k, 1, 1) == Ids{});
     CHECK(k.Count() == 1);
-    k.OnMissionLoad("m2");  // new run: count resets, so m2's 2nd kill is its own milestone 2
+    k.OnMissionLoad(kGameCe, "m2");  // new run: count resets, so m2's 2nd kill is its own milestone 2
     CHECK(k.Count() == 0);
     CHECK(k.OnEvent(Ev(1, 1, 0, 10)) == Ids{ 302 });  // same handle value is a fresh actor in a new run
-    CHECK(k.OnEvent(Ev(2, 1, 0, 99)) == Ids{ MilestoneId(2, 2) });
-    k.OnMissionLoad("m1");  // restart m1: counting restarts from zero
+    CHECK(k.OnEvent(Ev(2, 1, 0, 99)) == Ids{ MilestoneId(kGameCe, 2, 2) });
+    k.OnMissionLoad(kGameCe, "m1");  // restart m1: counting restarts from zero
     CHECK(k.Count() == 0);
-    CHECK(Feed(k, 1, 4) == (Ids{ MilestoneId(1, 2), MilestoneId(1, 4) }));
-    k.OnMissionLoad("m1");  // replay: nothing is returned twice
+    CHECK(Feed(k, 1, 4) == (Ids{ MilestoneId(kGameCe, 1, 2), MilestoneId(kGameCe, 1, 4) }));
+    k.OnMissionLoad(kGameCe, "m1");  // replay: nothing is returned twice
     CHECK(Feed(k, 1, 4).empty());
 }
 
 // Slot options arrive after kills may have started: SetConfig re-evaluates the whole history.
 static void TestSetConfigAfterKills() {
     KillTracker k(Small());
-    k.OnMissionLoad("m1");
+    k.OnMissionLoad(kGameCe, "m1");
     CHECK(k.OnEvent(Ev(1, 1, 0, 10)).empty());
     CHECK(k.OnEvent(Ev(2, 1, 1, 11)).empty());
     Feed(k, 10, 5);
     CHECK(k.Count() == 7);
-    k.OnMissionLoad("m2");
+    k.OnMissionLoad(kGameCe, "m2");
     CHECK(k.OnEvent(Ev(1, 1, 0, 10)).empty());
     CHECK(k.OnEvent(Ev(2, 1, 0, 99)).empty());
     Ids got = k.SetConfig(2, true);
     std::sort(got.begin(), got.end());
-    CHECK((got == Ids{ 201, 202, 302, MilestoneId(1, 2), MilestoneId(1, 4), MilestoneId(1, 6), MilestoneId(2, 2) }));
+    CHECK((got == Ids{ 201, 202, 302, MilestoneId(kGameCe, 1, 2), MilestoneId(kGameCe, 1, 4), MilestoneId(kGameCe, 1, 6), MilestoneId(kGameCe, 2, 2) }));
     CHECK(k.SetConfig(2, true).size() == got.size());     // a repeat re-evaluates everything (caller de-dups)
     CHECK(k.OnEvent(Ev(3, 1, 0, 99)).empty());           // m2 count 3: not a multiple
-    CHECK(k.OnEvent(Ev(4, 1, 0, 99)) == Ids{ MilestoneId(2, 4) });
+    CHECK(k.OnEvent(Ev(4, 1, 0, 99)) == Ids{ MilestoneId(kGameCe, 2, 4) });
     Ids other = k.SetConfig(5, false);                    // a different seed: only 5-multiples, no species
-    CHECK(other == Ids{ MilestoneId(1, 5) });             // peaks are 7 (m1) and 4 (m2)
+    CHECK(other == Ids{ MilestoneId(kGameCe, 1, 5) });             // peaks are 7 (m1) and 4 (m2)
     CHECK(k.SetConfig(0, false).empty());
 }
 
 // QA 5.4 m2: a different seed connecting must not be credited with kills made for the old one.
 static void TestResetHistory() {
     KillTracker k(Small());
-    k.OnMissionLoad("m1");
+    k.OnMissionLoad(kGameCe, "m1");
     Feed(k, 1, 4);
     k.OnEvent(Ev(50, 1, 0, 10));                         // a grunt: species 201 seen
     CHECK(k.SetConfig(2, true).size() == 3);             // 2, 4 and species
     k.ResetHistory();
     CHECK(k.SetConfig(2, true).empty());                 // new seed: nothing from before
-    CHECK(Feed(k, 100, 1) == Ids{ MilestoneId(1, 6) });  // the current run's count carries on
+    CHECK(Feed(k, 100, 1) == Ids{ MilestoneId(kGameCe, 1, 6) });  // the current run's count carries on
 }
 
 static void TestRealA10Table() {
@@ -289,9 +293,9 @@ static void TestRealA10Table() {
     for (const char* code : { "a10", "a30", "a50", "b30", "b40", "c10", "c20", "c40", "d20", "d40" }) {
         CHECK(t.at(code).missionNo == ++expectNo);
     }
-    KillTracker k(GetKillTables());
+    KillTracker k(GameKillTables{ { kGameCe, GetKillTables() } });
     k.SetConfig(25, true);
-    k.OnMissionLoad("a10");
+    k.OnMissionLoad(kGameCe, "a10");
     // a10 squad (1,0) is hostile; variant 2655 = grunt, 2419 = elite.
     Ids got;
     uint32_t ah = 1;
@@ -301,8 +305,33 @@ static void TestRealA10Table() {
     feed(2419);
     CHECK(got.size() == 2 && got[1] == 1010019003);  // first elite
     while (k.Count() < 50) feed(2655);
-    CHECK((got == Ids{ 1010019004, 1010019003, MilestoneId(1, 25), MilestoneId(1, 50) }));
-    CHECK(MilestoneId(1, 25) == 1011010025LL);
+    CHECK((got == Ids{ 1010019004, 1010019003, MilestoneId(kGameCe, 1, 25), MilestoneId(kGameCe, 1, 50) }));
+    CHECK(MilestoneId(kGameCe, 1, 25) == 1011010025LL);
+}
+
+// ADR-009: tables are keyed by (game, mission); the same mission_no in two games counts and emits separately. The second
+// game here is synthetic (a test table, not game data): the tracker treats every game digit alike.
+static void TestGameKeyed() {
+    CHECK(MilestoneId(kGameH2, 15, 9999) == 1021159999LL && MilestoneId(kGameReach, 12, 9999) == 1061129999LL);
+    CHECK(InfectionId(kGameH3, 11, 9999) == 1032119999LL && InfectionId(kGameOdst, 11, 1) == 1052110001LL);
+    CHECK(MilestoneId(kGameReach, 12, 9999) < 2147483647LL);
+    CHECK(MilestoneId(kGameCe, 1, 1) != MilestoneId(kGameH3, 1, 1) && MilestoneId(kGameH3, 1, 1) != MilestoneId(kGameH2, 1, 1));
+    GameKillTables g = Small();
+    KillTables other;
+    other["x1"] = { 1, {}, {}, {}, { 99 }, 40, 20 };  // mission_no 1 again, in game H3
+    g[kGameH3] = other;
+    KillTracker k(g);
+    k.SetConfig(2, false, 5);
+    k.OnMissionLoad(kGameH3, "x1");
+    CHECK((Feed(k, 1, 4) == Ids{ MilestoneId(kGameH3, 1, 2), MilestoneId(kGameH3, 1, 4) }));
+    k.OnMissionLoad(kGameCe, "x1");  // a code of another game: unknown here, nothing counts
+    CHECK(Feed(k, 100, 4).empty() && k.Count() == 0);
+    k.OnMissionLoad(kGameCe, "m1");
+    CHECK((Feed(k, 200, 2) == Ids{ MilestoneId(kGameCe, 1, 2) }));
+    k.OnMissionLoad(kGameReach, "m1");  // a game with no table: nothing counts
+    CHECK(Feed(k, 300, 2).empty());
+    // a changed config replays each game's own peak, CE first (map order = game digit)
+    CHECK((k.SetConfig(2, false, 0) == Ids{ MilestoneId(kGameCe, 1, 2), MilestoneId(kGameH3, 1, 2), MilestoneId(kGameH3, 1, 4) }));
 }
 
 int main() {
@@ -321,6 +350,7 @@ int main() {
     TestSetConfigAfterKills();
     TestResetHistory();
     TestRealA10Table();
+    TestGameKeyed();
     std::printf("kill-tracker tests: %d checks, %d failed\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;
 }

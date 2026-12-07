@@ -55,7 +55,7 @@ namespace haloap {
         }
     }
 
-    APBridge::APBridge() : m_killTracker(std::make_unique<KillTracker>(GetKillTables())), m_deathPolicy([] {
+    APBridge::APBridge() : m_killTracker(std::make_unique<KillTracker>(GameKillTables{ { kGameCe, GetKillTables() } })), m_deathPolicy([] {
             std::random_device rd;
             return MakeRunId((static_cast<uint64_t>(rd()) << 32) ^ rd() ^ static_cast<uint64_t>(std::chrono::steady_clock::now().time_since_epoch().count()));
         }()) {}
@@ -344,7 +344,7 @@ namespace haloap {
             SyncDeathMission();
             {
                 std::lock_guard<std::mutex> lock(m_killMutex);
-                m_killTracker->OnMissionLoad("");
+                m_killTracker->OnMissionLoad(kGameCe, "");
             }
             auto mission = GameProgress::ByCode(missionCode);
             if (!mission) {
@@ -475,7 +475,7 @@ namespace haloap {
             {
                 std::lock_guard<std::mutex> lock(m_killMutex);
                 // new run: per-run kill count resets; a Halo 2 mission has no kill table, so track nothing
-                m_killTracker->OnMissionLoad(GameProgress::IsH2Code(m_mission) || GameProgress::IsH3Code(m_mission) ? "" : m_mission);
+                m_killTracker->OnMissionLoad(kGameCe, GameProgress::IsH2Code(m_mission) || GameProgress::IsH3Code(m_mission) ? "" : m_mission);
             }
             std::cout << "[launcher] Map: " << m_mission << "\n";
             return true;

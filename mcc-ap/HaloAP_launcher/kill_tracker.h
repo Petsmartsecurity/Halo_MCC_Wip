@@ -9,11 +9,12 @@
 #include <map>
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace haloap {
 
-    // Per-mission tables; produced by tools/h1/gen_launcher_kills.py (Data/kill_map.h) or injected by tests.
+    // Per-mission tables; produced by tools/shared/gen_launcher_kills.py (Data/kill_map.h, CE: via tools/h1/gen_launcher_kills.py) or injected by tests.
     struct SquadKey { int enc; int sq; };
     struct SpeciesLoc { const char* species; int64_t id; };
     struct VariantSpecies { int variant; const char* species; };  // variant = tag index (var & 0xFFFF)
@@ -32,22 +33,27 @@ namespace haloap {
         int killBasis{ 0 };
         int swarmMax{ 0 };
     };
-    using KillTables = std::map<std::string, MissionKillTable>;
+    using KillTables = std::map<std::string, MissionKillTable>;      // one game's missions, by mission code
+    using GameKillTables = std::map<int, KillTables>;                 // game digit (kGameCe ...) -> its missions (ADR-009)
 
-    // Milestone location ID for "kill count `count` in mission `missionNo`" (ADR-001 Amendment A). A formula, not a
-    // table: the apworld's data/kill_ids.py milestone_id() is the same thing, and tests/test_kill_ids_agree.py
-    // fails if the constants drift.
+    // Milestone location ID for "kill count `count` in mission `missionNo` of `game`" (ADR-001 Amendment A, ADR-009). A
+    // formula, not a table: the apworld's data/kill_ids.py milestone_id() is the same thing, and
+    // tests/test_kill_ids_agree.py fails if the constants drift. Game digits: CE 1, H2 2, H3 3, (H4 4 reserved), ODST 5, Reach 6.
     constexpr int64_t kKillBase = 1000000000LL;
-    constexpr int64_t kGameCe = 1;
+    constexpr int kGameCe = 1;
+    constexpr int kGameH2 = 2;
+    constexpr int kGameH3 = 3;
+    constexpr int kGameOdst = 5;
+    constexpr int kGameReach = 6;
     constexpr int kMaxMilestoneCount = 9999;
-    constexpr int64_t MilestoneId(int missionNo, int count) {
-        return kKillBase + kGameCe * 10000000LL + static_cast<int64_t>(100 + missionNo) * 10000LL + count;
+    constexpr int64_t MilestoneId(int game, int missionNo, int count) {
+        return kKillBase + static_cast<int64_t>(game) * 10000000LL + static_cast<int64_t>(100 + missionNo) * 10000LL + count;
     }
 
-    // Infection-form check ID for "infection form kill count `count` in mission `missionNo`" (ADR-001 Amendment B):
+    // Infection-form check ID for "infection form kill count `count` in mission `missionNo` of `game`" (ADR-001 Amendment B):
     // its own block (200 + mission_no) so it can never meet a species (mission_no) or milestone (100 + mission_no) block.
-    constexpr int64_t InfectionId(int missionNo, int count) {
-        return kKillBase + kGameCe * 10000000LL + static_cast<int64_t>(200 + missionNo) * 10000LL + count;
+    constexpr int64_t InfectionId(int game, int missionNo, int count) {
+        return kKillBase + static_cast<int64_t>(game) * 10000000LL + static_cast<int64_t>(200 + missionNo) * 10000LL + count;
     }
 
     // Not thread-safe; the caller serializes access.
@@ -64,7 +70,7 @@ namespace haloap {
     // Within one config, each location ID is returned at most once (PendingChecks de-dups across restarts).
     class KillTracker {
     public:
-        explicit KillTracker(KillTables tables);
+        explicit KillTracker(GameKillTables tables);
 
         // Slot settings: milestone every `interval` counted kills (0 = none; clamped to 0..100) and whether the
         // species checks are on. Defaults (0, false) emit nothing. Returns every ID earned so far under the new
@@ -76,8 +82,8 @@ namespace haloap {
         // run's count is kept: those kills happen in the new seed's session from here on.
         void ResetHistory() { m_peak.clear(); m_swarmPeak.clear(); m_speciesSeen.clear(); m_emitted.clear(); }
 
-        // Starts a new run of `code`. Empty or unknown code: nothing is tracked until the next valid load.
-        void OnMissionLoad(const std::string& code);
+        // Starts a new run of mission `code` of `game`. Empty or unknown (game, code): nothing is tracked until the next valid load.
+        void OnMissionLoad(int game, const std::string& code);
 
         // Newly earned location IDs for this event (usually empty).
         std::vector<int64_t> OnEvent(const AiEvent& ev);
@@ -91,12 +97,14 @@ namespace haloap {
         int Count() const { return static_cast<int>(m_seen.size()); }
 
     private:
-        KillTables m_tables;
+        GameKillTables m_tables;
         const MissionKillTable* m_cur{ nullptr };
+        int m_curGame{ 0 };
         std::set<uint32_t> m_seen;                 // actor handles counted this run
         std::set<uint32_t> m_seenSwarm;            // infection-form unit handles counted this run
-        std::map<int, int> m_swarmPeak;            // mission_no -> highest infection count reached in any run
-        std::map<int, int> m_peak;                 // mission_no -> highest count reached in any run
+        using MissionKey = std::pair<int, int>;    // (game digit, mission_no)
+        std::map<MissionKey, int> m_swarmPeak;     // -> highest infection count reached in any run
+        std::map<MissionKey, int> m_peak;          // -> highest count reached in any run
         std::set<int64_t> m_speciesSeen;           // species location IDs whose first kill happened (any run)
         std::set<int64_t> m_emitted;               // IDs returned since the last SetConfig
         int m_interval{ 0 };

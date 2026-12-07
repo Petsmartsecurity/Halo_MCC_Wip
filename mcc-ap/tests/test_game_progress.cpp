@@ -147,18 +147,18 @@ static void TestEarlyCompletions() {
 }
 
 static void TestKillTrackerIgnoresH2() {
-    KillTracker k(GetKillTables());
+    KillTracker k(GameKillTables{ { kGameCe, GetKillTables() } });
     k.SetConfig(1, true);
     AiEvent e{};
     e.kill = true; e.ah = 1; e.var = 0xE0000000u | 2419; e.living = 0; e.total = 1; e.el = 1; e.et = 1;
-    k.OnMissionLoad("a10");
+    k.OnMissionLoad(kGameCe, "a10");
     CHECK(!k.OnEvent(e).empty());
     // what the bridge does for an H2 mission: tracker reset with an empty code, nothing counts
     const std::string h2 = "03a_oldmombasa";
-    k.OnMissionLoad(GameProgress::IsH2Code(h2) ? "" : h2);
+    k.OnMissionLoad(kGameCe, GameProgress::IsH2Code(h2) ? "" : h2);
     e.ah = 2;
     CHECK(k.OnEvent(e).empty() && k.Count() == 0);
-    k.OnMissionLoad(h2);  // even handed the code directly: no CE table
+    k.OnMissionLoad(kGameCe, h2);  // even handed the code directly: no CE table
     CHECK(k.OnEvent(e).empty() && k.Count() == 0);
 }
 
@@ -179,7 +179,7 @@ static void TestGameOfLocation() {
     CHECK(GameProgress::GameOfLocation(1'030'000'000LL) == Game::H3 && GameProgress::GameOfLocation(1'039'999'999LL) == Game::H3);
     CHECK(!GameProgress::GameOfLocation(1'040'000'000LL) && !GameProgress::GameOfLocation(1'070'000'000LL));
     // agrees with the real kill IDs the launcher produces
-    CHECK(GameProgress::GameOfLocation(MilestoneId(10, 7)) == Game::CE && GameProgress::GameOfLocation(InfectionId(3, 2)) == Game::CE);
+    CHECK(GameProgress::GameOfLocation(MilestoneId(kGameCe, 10, 7)) == Game::CE && GameProgress::GameOfLocation(InfectionId(kGameCe, 3, 2)) == Game::CE);
 }
 
 static const std::set<int64_t> kMissing = { 101000, 102011, 1'010'110'005LL, 202000, 215011, 1'020'110'001LL, 1, 300001 };

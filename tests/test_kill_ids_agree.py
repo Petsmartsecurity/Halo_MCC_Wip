@@ -25,7 +25,7 @@ def launcher_formula():
     base = int(re.search(r'kKillBase = (\d+)LL', h).group(1))
     game = int(re.search(r'kGameCe = (\d+);', h).group(1))
     maxk = int(re.search(r'kMaxMilestoneCount = (\d+);', h).group(1))
-    body = re.search(r'MilestoneId\(int missionNo, int count\) \{\s*return ([^;]+);', h).group(1)
+    body = re.search(r'MilestoneId\(int game, int missionNo, int count\) \{\s*return ([^;]+);', h).group(1)
     mult = re.search(r'\(100 \+ missionNo\)\) \* (\d+)LL|static_cast<int64_t>\(100 \+ missionNo\) \* (\d+)LL', body)
     return base, game, maxk, body, mult
 
@@ -91,7 +91,7 @@ class KillIdsAgree(unittest.TestCase):
     def test_milestone_formula_constants_match_launcher(self):
         base, game, maxk, body, mult = launcher_formula()
         self.assertEqual((base, game, maxk), (self.ids.KILL_BASE, self.ids.GAME_CE, self.ids.MAX_K))
-        self.assertIn('kKillBase + kGameCe * 10000000LL', body)
+        self.assertIn('kKillBase + static_cast<int64_t>(game) * 10000000LL', body)
         self.assertRegex(body.strip(), r'\* 10000LL \+ count$', 'MilestoneId must end in "* 10000LL + count"')
         self.assertIsNotNone(mult, body)
         self.assertEqual(int(mult.group(1) or mult.group(2)), 10000)
@@ -100,6 +100,21 @@ class KillIdsAgree(unittest.TestCase):
             for k in (1, 2, 25, 100, 540, 9999):
                 launcher = base + game * 10000000 + (100 + no) * 10000 + k
                 self.assertEqual(launcher, self.ids.milestone_id(no, k))
+
+    def test_game_digits_agree(self):
+        """ADR-009: the launcher's game digits == the apworld's (CE 1, H2 2, H3 3, ODST 5, Reach 6; 4 reserved for H4), and the
+        apworld's KILL_GAMES has only the games that have kill data (CE)."""
+        h = (ROOT / 'mcc-ap/HaloAP_launcher/kill_tracker.h').read_text(encoding='utf-8')
+        launcher = {n: int(v) for n, v in re.findall(r'constexpr int (kGame\w+) = (\d+);', h)}
+        self.assertEqual(launcher, {'kGameCe': self.ids.GAME_CE, 'kGameH2': self.ids.GAME_H2, 'kGameH3': self.ids.GAME_H3,
+                                    'kGameOdst': self.ids.GAME_ODST, 'kGameReach': self.ids.GAME_REACH})
+        self.assertEqual(sorted(launcher.values()), [1, 2, 3, 5, 6])
+        self.assertEqual(self.ids.GAME_H4, 4)
+        self.assertEqual({c: (g.digit, g.max_mission) for c, g in self.ids.KILL_GAMES.items()}, {'CE': (1, 10)})
+        with self.assertRaises(ValueError):
+            self.ids.milestone_id(1, 1, self.ids.GAME_H3)   # no kill data for H3 yet
+        with self.assertRaises(ValueError):
+            self.ids.milestone_id(11, 1)                    # CE has 10 missions
 
     def test_launcher_mission_numbers_match_catalog_order(self):
         h = (ROOT / 'mcc-ap/HaloAP_launcher/Data/kill_map.h').read_text(encoding='utf-8')
@@ -134,8 +149,8 @@ class KillIdsAgree(unittest.TestCase):
     def test_infection_formula_matches_launcher(self):
         """ADR-001 Amendment B: infection-form IDs, apworld formula == launcher InfectionId, own block (200 + mission_no)."""
         h = (ROOT / 'mcc-ap/HaloAP_launcher/kill_tracker.h').read_text(encoding='utf-8')
-        body = re.search(r'InfectionId\(int missionNo, int count\) \{\s*return ([^;]+);', h).group(1)
-        self.assertIn('kKillBase + kGameCe * 10000000LL', body)
+        body = re.search(r'InfectionId\(int game, int missionNo, int count\) \{\s*return ([^;]+);', h).group(1)
+        self.assertIn('kKillBase + static_cast<int64_t>(game) * 10000000LL', body)
         self.assertRegex(body, r'200 \+ missionNo\) \* 10000LL \+ count$')
         base, game, _maxk, _body, _mult = launcher_formula()
         for no in range(1, 11):

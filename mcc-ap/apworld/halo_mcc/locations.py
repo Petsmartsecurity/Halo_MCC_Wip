@@ -8,9 +8,13 @@ from .data.haloreach_location_data import REACH_CHAPTERS
 from .games import GAMES
 from .data.halo2_skull_data import H2_SKULLS
 from .data.halo_ce_kill_data import CE_KILL_DATA, CE_KILL_COUNTS, CE_KILL_BASIS, CE_KILL_BASIS_LEGENDARY
-from .data.kill_ids import (basis_for, datapackage_milestone_max_k, infection_id, infection_ks, infection_name,
+from .data.kill_ids import (basis_for, datapackage_milestone_max_k, infection_id, infection_ks, infection_name, KILL_GAMES,
                             milestone_cap, milestone_id, PROGRESSION_SAFE_CAP, milestone_ks, milestone_name, MAX_PERCENT)
 from .data.levels import LEVEL_DATA
+
+# Per-game kill data (ADR-009), keyed like kill_ids.KILL_GAMES: (species table, {mission: (no, normal, legendary)},
+# {mission: (no, basis, swarm)}, {mission: legendary basis}). A new game is a row in both tables; only CE has data.
+KILL_DATA = {"CE": (CE_KILL_DATA, CE_KILL_COUNTS, CE_KILL_BASIS, CE_KILL_BASIS_LEGENDARY)}
 
 #create our own location object that gets everything from the base location object and change game
 class MCCLocation(Location):
@@ -30,14 +34,15 @@ def get_location_name_to_id():
         **{name: loc_id for name, (_, loc_id) in REACH_CHAPTERS.items()},
         # always present: the data package must not depend on options
         # species checks, and every milestone k = 1..max for every mission (the largest any option combination can ask for)
-        **{name: kill_id for name, (_, _, kill_id) in CE_KILL_DATA.items()},
-        **{milestone_name(level, k): milestone_id(mission_no, k)
-           for level, (mission_no, normal, insane) in CE_KILL_COUNTS.items()
-           for k in range(1, datapackage_milestone_max_k(normal, insane, CE_KILL_BASIS[level][1],
-                                                     CE_KILL_BASIS_LEGENDARY[level]) + 1)},
+        **{name: kill_id for species, _, _, _ in KILL_DATA.values() for name, (_, _, kill_id) in species.items()},
+        **{milestone_name(level, k): milestone_id(mission_no, k, KILL_GAMES[code].digit)
+           for code, (_, counts, basis, legendary) in KILL_DATA.items()
+           for level, (mission_no, normal, insane) in counts.items()
+           for k in range(1, datapackage_milestone_max_k(normal, insane, basis[level][1], legendary[level]) + 1)},
         # infection-form checks (ADR-001 Amendment B): every k any seed can ask for, in missions with swarm data
-        **{infection_name(level, k): infection_id(mission_no, k)
-           for level, (mission_no, _measured, swarm) in CE_KILL_BASIS.items()
+        **{infection_name(level, k): infection_id(mission_no, k, KILL_GAMES[code].digit)
+           for code, (_, _, basis, _) in KILL_DATA.items()
+           for level, (mission_no, _measured, swarm) in basis.items()
            for k in range(1, milestone_cap(swarm, MAX_PERCENT) + 1)},
     }
     return location_map
@@ -97,31 +102,35 @@ def create_locations(world):
                 location = MCCLocation(world.player, f"{data.level} - {location}", data.id, region)
                 region.locations.append(location)
 
-        # kill checks live in their mission's region, so they follow that mission's access
-        # (the goal mission has no "Complete" location, but its kill checks are still created)
-        interval = world.options.kill_milestone_interval.value
-        percent = world.options.kill_milestone_max_percent.value
-        progression = world.options.kill_milestone_progression_percent.value
-        difficulty = world.options.kill_difficulty.current_key
-        infection = world.options.kill_infection_interval.value
-        for level, (mission_no, normal, insane) in CE_KILL_COUNTS.items():
+    # kill checks live in their mission's region, so they follow that mission's access
+    # (the goal mission has no "Complete" location, but its kill checks are still created)
+    interval = world.options.kill_milestone_interval.value
+    percent = world.options.kill_milestone_max_percent.value
+    progression = world.options.kill_milestone_progression_percent.value
+    difficulty = world.options.kill_difficulty.current_key
+    infection = world.options.kill_infection_interval.value
+    for code, (species, counts, basis, legendary) in KILL_DATA.items():
+        if not gameSettings[code]:
+            continue
+        digit = KILL_GAMES[code].digit
+        for level, (mission_no, normal, insane) in counts.items():
             region = world.get_region(level)
             # the measured per-run count of this mission (kill_basis.json; Legendary measured where a complete run
             # exists); see kill_ids.basis_for for the provisional Heroic / Legendary rules
-            count = basis_for(difficulty, normal, insane, CE_KILL_BASIS[level][1], CE_KILL_BASIS_LEGENDARY[level])
+            count = basis_for(difficulty, normal, insane, basis[level][1], legendary[level])
             for k in milestone_ks(count, interval, percent):
-                loc = MCCLocation(world.player, milestone_name(level, k), milestone_id(mission_no, k), region)
+                loc = MCCLocation(world.player, milestone_name(level, k), milestone_id(mission_no, k, digit), region)
                 # The per-mission count restarts every run, and a player who skips sections ends below the measured
                 # count, so milestones above `progression` percent hold no progression (filler only; QA 5.4 M1)
                 if k > min(milestone_cap(count, progression), PROGRESSION_SAFE_CAP[level]):
                     loc.progress_type = LocationProgressType.EXCLUDED
                 region.locations.append(loc)
             # Flood infection forms: only missions with swarm data; never progression (the numbers vary with play style)
-            for k in infection_ks(CE_KILL_BASIS[level][2], infection):
-                loc = MCCLocation(world.player, infection_name(level, k), infection_id(mission_no, k), region)
+            for k in infection_ks(basis[level][2], infection):
+                loc = MCCLocation(world.player, infection_name(level, k), infection_id(mission_no, k, digit), region)
                 loc.progress_type = LocationProgressType.EXCLUDED
                 region.locations.append(loc)
         if world.options.kill_species_checks.value:
-            for name, (level, _, kill_id) in CE_KILL_DATA.items():
+            for name, (level, _, kill_id) in species.items():
                 region = world.get_region(level)
                 region.locations.append(MCCLocation(world.player, name, kill_id, region))

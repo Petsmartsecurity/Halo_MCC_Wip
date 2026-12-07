@@ -5,26 +5,44 @@ A milestone's identity is (mission, kill count k), so any interval maps onto the
 Infection-form checks (Flood swarm deaths, Amendment B) have their own block, so they can never meet a milestone or species ID:
     id = 1_000_000_000 + game*10_000_000 + (200 + mission_no)*10_000 + k
 The launcher (HaloAP_launcher/kill_tracker.h, MilestoneId / InfectionId) uses the same formulas; tests/test_kill_ids_agree.py
-fails if either side drifts. mission_no is 1..10 in campaign order (a10, a30, a50, b30, b40, c10, c20, c40, d20, d40).
+fails if either side drifts. game = digit of KILL_GAMES (CE 1; ADR-009), mission_no is 1..KILL_GAMES max in campaign order (CE: a10, a30, a50, b30, b40, c10, c20, c40, d20, d40).
 """
+from typing import NamedTuple
 
 KILL_BASE = 1_000_000_000
-GAME_CE = 1
+GAME_STRIDE = 10_000_000
+GAME_CE, GAME_H2, GAME_H3, GAME_H4, GAME_ODST, GAME_REACH = 1, 2, 3, 4, 5, 6  # ADR-009; H4 digit reserved, never used
 MAX_K = 9999
 DATAPACKAGE_PERCENT = 90  # the largest kill_milestone_max_percent EVER offered (Amendment A); the data package may only grow
 MAX_PERCENT = 80          # the largest kill_milestone_max_percent / infection cap offered now (PLAN 6.R)
 
 
-def milestone_id(mission_no: int, k: int) -> int:
-    if not (1 <= mission_no <= 10 and 1 <= k <= MAX_K):
-        raise ValueError(f"milestone out of range: mission {mission_no}, k {k}")
-    return KILL_BASE + GAME_CE * 10_000_000 + (100 + mission_no) * 10_000 + k
+class KillGame(NamedTuple):
+    digit: int         # the game digit of the id formula
+    max_mission: int   # mission_no runs 1..max_mission in campaign order (the block is (100|200 + mission_no))
 
 
-def infection_id(mission_no: int, k: int) -> int:
-    if not (1 <= mission_no <= 10 and 1 <= k <= MAX_K):
-        raise ValueError(f"infection check out of range: mission {mission_no}, k {k}")
-    return KILL_BASE + GAME_CE * 10_000_000 + (200 + mission_no) * 10_000 + k
+# Games that have kill checks: code (games.py) -> identity. A new game is one row here plus its data in locations.KILL_DATA
+# (ADR-009; mission ranges planned: H2 15, H3 11, ODST 11, Reach 12). Only CE has data so far.
+KILL_GAMES = {"CE": KillGame(GAME_CE, 10)}
+
+
+def _check(kind: str, mission_no: int, k: int, game: int) -> None:
+    top = next((g.max_mission for g in KILL_GAMES.values() if g.digit == game), None)
+    if top is None:
+        raise ValueError(f"{kind}: game {game} has no kill checks")
+    if not (1 <= mission_no <= top and 1 <= k <= MAX_K):
+        raise ValueError(f"{kind} out of range: game {game}, mission {mission_no}, k {k}")
+
+
+def milestone_id(mission_no: int, k: int, game: int = GAME_CE) -> int:
+    _check("milestone", mission_no, k, game)
+    return KILL_BASE + game * GAME_STRIDE + (100 + mission_no) * 10_000 + k
+
+
+def infection_id(mission_no: int, k: int, game: int = GAME_CE) -> int:
+    _check("infection check", mission_no, k, game)
+    return KILL_BASE + game * GAME_STRIDE + (200 + mission_no) * 10_000 + k
 
 
 def infection_name(mission: str, k: int) -> str:
