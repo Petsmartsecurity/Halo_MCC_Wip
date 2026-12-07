@@ -1,0 +1,60 @@
+# Halo MCC: every supported game (CE, Halo 2, Halo 3, ODST) in one slot, for a real multiworld.
+#
+# Host checklist (read before generating):
+#   1. Put this fork's halo_mcc.apworld (world_version 1.2.10 or newer) in the host's custom_worlds folder.
+#   2. Halo 2, Halo 3 and ODST are still marked experimental: the host must generate with the environment variable
+#      HALOAP_EXPERIMENTAL=1 set, or generation stops with an OptionError. (PowerShell: $env:HALOAP_EXPERIMENTAL = "1")
+#      If the host won't do that, set h2_enabled / h3_enabled / odst_enabled to false and play CE only.
+#   3. Reach is not a slot option yet, so it is not part of this seed.
+#
+# Kill checks exist only for CE today; the kill_* options below change nothing in the other games.
+name: Halo
+description: Halo CE + Halo 2 + Halo 3 + ODST; CE kill checks every 10 kills; effect items on
+game: Halo The Master Chief Collection
+requires:
+  version: 0.6.8
+  game:
+    Halo The Master Chief Collection: 1.2.10
+
+Halo The Master Chief Collection:
+  progression_balancing: 50
+  accessibility: full
+
+  # Games
+  ce_enabled: true
+  h2_enabled: true
+  h3_enabled: true
+  odst_enabled: true
+  goal_mode: per_game               # finish every game's final mission to win; one_final = one random final for all
+
+  # Final missions (defaults: the last mission of each game)
+  ce_final_mission: the_maw
+  h2_final_mission: the_great_journey
+  h3_final_mission: halo
+  odst_final_mission: coastal_highway
+
+  # Skulls
+  skullsanity: non_scoring          # CE: scoring skulls on, the others unlock as items
+  skulls_required: 8
+  h2_skullsanity: "off"
+  h2_legendary_skulls: false
+
+  # ODST extras (more checks if true)
+  odst_beacon_checks: false
+  odst_audio_log_checks: false
+
+  # CE kill checks
+  kill_milestone_interval: 10       # a check every 10 kills in a mission
+  kill_milestone_max_percent: 80
+  kill_milestone_progression_percent: 50
+  kill_difficulty: legendary        # match the difficulty you will play CE on (normal / heroic / legendary)
+  kill_species_checks: false
+  kill_infection_interval: 0
+
+  # Filler
+  effect_items: true
+  trap_percentage: 20
+
+  # DeathLink: off by default (it affects the other players). If on, every player needs launcher 1.2.13+.
+  death_link: false
+  death_link_amnesty: 1
