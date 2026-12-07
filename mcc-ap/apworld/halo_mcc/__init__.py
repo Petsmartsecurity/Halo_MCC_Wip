@@ -27,7 +27,7 @@ class MCCWorld(World):
     starting_mission:str
     finals: dict[str, str]        # game code -> final mission, "" when the game is off or its final is not a goal (one_final); games.py
     pools: dict[str, list[str]]   # game code -> non-final missions (every mission when the game's final is not a goal: one_final)
-    goal_game:str            # one_final: "CE" / "H2" / "H3" / "ODST", the game whose final mission is the goal; "" = per_game
+    goal_game:str            # one_final: "CE" / "H2" / "H3" / "ODST" / "REACH", the game whose final mission is the goal; "" = per_game
 
     # the pre-registry names, kept read-only for slot_data and the tests
     final_mission = property(lambda self: self.finals["CE"])
@@ -38,6 +38,8 @@ class MCCWorld(World):
     h2_missions = property(lambda self: self.pools["H2"])
     h3_missions = property(lambda self: self.pools["H3"])
     odst_missions = property(lambda self: self.pools["ODST"])
+    reach_final_mission = property(lambda self: self.finals["REACH"])
+    reach_missions = property(lambda self: self.pools["REACH"])
     ceskulls: list[str] = []
 
     #creates all logic for locations, entrances, and goal
@@ -73,7 +75,7 @@ class MCCWorld(World):
         generate_early.generate_early(self)
 
     def enabled_games(self) -> list[str]:
-        """Game codes in LEVEL_DATA (CE, H2, H3, ODST) that this slot plays, registry order."""
+        """Game codes in LEVEL_DATA (CE, H2, H3, ODST, REACH) that this slot plays, registry order."""
         return [g.code for g in GAMES if getattr(self.options, g.enabled)]
 
     def fill_slot_data(self) -> dict[str, Any]:
@@ -94,6 +96,10 @@ class MCCWorld(World):
             data["odst_final_mission"] = self.odst_final_mission
             data["odst_beacon_checks"] = int(bool(self.options.odst_beacon_checks.value))
             data["odst_audio_log_checks"] = int(bool(self.options.odst_audio_log_checks.value))
+        if self.options.reach_enabled:
+            # likewise only with Reach on (8.REACH.A); "" = its final is not the goal (one_final)
+            data["reach_enabled"] = 1
+            data["reach_final_mission"] = self.reach_final_mission
         if self.options.death_link:
             # likewise only with DeathLink on (ADR-008), so every other seed's slot_data stays exactly what it was (the goldens)
             data["death_link"] = 1

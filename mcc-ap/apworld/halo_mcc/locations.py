@@ -4,6 +4,7 @@ from .data.halo_ce_location_data import CE_LOCATION_DATA
 from .data.halo2_location_data import H2_CHAPTERS
 from .data.halo3_location_data import H3_CHAPTERS
 from .data.halo3odst_location_data import ODST_BEACONS, ODST_AUDIO_LOGS, ODST_NO_COMPLETE
+from .data.haloreach_location_data import REACH_CHAPTERS
 from .games import GAMES
 from .data.halo2_skull_data import H2_SKULLS
 from .data.halo_ce_kill_data import CE_KILL_DATA, CE_KILL_COUNTS, CE_KILL_BASIS, CE_KILL_BASIS_LEGENDARY
@@ -26,6 +27,7 @@ def get_location_name_to_id():
         **{name: loc_id for name, (_, loc_id) in H3_CHAPTERS.items()},
         **{name: loc_id for name, (_, loc_id) in ODST_BEACONS.items()},
         **{name: loc_id for name, (_, loc_id) in ODST_AUDIO_LOGS.items()},
+        **{name: loc_id for name, (_, loc_id) in REACH_CHAPTERS.items()},
         # always present: the data package must not depend on options
         # species checks, and every milestone k = 1..max for every mission (the largest any option combination can ask for)
         **{name: kill_id for name, (_, _, kill_id) in CE_KILL_DATA.items()},
@@ -66,6 +68,12 @@ def create_locations(world):
     if gameSettings["H3"]:
         # chapter checks are always on (ADR-007 D4); the final mission has chapters too. No skull or kill checks yet.
         for name, (level, loc_id) in H3_CHAPTERS.items():
+            region = world.get_region(level)
+            region.locations.append(MCCLocation(world.player, name, loc_id, region))
+
+    if gameSettings["REACH"]:
+        # chapter checks are always on (QUESTIONS #23); the final mission has chapters too. No skull or kill checks yet.
+        for name, (level, loc_id) in REACH_CHAPTERS.items():
             region = world.get_region(level)
             region.locations.append(MCCLocation(world.player, name, loc_id, region))
 

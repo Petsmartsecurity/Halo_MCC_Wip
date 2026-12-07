@@ -62,3 +62,11 @@ from .halo3odst_location_data import ODST_MISSIONS
 
 for _name, (_n, _code, _offset) in ODST_MISSIONS.items():
     LEVEL_DATA[_name] = LevelData(game="ODST", offset=_offset)
+
+
+# Halo: Reach (ADR-007 d1, 8.REACH.A): generated table, MCC order, game digit 6. Noble Actual and Credits (cutscene-class) and Lone Wolf (always open,
+# QUESTIONS #22 A) are not missions here. The generator needs `pool: true` in data/reach/missions.json.
+from .haloreach_location_data import REACH_MISSIONS
+
+for _name, (_n, _code, _offset) in REACH_MISSIONS.items():
+    LEVEL_DATA[_name] = LevelData(game="REACH", offset=_offset)

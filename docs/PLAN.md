@@ -45,7 +45,9 @@ Review tiers: T1 = gates + orchestrator diff read; T2 = T1 + Opus QA (rules in t
 ## User to-dos (2026-12-06)
 - [x] (045a999) Say in the repo (README, FRIENDS-SETUP, the all-games slot `playtest/multiworld-all-games/Halo.yaml`) that "every game"
       / "all supported games" does NOT include Halo 4.
-- [ ] Add Halo Reach as a game option in the apworld (`reach_enabled` + final mission; 8.REACH.A row, then locking/checks).
+- [x] Add Halo Reach as a game option in the apworld (`reach_enabled` + final mission; 8.REACH.A done, QA GO, still experimental).
+      Next: 8.REACH.B (locking/checks). Done-criteria for 8.REACH.B and 8.ODST.B (QA m1): the launcher's `GameProgress` goal must
+      count the Reach / ODST final, or a CE+Reach / CE+ODST per_game seed sends GOAL after CE's final alone.
 - [x] (audit: `docs/research/experimental-audit.md`) Find out what is still "experimental" about Halo 2, Halo 3 and ODST (the `HALOAP_EXPERIMENTAL=1` gate in
       `generate_early.py`; its messages look stale, e.g. H3 "no launcher or DLL side yet" after the locking playtest passed)
       and list what each needs to leave the gate. Result: H3 closest (D9-with-unlocked-next + final/goal run, gate text);

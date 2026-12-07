@@ -15,7 +15,7 @@ PASSTHROUGH_OPTIONS = {
     "kill_infection_interval": "kill_infection_interval", "kill_species_checks": "kill_species_checks",
     "skulls_required": "skulls_required", "ce_enabled": "ce_enabled", "h2_enabled": "h2_enabled",
     "goal_mode": "goal_mode", "effect_items": "effect_items", "trap_percentage": "trap_percentage",
-    "h3_enabled": "h3_enabled", "odst_enabled": "odst_enabled",
+    "h3_enabled": "h3_enabled", "odst_enabled": "odst_enabled", "reach_enabled": "reach_enabled",
     "odst_beacon_checks": "odst_beacon_checks", "odst_audio_log_checks": "odst_audio_log_checks", "h2_skullsanity": "h2_skullsanity", "h2_legendary_skulls": "h2_legendary_skulls", "h2_skulls_required": "h2_skulls_required",
     "death_link": "death_link", "death_link_amnesty": "death_link_amnesty",
 }
@@ -54,11 +54,12 @@ def generate_early(world):
         if g.experimental and on[g.code] and not slot and os.environ.get(EXPERIMENTAL_ENV) != "1":
             what = {"H2": "Halo 2 only observes in the game for now",
                     "H3": "Halo 3 support is unfinished in the game (no launcher or DLL side yet)",
-                    "ODST": "Halo 3: ODST has no launcher or DLL side yet"}[g.code]
+                    "ODST": "Halo 3: ODST has no launcher or DLL side yet",
+                    "REACH": "Reach only has observe and DeathLink support in the game; no mission locking or checks yet"}[g.code]
             raise OptionError(f"{world.player_name}: {g.enabled} is experimental ({what}) and "
                               f"is not available in release seeds; remove it, or set {EXPERIMENTAL_ENV}=1 to generate a test seed")
     if not any(on.values()):
-        raise OptionError(f"{world.player_name}: enable at least one game (ce_enabled, h2_enabled, h3_enabled or odst_enabled)")
+        raise OptionError(f"{world.player_name}: enable at least one game (ce_enabled, h2_enabled, h3_enabled, odst_enabled or reach_enabled)")
 
     # "" = that game is off; slot_data and the rules use these (world.finals / world.pools, see games.py)
     world.finals = {g.code: "" for g in GAMES}

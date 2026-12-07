@@ -60,10 +60,11 @@ K_ORDER = {
     'm70': ('ct_dirtroad', 'ct_blockade', 'ct_wall', 'ct_platform'),
     'm70_bonus': ('ct_hill',),
 }
-# QUESTIONS #22: the MCC ids title-case badly. Frozen at first release.
+# QUESTIONS #22: the MCC ids title-case badly. Frozen at first release. The Pillar of Autumn is "(Reach)" because the apworld's mission
+# names are unique across games and Halo CE already has "The Pillar of Autumn" (as H3's final is "Halo (Halo 3)", ADR-007).
 NAME_OVERRIDE = {'_map_id_haloreach_oni_sword_base': 'ONI Sword Base', '_map_id_haloreach_tip_of_the_spear': 'Tip of the Spear',
                  '_map_id_haloreach_long_night_of_solace': 'Long Night of Solace',
-                 '_map_id_haloreach_the_pillar_of_autumn': 'The Pillar of Autumn',
+                 '_map_id_haloreach_the_pillar_of_autumn': 'The Pillar of Autumn (Reach)',
                  '_map_id_haloreach_the_pillar_of_autumn_credits': 'Credits'}
 
 

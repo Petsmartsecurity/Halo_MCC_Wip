@@ -35,7 +35,7 @@ class Golden(unittest.TestCase):
         self.assertEqual([m['code'] for m in d], CODES)
         self.assertEqual([m['name'] for m in d], ['Noble Actual', 'Winter Contingency', 'ONI Sword Base', 'Nightfall', 'Tip of the Spear',
                                                   'Long Night of Solace', 'Exodus', 'New Alexandria', 'The Package',
-                                                  'The Pillar of Autumn', 'Credits', 'Lone Wolf'])
+                                                  'The Pillar of Autumn (Reach)', 'Credits', 'Lone Wolf'])
         self.assertEqual([m['pool'] for m in d], [False] + [True] * 9 + [False, False])
         ch = {m['code']: {c['stringid_name']: c for c in m['chapters']} for m in d}
         self.assertEqual(ch['m10']['chapter_01']['text'], 'NOBLE Team')

@@ -1,4 +1,4 @@
-"""Generate an apworld mission/chapter data module from data/<game>/missions.json (ADR-004 / ADR-007: one generator for H2, H3, ODST).
+"""Generate an apworld mission/chapter data module from data/<game>/missions.json (ADR-004 / ADR-007: one generator for H2, H3, ODST, Reach).
 Not run directly: tools/h2/ and tools/h3/ gen_apworld_missions.py are thin wrappers that pass a GameSpec.
 IDs: B = offset + 1000*n is the Access item and the Complete location of mission n; B+10+k is chapter k.
 Cutscene-class missions (no checks, no Access item) are not generated. --check exits 1 if the committed output differs."""
@@ -19,7 +19,7 @@ def build(spec, doc):
     """({mission name: (n, code, id)}, {chapter location name: (mission name, id)}), both in MCC order."""
     missions, chapters = {}, {}
     for m in doc['missions']:
-        if m.get('cutscene', m.get('sub_type') == 'cinematic'):      # ODST's json has sub_type, no cutscene flag
+        if m.get('cutscene', m.get('sub_type') == 'cinematic') or m.get('pool') is False:      # ODST's json has sub_type, no cutscene flag; Reach's `pool: false` (cutscene-class, Lone Wolf = QUESTIONS #22 A)
             continue
         if m['name'] in missions or re.search('Access|Skull|Complete', m['name']):
             raise SystemExit(f"bad mission name: {m['name']}")   # create_item parses names by 'Access'/'Skull'

@@ -35,6 +35,9 @@ GAMES: tuple[GameDef, ...] = (
     GameDef("H3", "h3_enabled", "h3_final_mission", 12, 2, "h3_final_mission", "h3_enabled", True),
     # Halo 3: ODST (ADR-007 d1, 8.ODST.A): same value scheme as H3 (MCC n 2..10; Prepare to Drop n=1 and Epilogue n=11 are cutscenes)
     GameDef("ODST", "odst_enabled", "odst_final_mission", 12, 2, "odst_final_mission", "odst_enabled", True),
+    # Halo: Reach (8.REACH.A): option value = the mission's MCC n (2..10 = the nine story missions; 1 Noble Actual, 11 Credits and 12 Lone Wolf are never
+    # missions), so random_choice is 13 (not 11 or 12, which are not missions either: QA 8.H3.B0 m4)
+    GameDef("REACH", "reach_enabled", "reach_final_mission", 13, 2, "reach_final_mission", "reach_enabled", True),
 )
 # ODST's hub-and-spoke shape (odst-ap-design.md section 3): Mombasa Streets (map h100) reaches six flashbacks (maps sc100..sc150)
 ODST_HUB = next(n for n, (_, code, _id) in ODST_MISSIONS.items() if code == "h100")

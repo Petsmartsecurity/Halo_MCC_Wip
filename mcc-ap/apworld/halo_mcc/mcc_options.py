@@ -290,6 +290,33 @@ class OdstFinalMission(Choice):
     option_random_choice = 12
 
 
+class ReachEnabled(Toggle):
+    """EXPERIMENTAL, not available in release seeds: Halo: Reach only has observe and DeathLink support in the game (no mission locking
+    or checks yet), so generation refuses this option unless the environment variable HALOAP_EXPERIMENTAL=1 is set."""
+    display_name = "Enable Halo: Reach"
+    visibility = _H2_VISIBILITY
+    default = False
+
+
+class ReachFinalMission(Choice):
+    """EXPERIMENTAL (see reach_enabled). What the goal mission for Halo: Reach is. Noble Actual and Credits are cutscenes and Lone Wolf is
+    always open with no checks (QUESTIONS #22), so none of them is a mission here. The values are the missions' MCC numbers (2..10),
+    so random_choice is 13 and picks one of the nine story missions."""
+    display_name = "Final Reach Mission"
+    visibility = _H2_VISIBILITY
+    default = 10
+    option_winter_contingency = 2
+    option_oni_sword_base = 3
+    option_nightfall = 4
+    option_tip_of_the_spear = 5
+    option_long_night_of_solace = 6
+    option_exodus = 7
+    option_new_alexandria = 8
+    option_the_package = 9
+    option_the_pillar_of_autumn = 10
+    option_random_choice = 13
+
+
 class OdstBeaconChecks(Toggle):
     """EXPERIMENTAL (see odst_enabled). Adds one check per Mombasa Streets beacon (6). A beacon check needs that flashback's Access item."""
     display_name = "ODST Beacon Checks"
@@ -401,6 +428,9 @@ class MCCOptions(PerGameCommonOptions):
     goal_mode: GoalMode
     effect_items: EffectItems
     trap_percentage: TrapPercentage
+    # Halo: Reach (8.REACH.A): after every older game option (before death_link), so no older option's roll changes (QA m2)
+    reach_enabled: ReachEnabled
+    reach_final_mission: ReachFinalMission
     # AP's standard toggle (ADR-008): every supported game (CE, Halo 2, Halo 3, ODST, Reach), not in co-op. Needs a launcher >= 1.2.11, and >= 1.2.13
     # when Halo 2 / Halo 3 / ODST is enabled (the world requires it of the client; Reach joins the rule when it gets an enabled option)
     death_link: DeathLink
