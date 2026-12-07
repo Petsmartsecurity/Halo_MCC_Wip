@@ -2,7 +2,8 @@
 
 Release label: 1.2.3-killsanity.1 (the apworld manifest says 1.2.10: Archipelago only accepts three plain numbers there).
 This is a fork of spencer2585's MCC-AP mod; everything in it that is not about kill checks is theirs. **Halo CE only** (DeathLink also covers the experimental Halo 2 / Halo 3 / ODST / Reach support, section 6b).
-Halo 2 is experimental and cannot be selected.
+Halo 2, Halo 3 and ODST are experimental: a seed with them only generates when the host sets `HALOAP_EXPERIMENTAL=1`. Reach cannot be selected yet.
+"Every supported game" in this guide means Halo CE, Halo 2, Halo 3, ODST and Reach: **Halo 4 is not supported.**
 
 What was checked and what was not (read this first):
 
