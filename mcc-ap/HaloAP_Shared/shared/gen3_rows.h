@@ -9,5 +9,9 @@ namespace haloap {
     // (id 0); id = the Access item and the "<mission> Complete" location (ADR-007 d1).
     struct Gen3MissionRow { const char* code; int n; int mapId; bool cutscene; int64_t id; const char* name; };
     struct Gen3ChapterRow { const char* code; int titleIndex; int64_t id; const char* name; };
+    // Kill hostility of one mission (8.H3.K, ADR-010; the DLL's hooks/gen3_kill_logic.h): mapId as in Gen3MissionRow; teamMask = bit t set when
+    // scenario team t is hostile to the player in this mission; chars = tag indices (low 16 bits of the character tag handle) of the characters
+    // its hostile squads place. A mission without a row has no countable kills.
+    struct Gen3HostileRow { int mapId; uint16_t teamMask; const uint16_t* chars; int nChars; };
 
 }  // namespace haloap

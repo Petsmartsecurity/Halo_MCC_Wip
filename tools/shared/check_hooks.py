@@ -71,7 +71,7 @@ SPECS = {
         calls=[('Change', 'kStartFromChangeCall', 'Start', None, None), ('ResetMap', 'kStartFromResetCall', 'Start', None, None),
                ('Update', 'kChangeFromUpdateCall', 'Change', None, None), ('Ckpt', 'kChangeFromCkptCall', 'Change', None, None),
                ('Menu', 'kChangeFromMenuCall', 'Change', None, None), ('UnitDie', 'kDiedFromUnitDieCall', 'Died', None, None),
-               ('AiKill', 'kDiedFromAiKillCall', 'Died', None, None)],
+               ('AiKill', 'kDiedFromAiKillCall', 'Died', None, None), ('Erase', 'kDeleteFromEraseCall', 'Delete', None, None)],
         callers=[('Start', 'kStartCallSites', None)],
         table=[('P_START', 'kStartPattern', 'game_start', 'DetourStart'), ('P_CHANGE', 'kChangePattern', 'change_immediate', 'DetourChange'),
                ('P_REVERT', 'kRevertPattern', 'revert', 'DetourRevert'), ('P_RESTART', 'kRestartPattern', 'restart', 'DetourRestart'),
@@ -81,7 +81,7 @@ SPECS = {
                ('P_RESET_MAP', 'kResetMapPattern', 'reset_map', None), ('P_UPDATE', 'kUpdatePattern', 'change_update', None),
                ('P_CKPT', 'kCkptPattern', 'checkpoint_apply', None), ('P_MENU', 'kMenuPattern', 'return_to_menu', None),
                ('P_DIFF', 'kDiffPattern', 'difficulty', None),
-               ('P_AI_KILL', 'kAiKillPattern', 'ai_kill', None)]),
+               ('P_AI_KILL', 'kAiKillPattern', 'ai_kill', None), ('P_ERASE', 'kEraseWorkerPattern', 'erase_worker', None)]),
     'odst_observe.cpp': dict(
         module='halo3odst', baseline='odst/odst_symbols.json', facts_json='odst/odst_base_hooks.json', survival='game_survival_flag',
         rip_src={'kTlsIndexOp': 'Diff', 'kScnPtrOp': 'Start'},

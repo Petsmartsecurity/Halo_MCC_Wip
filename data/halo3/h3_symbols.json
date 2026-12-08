@@ -8,6 +8,7 @@
  "kShellPattern": "0xb3e8",
  "kDiedPattern": "0x560bfc",
  "kDeletePattern": "0x55f2f0",
+ "kEraseWorkerPattern": "0x560aa8",
  "kResetMapPattern": "0x12e1dc",
  "kUpdatePattern": "0x12e584",
  "kCkptPattern": "0x9e99c",

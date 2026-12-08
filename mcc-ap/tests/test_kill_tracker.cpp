@@ -1,6 +1,7 @@
 // Plain C++ tests for KillTracker. No framework; exit code != 0 on failure.
 #include "kill_tracker.h"
 #include "data/kill_map.h"
+#include "kill_tables.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -34,10 +35,12 @@ static GameKillTables Small() {
 }
 
 // Feeds `n` fresh hostile kills (variant 99: hostile, no species) and returns every ID emitted.
-static Ids Feed(KillTracker& k, uint32_t firstHandle, int n, int variant = 99) {
+static Ids Feed(KillTracker& k, uint32_t firstHandle, int n, int variant = 99, int game = kGameCe) {
     Ids all;
     for (int i = 0; i < n; ++i) {
-        for (int64_t id : k.OnEvent(Ev(firstHandle + i, 1, 0, variant))) all.push_back(id);
+        AiEvent e = Ev(firstHandle + i, 1, 0, variant);
+        e.game = game;   // an event names its game; the tracker ignores one that is not the loaded mission's game (ADR-010)
+        for (int64_t id : k.OnEvent(e)) all.push_back(id);
     }
     return all;
 }
@@ -323,7 +326,7 @@ static void TestGameKeyed() {
     KillTracker k(g);
     k.SetConfig(2, false, 5);
     k.OnMissionLoad(kGameH3, "x1");
-    CHECK((Feed(k, 1, 4) == Ids{ MilestoneId(kGameH3, 1, 2), MilestoneId(kGameH3, 1, 4) }));
+    CHECK((Feed(k, 1, 4, 99, kGameH3) == Ids{ MilestoneId(kGameH3, 1, 2), MilestoneId(kGameH3, 1, 4) }));
     k.OnMissionLoad(kGameCe, "x1");  // a code of another game: unknown here, nothing counts
     CHECK(Feed(k, 100, 4).empty() && k.Count() == 0);
     k.OnMissionLoad(kGameCe, "m1");
@@ -332,6 +335,62 @@ static void TestGameKeyed() {
     CHECK(Feed(k, 300, 2).empty());
     // a changed config replays each game's own peak, CE first (map order = game digit)
     CHECK((k.SetConfig(2, false, 0) == Ids{ MilestoneId(kGameCe, 1, 2), MilestoneId(kGameH3, 1, 2), MilestoneId(kGameH3, 1, 4) }));
+}
+
+// 8.H3.K (ADR-010): Halo 3 tables are DLL-decided (dllHostile): every event of the loaded H3 mission counts once per actor handle, milestones only.
+static AiEvent H3Ev(uint32_t ah, bool kill = true, int game = kGameH3) {
+    AiEvent e = Ev(ah, -1, 7, 0);
+    e.game = game; e.var = 0x1234; e.flags = 7; e.pl = -1; e.living = -1; e.total = -1; e.el = -1; e.et = -1;
+    e.kill = kill;
+    return e;
+}
+
+static void TestH3Tables() {
+    const GameKillTables all = AllKillTables();
+    CHECK(all.size() == 2 && all.count(kGameCe) && all.count(kGameH3));
+    const KillTables& h3 = all.at(kGameH3);
+    CHECK(h3.size() == 11);   // the 11 MCC campaign codes, mission_no = position
+    CHECK(h3.at("005_intro").missionNo == 1 && h3.at("010_jungle").missionNo == 2 && h3.at("120_halo").missionNo == 10 && h3.at("130_epilogue").missionNo == 11);
+    for (const auto& kv : h3) {
+        const MissionKillTable& t = kv.second;
+        CHECK(t.dllHostile && t.hostileVariants.empty() && t.species.empty() && t.variants.empty() && t.swarmMax == 0);
+        CHECK(t.missionNo >= 1 && t.missionNo <= 11);
+    }
+    CHECK(h3.at("010_jungle").killBasis == 263 && h3.at("005_intro").killBasis == 0);          // 70% of the Normal scan (kill_ids.scan_basis)
+    for (const auto& kv : all.at(kGameCe)) CHECK(!kv.second.dllHostile && !kv.second.hostileVariants.empty());   // CE is untouched
+    // ids: H3 mission_no 2 (Sierra 117) k = 25, mission 11 k = 9999: below 2^31
+    CHECK(MilestoneId(kGameH3, 2, 25) == 1000000000LL + 30000000LL + 102LL * 10000 + 25 && MilestoneId(kGameH3, 2, 25) == 1031020025LL);
+    CHECK(MilestoneId(kGameH3, 11, 9999) == 1031119999LL && InfectionId(kGameH3, 11, 9999) == 1032119999LL && InfectionId(kGameH3, 11, 9999) < 2147483647LL);
+    CHECK(MilestoneId(kGameCe, 10, 9999) < MilestoneId(kGameH3, 1, 1));   // every CE id is below every H3 id
+}
+
+static void TestH3Counting() {
+    KillTracker k(AllKillTables());
+    k.SetConfig(5, true, 3);   // species and infection options exist in the seed but H3 has neither
+    k.OnMissionLoad(kGameH3, "010_jungle");
+    Ids got;
+    for (uint32_t i = 1; i <= 12; ++i) for (int64_t id : k.OnEvent(H3Ev(0xE1000000u | i))) got.push_back(id);
+    CHECK((got == Ids{ MilestoneId(kGameH3, 2, 5), MilestoneId(kGameH3, 2, 10) }));
+    CHECK(k.Count() == 12);
+    CHECK(k.OnEvent(H3Ev(0xE1000001u)).empty() && k.Count() == 12);                      // same actor handle: once
+    CHECK(k.OnEvent(H3Ev(0xE1000001u, false)).empty() && k.Count() == 12);               // ...even as an erase afterwards
+    CHECK((k.OnEvent(H3Ev(0xE1000100u, false)).empty()) && k.Count() == 13);             // an ERASE counts like a kill (QUESTIONS #9)
+    CHECK(k.OnEvent(H3Ev(0xE1000101u, true, kGameCe)).empty() && k.Count() == 13);       // a CE line while an H3 mission is loaded: ignored
+    AiEvent scripted = H3Ev(0xE1000102u); scripted.ekf = 0x20;
+    CHECK(k.OnEvent(scripted).empty() && k.Count() == 13);                               // scripted unit_kill never counts (the DLL does not send it either)
+    CHECK(k.SwarmCount() == 0 && k.OnSwarm(SwarmEvent{}).empty());                      // no infection checks for H3
+    // a new run of the same mission restarts the count; another game's mission has its own peaks
+    k.OnMissionLoad(kGameH3, "010_jungle");
+    CHECK(k.Count() == 0);
+    for (uint32_t i = 1; i <= 5; ++i) k.OnEvent(H3Ev(0xE1000200u | i));
+    k.OnMissionLoad(kGameCe, "a10");
+    CHECK(k.OnEvent(H3Ev(1)).empty());                                                   // an H3 line in a CE mission: ignored
+    // replay after a config change: peaks are per (game, mission_no); H3 mission 2 peaked at 13 in the first run
+    Ids again = k.SetConfig(5, false, 0);
+    CHECK((again == Ids{ MilestoneId(kGameH3, 2, 5), MilestoneId(kGameH3, 2, 10) }));
+    // unknown H3 code and the no-hostile cutscene missions: nothing is emitted for a code with no table / a DLL that never sends
+    k.OnMissionLoad(kGameH3, "999_nope");
+    CHECK(k.OnEvent(H3Ev(0xE1000300u)).empty());
 }
 
 int main() {
@@ -351,6 +410,8 @@ int main() {
     TestResetHistory();
     TestRealA10Table();
     TestGameKeyed();
+    TestH3Tables();
+    TestH3Counting();
     std::printf("kill-tracker tests: %d checks, %d failed\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;
 }

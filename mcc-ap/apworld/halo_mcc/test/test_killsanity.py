@@ -255,10 +255,16 @@ class TestDataPackageIsOptionIndependent(KillTestBase):
         """8.KILL.0 / ADR-009: the data package's kill locations (ids >= 1e9) are byte-identical to before the kill identity
         was made game-parametric (same digest as tests/test_kill_ids_golden.py, taken from the world's own table)."""
         import hashlib
-        kills = {n: i for n, i in self.world.location_name_to_id.items() if i >= 1_000_000_000}
+        digest = lambda kills: hashlib.sha256('\n'.join(f'{n}\t{i}' for n, i in sorted(kills.items())).encode()).hexdigest()
+        kills = {n: i for n, i in self.world.location_name_to_id.items() if 1_010_000_000 <= i < 1_020_000_000}   # game digit 1 = CE
         self.assertEqual(len(kills), 5035)
-        self.assertEqual(hashlib.sha256('\n'.join(f'{n}\t{i}' for n, i in sorted(kills.items())).encode()).hexdigest(),
-                         '3339517084c78ebc137f16b7ec4e2370935713bd9ac7c4bb94ac05dd7d3fa58a')
+        self.assertEqual(digest(kills), '3339517084c78ebc137f16b7ec4e2370935713bd9ac7c4bb94ac05dd7d3fa58a')
+        # 8.H3.K: Halo 3's milestone ids (game digit 3) as first generated; a game's ids never change once released (ADR-009 s6), so this pin may
+        # only be replaced by a superset (append-only) - never edited in place
+        h3 = {n: i for n, i in self.world.location_name_to_id.items() if 1_030_000_000 <= i < 1_040_000_000}
+        self.assertEqual(len(h3), 2948)
+        self.assertEqual(digest(h3), '97e20a3014d6bca70de15f4de681f06a16b6df65928bc196867f55a2feccfa0c')
+        self.assertFalse({n: i for n, i in self.world.location_name_to_id.items() if i >= 1_000_000_000 and not (1_010_000_000 <= i < 1_020_000_000 or 1_030_000_000 <= i < 1_040_000_000)})
 
     def test_ids_unique_and_int32(self):
         names = self.world.location_name_to_id

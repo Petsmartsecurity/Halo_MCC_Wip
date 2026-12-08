@@ -8,13 +8,16 @@ from .data.haloreach_location_data import REACH_CHAPTERS
 from .games import GAMES
 from .data.halo2_skull_data import H2_SKULLS
 from .data.halo_ce_kill_data import CE_KILL_DATA, CE_KILL_COUNTS, CE_KILL_BASIS, CE_KILL_BASIS_LEGENDARY
+from .data.halo3_kill_data import H3_KILL_DATA, H3_KILL_COUNTS, H3_KILL_BASIS, H3_KILL_BASIS_LEGENDARY
 from .data.kill_ids import (basis_for, datapackage_milestone_max_k, infection_id, infection_ks, infection_name, KILL_GAMES,
                             milestone_cap, milestone_id, PROGRESSION_SAFE_CAP, milestone_ks, milestone_name, MAX_PERCENT)
 from .data.levels import LEVEL_DATA
 
 # Per-game kill data (ADR-009), keyed like kill_ids.KILL_GAMES: (species table, {mission: (no, normal, legendary)},
-# {mission: (no, basis, swarm)}, {mission: legendary basis}). A new game is a row in both tables; only CE has data.
-KILL_DATA = {"CE": (CE_KILL_DATA, CE_KILL_COUNTS, CE_KILL_BASIS, CE_KILL_BASIS_LEGENDARY)}
+# {mission: (no, basis, swarm)}, {mission: legendary basis}). A new game is a row in both tables; CE and H3 (milestones only: no species,
+# no infection; 8.H3.K, ADR-010) have data. H3 locations exist only in a seed with h3_enabled, which needs HALOAP_EXPERIMENTAL=1.
+KILL_DATA = {"CE": (CE_KILL_DATA, CE_KILL_COUNTS, CE_KILL_BASIS, CE_KILL_BASIS_LEGENDARY),
+             "H3": (H3_KILL_DATA, H3_KILL_COUNTS, H3_KILL_BASIS, H3_KILL_BASIS_LEGENDARY)}
 
 #create our own location object that gets everything from the base location object and change game
 class MCCLocation(Location):
@@ -71,7 +74,7 @@ def create_locations(world):
             region.locations.append(MCCLocation(world.player, name, loc_id, region))
 
     if gameSettings["H3"]:
-        # chapter checks are always on (ADR-007 D4); the final mission has chapters too. No skull or kill checks yet.
+        # chapter checks are always on (ADR-007 D4); the final mission has chapters too. No skull checks yet; its kill milestones come from KILL_DATA below.
         for name, (level, loc_id) in H3_CHAPTERS.items():
             region = world.get_region(level)
             region.locations.append(MCCLocation(world.player, name, loc_id, region))
@@ -122,7 +125,7 @@ def create_locations(world):
                 loc = MCCLocation(world.player, milestone_name(level, k), milestone_id(mission_no, k, digit), region)
                 # The per-mission count restarts every run, and a player who skips sections ends below the measured
                 # count, so milestones above `progression` percent hold no progression (filler only; QA 5.4 M1)
-                if k > min(milestone_cap(count, progression), PROGRESSION_SAFE_CAP[level]):
+                if k > min(milestone_cap(count, progression), PROGRESSION_SAFE_CAP.get(level, count)):  # a game without a frozen CE cap is capped by its basis alone (ADR-010)
                     loc.progress_type = LocationProgressType.EXCLUDED
                 region.locations.append(loc)
             # Flood infection forms: only missions with swarm data; never progression (the numbers vary with play style)

@@ -18,6 +18,15 @@ namespace haloap {
 }
 
 namespace haloap {
+    // Halo 3-engine games (ADR-010): the same line with a leading game=<digit> (parsed as an optional key; CE lines have none). Fields for gen3:
+    // ah actor handle, unit its unit handle, enc -1, sq squad index (actor+0x30 & 0xFFFF, -1 = none), pl -1, var character tag handle (actor+0x5c),
+    // fl actor team (actor+0x20), ekf 0 (script kills are never sent), living/total/el/et -1, tid thread id.
+    constexpr const char* kAiEventFormatGame =
+        "%s: game=%d ah=0x%08x unit=0x%08x enc=%d sq=%d pl=%d var=0x%08x fl=0x%02x ekf=0x%02x "
+        "living=%d total=%d el=%d et=%d tid=%lu";
+}
+
+namespace haloap {
     constexpr const char* kSwarmEventFormat =
         "SWARM: ah=0x%08x unit=0x%08x enc=%d sq=%d var=0x%08x ekf=0x%02x members=%d tid=%lu";
 }

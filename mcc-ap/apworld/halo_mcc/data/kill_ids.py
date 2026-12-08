@@ -23,8 +23,8 @@ class KillGame(NamedTuple):
 
 
 # Games that have kill checks: code (games.py) -> identity. A new game is one row here plus its data in locations.KILL_DATA
-# (ADR-009; mission ranges planned: H2 15, H3 11, ODST 11, Reach 12). Only CE has data so far.
-KILL_GAMES = {"CE": KillGame(GAME_CE, 10)}
+# (ADR-009; mission ranges planned: H2 15, ODST 11, Reach 12). CE and H3 (8.H3.K, experimental) have data so far.
+KILL_GAMES = {"CE": KillGame(GAME_CE, 10), "H3": KillGame(GAME_H3, 11)}
 
 
 def _check(kind: str, mission_no: int, k: int, game: int) -> None:
@@ -116,6 +116,8 @@ def infection_ks(swarm_basis: int, interval: int):
 # 80% of min(lowest static per-squad enemy count over all difficulties, measured complete Normal run), per mission:
 # the most a milestone may ask for before it can hold NO progression whatever the player does
 # (docs/research/h1-per-enemy-checks.md section 5; hand-frozen from that table, a test checks 50% of the basis stays below it).
+# CE only. A game with no entry here (H3: no measured run, no per-squad difficulty counts; ADR-010) is capped by its own basis alone:
+# locations.py takes PROGRESSION_SAFE_CAP.get(mission, basis) - the basis is already 70% of the map scan, so progression (<= 50% of it) asks for <= 35% of the scan.
 PROGRESSION_SAFE_CAP = {
     "The Pillar of Autumn": 100, "Halo (CE)": 109, "The Truth and Reconciliation": 244, "The Silent Cartographer": 115,
     "Assault on the Control Room": 307, "343 Guilty Spark": 135, "The Library": 248, "Two Betrayals": 303,

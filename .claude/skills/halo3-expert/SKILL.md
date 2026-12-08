@@ -6,8 +6,8 @@ description: Halo 3 (MCC) engine and data expert for the halo-ap killsanity fork
 # Halo 3 expert
 
 Status (2026-12-06): **base support + mission locking built and playtested (B3 PASSED 2026-12-03); DeathLink built (DL5c, not
-yet playtested).** apworld row exists (experimental, `h3_enabled`, needs `HALOAP_EXPERIMENTAL=1` to generate). Kills/effects/skulls
-for H3 not started. Older history below (8.H3.0/1 scoping) is still accurate for offsets. Read first:
+yet playtested).** apworld row exists (experimental, `h3_enabled`, needs `HALOAP_EXPERIMENTAL=1` to generate). Kill checks (milestones only,
+experimental, built 2026-12-07, ADR-010, NOT playtested); effects/skulls for H3 not started. Older history below (8.H3.0/1 scoping) is still accurate for offsets. Read first:
 `docs/research/h3-scoping.md`, `h3-kill-path.md`, `h3-base-hooks.md`, `docs/decisions/ADR-007-h3-odst-base-support.md`,
 `docs/stage-reports/phase8-h3-*.md`, `playtest-2026-12-03-h3-locking.md`, `dl5c-halo3-odst.md`.
 
@@ -20,6 +20,10 @@ for H3 not started. Older history below (8.H3.0/1 scoping) is still accurate for
   (the R10 lesson, see `../haloreach-expert`).
 - **DeathLink**: send = `unit_die` 0x354f70 pre-hook (player unit, scripted-kill flag guard); receive = self-checking HS line
   posted via the gen3 post channel (engine vtable slot 9). Cutscenes are invisible on gen3 (#32a).
+- **Kill checks (8.H3.K, ADR-010, built not playtested)**: DLL `h3_observe.cpp` sends `KILL:` / `ERASE:` lines with `game=3`
+  (rules `hooks/gen3_kill_logic.h`, table `shared/h3_hostile.h`): actor team actor+0x20 (V field, H meaning) AND character tag index actor+0x5c
+  (H) must be hostile for the mission; KILL only from the verified `unit_die` call with unscripted kill flags; ERASE only from the AI erase worker
+  0x560aa8 (call +0x47). Everything unknown = not counted. Basis = scan basis (70%). Check the `kc=` / `team=` fields of the `died` / `erase` log lines.
 - MCC menu label exactly `HALO 3`. Hide-locked-missions (8.UI): H3 list logs `0 allocs` in the CE allocator filter, so H3 needs
   its own row-builder research.
 - apworld ids: game digit 3 (`mcc-ap/apworld/halo_mcc/data/halo3_location_data.py`).

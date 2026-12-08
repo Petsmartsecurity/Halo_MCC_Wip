@@ -101,9 +101,9 @@ namespace haloap {
         else return std::nullopt;
         rest = Trim(rest);
 
-        constexpr int N = 13;
+        constexpr int N = 14;   // the 13 required keys + the optional "game" (index 13)
         static const std::string_view keys[N] = { "ah", "unit", "enc", "sq", "pl", "var", "fl", "ekf",
-            "living", "total", "el", "et", "tid" };
+            "living", "total", "el", "et", "tid", "game" };
         int64_t vals[N] = {};
         bool seen[N] = {};
         while (!rest.empty()) {
@@ -120,7 +120,7 @@ namespace haloap {
             if (!ParseNum(tok.substr(eq + 1), vals[idx])) return std::nullopt;
             seen[idx] = true;
         }
-        for (bool s : seen) if (!s) return std::nullopt;
+        for (int i = 0; i < 13; ++i) if (!seen[i]) return std::nullopt;   // "game" is optional
 
         auto idRange = [](int64_t v) { return v >= -1 && v <= 65535; };
         auto cntRange = [](int64_t v) { return v >= -1 && v <= 32767; };
@@ -144,6 +144,10 @@ namespace haloap {
         e.el = static_cast<int>(vals[10]);
         e.et = static_cast<int>(vals[11]);
         e.tid = static_cast<uint32_t>(vals[12]);
+        if (seen[13]) {
+            if (vals[13] < 1 || vals[13] > 6 || vals[13] == 4) return std::nullopt;   // the digits of ADR-009 (4 = Halo 4: reserved)
+            e.game = static_cast<int>(vals[13]);
+        }
         return e;
     }
 

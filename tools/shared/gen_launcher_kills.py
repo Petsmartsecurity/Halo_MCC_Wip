@@ -15,6 +15,10 @@ class GameSpec(NamedTuple):
     header: str               # first line of the generated file (names the wrapper that wrote it)
     hostile_variants: Callable  # variant_teams[mission] -> sorted hostile countable tag indices
     fn_name: str = 'GetKillTables'   # the accessor the file defines (CE: GetKillTables, kept for byte-identical output)
+    # 8.H3.K: the DLL decides hostility itself (gen3 team + character rule, ADR-010) and sends only hostile events: the generated
+    # tables then carry `dllHostile = true` and no variant list (the launcher counts every event of the mission, once per actor handle).
+    dll_hostile: bool = False
+    basis_comment: str = 'measured Normal kills in one complete run (tools/h1/kill_basis.py), measured infection-form max (0 = no data: no infection checks)'
 
 
 def build(spec, catalog, variants, variant_teams, basis):
@@ -56,8 +60,8 @@ def render(spec, data):
         L.append(', '.join('{%d, "%s"}' % s for s in t['variants']))
         L.append('},\n            // hostile countable variant tag indices: only these deaths/erases count as kills\n            {')
         L.append(', '.join(str(v) for v in t['hostile_variants']))
-        L.append('},\n            // measured Normal kills in one complete run (tools/h1/kill_basis.py), measured infection-form max (0 = no data: no infection checks)\n')
-        L.append('            %d, %d\n        }},\n' % (t['basis'], t['swarm']))
+        L.append('},\n            // ' + spec.basis_comment + '\n')
+        L.append('            %d, %d%s\n        }},\n' % (t['basis'], t['swarm'], ', true' if spec.dll_hostile else ''))
     L.append('    };\n    return tables;\n}\n\n}  // namespace haloap\n')
     return ''.join(L).encode('utf-8')
 
@@ -71,7 +75,11 @@ def main(spec, argv, doc):
         raise SystemExit(doc)
     cat_path, var_path, teams_path, basis_path, out_path = map(pathlib.Path, args)
     load = lambda p: json.loads(p.read_text(encoding='utf-8'))
-    text = render(spec, build(spec, load(cat_path), load(var_path), load(teams_path), load(basis_path)))
+    return write_or_check(out_path, render(spec, build(spec, load(cat_path), load(var_path), load(teams_path), load(basis_path))), check)
+
+
+def write_or_check(out_path, text, check):
+    """The shared --check tail: 1 if the committed file differs (or is missing), else 0; without --check it writes the file."""
     script = pathlib.Path(sys.argv[0]).name
     if check:
         if not out_path.exists() or out_path.read_bytes() != text:

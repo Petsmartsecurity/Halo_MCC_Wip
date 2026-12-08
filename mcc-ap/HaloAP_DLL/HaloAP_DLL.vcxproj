@@ -186,6 +186,7 @@
     <ClInclude Include="hooks\reach_observe.h" />
     <ClInclude Include="hooks\reach_observe_logic.h" />
     <ClInclude Include="hooks\gen3_lock_logic.h" />
+    <ClInclude Include="hooks\gen3_kill_logic.h" />
     <ClInclude Include="hooks\mission_select_logic.h" />
     <ClInclude Include="hooks\effects.h" />
     <ClInclude Include="hooks\effect_queue.h" />

@@ -21,12 +21,13 @@ namespace haloap {
     std::vector<int64_t> KillTracker::OnEvent(const AiEvent& ev) {
         std::vector<int64_t> earned;
         if (!m_cur) return earned;
+        if (ev.game != m_curGame) return earned;  // a stale or foreign-game line (ADR-010): never counted against another game's mission
         // ERASE (a script despawning a hostile actor) counts as a kill, by the user's choice (QUESTIONS #9, ADR-003).
         // A scripted unit_kill (death with unit kill flag 0x20) still does not count.
         if (ev.kill && ev.ekf != 0xFF && (ev.ekf & 0x20)) return earned;
         // Counted by actor variant, not squad: migrated actors sit in empty destination squads or have enc/sq = -1.
         const int variant = static_cast<int>(ev.var & 0xFFFF);
-        bool hostile = false;
+        bool hostile = m_cur->dllHostile;  // H3: the DLL only sends events whose actor it resolved as hostile
         for (int hv : m_cur->hostileVariants) {
             if (hv == variant) { hostile = true; break; }
         }

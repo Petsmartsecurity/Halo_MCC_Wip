@@ -1,0 +1,65 @@
+{
+ "010_jungle/counts": {
+  "kind": "kill_counts",
+  "mission": "010_jungle",
+  "mission_no": 2,
+  "normal": 376,
+  "legendary": 375
+ },
+ "020_base/counts": {
+  "kind": "kill_counts",
+  "mission": "020_base",
+  "mission_no": 3,
+  "normal": 299,
+  "legendary": 273
+ },
+ "030_outskirts/counts": {
+  "kind": "kill_counts",
+  "mission": "030_outskirts",
+  "mission_no": 4,
+  "normal": 222,
+  "legendary": 216
+ },
+ "040_voi/counts": {
+  "kind": "kill_counts",
+  "mission": "040_voi",
+  "mission_no": 5,
+  "normal": 328,
+  "legendary": 317
+ },
+ "050_floodvoi/counts": {
+  "kind": "kill_counts",
+  "mission": "050_floodvoi",
+  "mission_no": 6,
+  "normal": 255,
+  "legendary": 255
+ },
+ "070_waste/counts": {
+  "kind": "kill_counts",
+  "mission": "070_waste",
+  "mission_no": 7,
+  "normal": 479,
+  "legendary": 473
+ },
+ "100_citadel/counts": {
+  "kind": "kill_counts",
+  "mission": "100_citadel",
+  "mission_no": 8,
+  "normal": 460,
+  "legendary": 483
+ },
+ "110_hc/counts": {
+  "kind": "kill_counts",
+  "mission": "110_hc",
+  "mission_no": 9,
+  "normal": 444,
+  "legendary": 431
+ },
+ "120_halo/counts": {
+  "kind": "kill_counts",
+  "mission": "120_halo",
+  "mission_no": 10,
+  "normal": 394,
+  "legendary": 392
+ }
+}

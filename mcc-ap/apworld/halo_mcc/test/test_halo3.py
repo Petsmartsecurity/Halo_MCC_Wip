@@ -106,7 +106,11 @@ class TestH3Only(Common, MCCTestBase):
     options = {**H3_ONLY, "skullsanity": "all", "kill_milestone_interval": 25, "effect_items": True}
 
     def test_only_h3_content(self):
-        locs = self.locs()
+        # 8.H3.K: kill milestones (kill_milestone_interval 25 above) are Halo 3's own now; everything else is as before
+        all_locs = self.locs()
+        kills = {n for n in all_locs if n.endswith((" Kill", " Kills"))}
+        self.assertTrue(kills and all(n.rsplit(" - ", 1)[0] in H3_NAMES for n in kills))
+        locs = {n: l for n, l in all_locs.items() if n not in kills}
         want = {f"{m} Complete" for m in H3_NAMES if m != "Halo (Halo 3)"} | set(H3_CHAPTERS)
         self.assertEqual(set(locs), want)                       # 8 Complete + 24 chapters = 32
         self.assertEqual(len(locs), 32)

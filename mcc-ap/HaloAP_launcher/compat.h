@@ -5,11 +5,11 @@
 namespace haloap {
 
     // The version this launcher sends in the AP `Connect` packet. The apworld's required_client_version is at most
-    // this (1.2.10 for ordinary seeds, 1.2.11 = DEATHLINK_CLIENT_VERSION on DeathLink seeds, 1.2.12 = AMNESTY_CLIENT_VERSION on DeathLink seeds with death_link_amnesty > 1, 1.2.13 = ALLGAMES_DL_CLIENT_VERSION on DeathLink seeds with a non-CE game enabled, halo_mcc/__init__.py, generate_early.py), so a launcher that sends less (upstream MCC-AP sends 1.2.0) is refused by the
+    // this (1.2.10 for ordinary seeds, 1.2.11 = DEATHLINK_CLIENT_VERSION on DeathLink seeds, 1.2.12 = AMNESTY_CLIENT_VERSION on DeathLink seeds with death_link_amnesty > 1, 1.2.13 = ALLGAMES_DL_CLIENT_VERSION on DeathLink seeds with a non-CE game enabled, 1.2.14 = H3_KILLS_CLIENT_VERSION on seeds with Halo 3 and kill milestones, halo_mcc/__init__.py, generate_early.py), so a launcher that sends less (upstream MCC-AP sends 1.2.0) is refused by the
     // server with IncompatibleVersion (MultiServer.py: `minver > args['version']`).
     constexpr int kClientVersionMajor = 1;
     constexpr int kClientVersionMinor = 2;
-    constexpr int kClientVersionBuild = 13;
+    constexpr int kClientVersionBuild = 14;
 
     // The newest slot_data "killsanity_version" this launcher understands (apworld fill_slot_data).
     constexpr int kKillsanityVersion = 1;

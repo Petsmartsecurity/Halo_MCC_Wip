@@ -362,6 +362,26 @@ static void TestAiEvent() {
     CHECK(!ParseAiEvent("KILL: ah=0x1 unit=0x2 enc=65536 sq=2 pl=3 var=0x10 fl=0x01 ekf=0 living=1 total=2 el=1 et=2 tid=5"));
     CHECK(!ParseAiEvent("KILL: ah=0x1 unit=0x2 enc=1 sq=2 pl=3 var=0x10 fl=0x100 ekf=0 living=1 total=2 el=1 et=2 tid=5"));
     CHECK(!ParseAiEvent("KILL: ah=0x1 unit=0x2 enc=1 sq=2 pl=3 var=0x10 fl=0x01 ekf=0x100 living=1 total=2 el=1 et=2 tid=5"));
+    // 8.H3.K (ADR-010): an optional game=<digit> key; a line without it is a CE line (game 1), so every CE line parses exactly as before
+    CHECK(ParseAiEvent("KILL: " + ok)->game == 1);
+    CHECK(ParseAiEvent("KILL: game=3 " + ok)->game == 3 && ParseAiEvent("ERASE: " + ok + " game=3")->game == 3);
+    CHECK(ParseAiEvent("KILL: game=1 " + ok)->game == 1 && ParseAiEvent("KILL: game=2 " + ok)->game == 2);
+    CHECK(ParseAiEvent("KILL: game=5 " + ok)->game == 5 && ParseAiEvent("KILL: game=6 " + ok)->game == 6);
+    CHECK(!ParseAiEvent("KILL: game=4 " + ok));       // Halo 4: reserved, never a kill game
+    CHECK(!ParseAiEvent("KILL: game=0 " + ok) && !ParseAiEvent("KILL: game=7 " + ok) && !ParseAiEvent("KILL: game=-1 " + ok));
+    CHECK(!ParseAiEvent("KILL: game=x " + ok) && !ParseAiEvent("KILL: game=3 game=3 " + ok));   // not a number / duplicate
+    CHECK(!ParseAiEvent("KILL: game=3"));            // game alone is not an event
+    {
+        // the DLL's gen3 format string round-trips through the parser
+        char buf[256];
+        snprintf(buf, sizeof(buf), haloap::kAiEventFormatGame, "KILL", 3, 0xe1a40021u, 0x10002u, -1, 52, -1, 0x1234c8u, 7u, 0u, -1, -1, -1, -1, 8812ul);
+        auto rt = ParseAiEvent(buf);
+        CHECK(rt && rt->kill && rt->game == 3 && rt->ah == 0xe1a40021u && rt->enc == -1 && rt->sq == 52 && rt->var == 0x1234c8u && rt->flags == 7
+            && rt->ekf == 0 && rt->living == -1 && rt->tid == 8812u);
+        snprintf(buf, sizeof(buf), haloap::kAiEventFormatGame, "ERASE", 3, 0x1u, 0xffffffffu, -1, -1, -1, 0x1u, 4u, 0u, -1, -1, -1, -1, 1ul);
+        rt = ParseAiEvent(buf);
+        CHECK(rt && !rt->kill && rt->game == 3 && rt->unit == 0xffffffffu && rt->sq == -1);
+    }
     CHECK(!ParseAiEvent("KILL: ah=0x1 unit=0x2 enc=1 sq=2 pl=3 var=0x10 fl=0x01 ekf=0 living=32768 total=2 el=1 et=2 tid=5"));
     CHECK(!ParseAiEvent("KILL: ah=0x1 unit=0x2 enc=1 sq=2 pl=3 var=0x10 fl=0x01 ekf=0 living=1 total=2 el=-2 et=2 tid=5"));
     CHECK(!ParseAiEvent("KILL: ah=0x1 unit=0x2 enc=1 sq=2 pl=3 var=0x10 fl=0x01 ekf=0 living=1 total=2 el=1 et=32768 tid=5"));

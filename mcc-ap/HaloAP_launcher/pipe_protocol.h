@@ -28,7 +28,7 @@ namespace haloap {
 
     // "KILL: ah=0x<hex> unit=0x<hex> enc=<int> sq=<int> pl=<int> var=0x<hex> fl=0x<hex> ekf=0x<hex> living=<int>
     //  total=<int> el=<int> et=<int> tid=<uint>" (or "ERASE: ..."); see shared/ai_event_format.h.
-    // All keys required exactly once, in any order.
+    // All keys required exactly once, in any order; plus an optional "game=<digit>" (ADR-010: Halo 3-engine DLLs send game=3; absent = CE = 1).
     struct AiEvent {
         bool kill;  // true = KILL, false = ERASE
         uint32_t ah, unit;  // actor / unit handles (0xffffffff possible)
@@ -39,6 +39,7 @@ namespace haloap {
         int living, total;  // squad counters: -1 = unreadable, else 0..32767
         int el, et;  // encounter living/total: -1 = unreadable, else 0..32767
         uint32_t tid;
+        int game{ 1 };  // optional key "game=<digit>" (ADR-010: 1 CE, 2 H2, 3 H3, 5 ODST, 6 Reach); a line without it is a CE line (game 1)
     };
     std::optional<AiEvent> ParseAiEvent(std::string_view message);
 

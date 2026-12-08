@@ -3,7 +3,7 @@
 #include "data/chapter_map.h"
 #include "shared/common.h"
 #include "shared/difficulty.h"
-#include "data/kill_map.h"
+#include "kill_tables.h"
 #include "pipe_protocol.h"
 #include <atomic>
 #include <chrono>
@@ -55,7 +55,7 @@ namespace haloap {
         }
     }
 
-    APBridge::APBridge() : m_killTracker(std::make_unique<KillTracker>(GameKillTables{ { kGameCe, GetKillTables() } })), m_deathPolicy([] {
+    APBridge::APBridge() : m_killTracker(std::make_unique<KillTracker>(AllKillTables())), m_deathPolicy([] {
             std::random_device rd;
             return MakeRunId((static_cast<uint64_t>(rd()) << 32) ^ rd() ^ static_cast<uint64_t>(std::chrono::steady_clock::now().time_since_epoch().count()));
         }()) {}
@@ -474,8 +474,9 @@ namespace haloap {
             SyncDeathMission();
             {
                 std::lock_guard<std::mutex> lock(m_killMutex);
-                // new run: per-run kill count resets; a Halo 2 mission has no kill table, so track nothing
-                m_killTracker->OnMissionLoad(kGameCe, GameProgress::IsH2Code(m_mission) || GameProgress::IsH3Code(m_mission) ? "" : m_mission);
+                // new run: per-run kill count resets. The game digit comes from the mission code (ADR-009/010): CE 1, H3 3; a game with no kill
+                // table (H2, ODST, Reach, unknown code = 0) tracks nothing
+                m_killTracker->OnMissionLoad(GameProgress::KillGameOfCode(m_mission), m_mission);
             }
             std::cout << "[launcher] Map: " << m_mission << "\n";
             return true;

@@ -1,4 +1,4 @@
-"""Halo 3 observe-only hook source (mcc-ap/HaloAP_DLL/hooks/h3_observe.cpp, PLAN 8.H3.2), source and data only: every
+﻿"""Halo 3 observe-only hook source (mcc-ap/HaloAP_DLL/hooks/h3_observe.cpp, PLAN 8.H3.2), source and data only: every
 signature in the source is the one of data/halo3/h3_base_hooks.json (or the kill-path doc for the three extra ones), the
 resolved baseline data/halo3/h3_symbols.json has each at its stated RVA and the RIP anchors at the json targets.
 The source-vs-installed-DLL checks (unique signature, call sites, anchors, struct constants, table order) are the
@@ -18,7 +18,8 @@ PATTERNS = {'kStartPattern': ('main_game_start', None), 'kChangePattern': ('main
             'kDeletePattern': (None, 0x55f2f0), 'kResetMapPattern': ('main_game_reset_map', None),
             'kUpdatePattern': ('main_game_change_update', None), 'kCkptPattern': ('checkpoint_options_apply', None),
             'kMenuPattern': ('main_game_return_to_menu', None), 'kDiffPattern': ('game_difficulty_get_real_impl', None),
-            'kUnitDiePattern': (None, 0x354f70), 'kAiKillPattern': (None, 0x560b2c)}
+            'kUnitDiePattern': (None, 0x354f70), 'kAiKillPattern': (None, 0x560b2c),
+            'kEraseWorkerPattern': (None, 0x560aa8)}
 DETOURS = ['DetourStart', 'DetourChange', 'DetourRevert', 'DetourRestart', 'DetourWon', 'DetourTitle', 'DetourShell',
            'DetourDied', 'DetourDelete']
 

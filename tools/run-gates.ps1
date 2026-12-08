@@ -30,6 +30,9 @@ $generated = @(
     @('launcher-killmap',  'h1\gen_launcher_kills.py',   "$root\data\h1\kill_catalog.json", "$root\data\h1\variants.json", "$root\data\h1\variant_teams.json", "$root\data\h1\kill_basis.json", "$root\mcc-ap\HaloAP_launcher\Data\kill_map.h"),
     @('launcher-h2map',    'h2\gen_launcher_missions.py', "$root\data\halo2\missions.json", "$root\mcc-ap\HaloAP_launcher\Data\h2_map.h"),
     @('shared-h3map',      'h3\gen_shared_missions.py', "$root\data\halo3\missions.json", "$root\mcc-ap\HaloAP_Shared\shared\h3_map.h"),
+    @('apworld-h3kills',   'h3\gen_apworld_kills.py',   "$root\data\halo3\kill_catalog.json", "$root\mcc-ap\apworld\halo_mcc\data\halo3_location_data.py", "$root\mcc-ap\apworld\halo_mcc\data\halo3_kill_data.py"),
+    @('launcher-h3killmap', 'h3\gen_launcher_kills.py',  "$root\data\halo3\kill_catalog.json", "$root\mcc-ap\HaloAP_launcher\Data\h3_kill_map.h"),
+    @('shared-h3hostile',  'h3\gen_shared_hostile.py',  "$root\data\halo3\actors.json", "$root\data\halo3\missions.json", "$root\mcc-ap\HaloAP_Shared\shared\h3_hostile.h"),
     @('reach-actors',      'reach\enum_actors.py',      "$Mcc\haloreach\maps", "$root\data\reach\actors.json"),
     @('reach-missions-data', 'reach\build_missions.py', $Mcc, "$root\data\reach\missions.json"))
 
@@ -46,6 +49,7 @@ Gate 'h2-effect-commands' { python -I "$root\tools\h2\check_effect_commands.py" 
 Gate 'deathlink-commands' { python -I "$root\tools\shared\check_deathlink_commands.py" "$root\mcc-ap\HaloAP_DLL\hooks\deathlink_logic.h" $Mcc "$root\data\deathlink_commands.json" }
 Gate 'effect-natives'   { python -I "$root\tools\h1\check_effect_natives.py" "$root\mcc-ap\HaloAP_DLL\hooks\effect_native.cpp" "$Mcc\halo1\halo1.dll" "$root\data\h1\effect_natives.json" }
 Gate 'h1-catalog'        { python -I "$root\tools\shared\check_catalog.py" "$root\tools\h1" "$root\data\h1\actors.json" "$root\data\h1\kill_catalog.json" }
+Gate 'h3-catalog'        { python -I "$root\tools\shared\check_catalog.py" "$root\tools\h3" "$root\data\halo3\actors.json" "$root\data\halo3\kill_catalog.json" }
 Gate 'generated'         {
     $stale = @()
     foreach ($g in $generated) {

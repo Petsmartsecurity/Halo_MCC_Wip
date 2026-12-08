@@ -20,8 +20,11 @@ class TestCompat(unittest.TestCase):
         am = tuple(int(x) for x in re.search(r'AMNESTY_CLIENT_VERSION = \((\d+), (\d+), (\d+)\)', GEN).groups())
         # DeathLink seeds with a non-CE game enabled require ALLGAMES_DL_CLIENT_VERSION (DL5); the launcher sends the newest of all
         ag = tuple(int(x) for x in re.search(r'ALLGAMES_DL_CLIENT_VERSION = \((\d+), (\d+), (\d+)\)', GEN).groups())
-        self.assertEqual(sent, ag)
+        # seeds with Halo 3 and kill milestones require H3_KILLS_CLIENT_VERSION (8.H3.K); the launcher sends the newest of all
+        hk = tuple(int(x) for x in re.search(r'H3_KILLS_CLIENT_VERSION = \((\d+), (\d+), (\d+)\)', GEN).groups())
+        self.assertEqual(sent, hk)
         self.assertEqual(ag, (1, 2, 13))
+        self.assertLess(ag, hk)
         self.assertLess(am, ag)
         self.assertLess(dl, am)
         self.assertLessEqual(required, dl)

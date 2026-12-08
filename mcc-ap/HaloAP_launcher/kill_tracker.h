@@ -2,7 +2,8 @@
 // Pure, dependency-free kill-check tracker (PLAN 5.3/5.4, ADR-001 Amendment A).
 // Turns the DLL's KILL and ERASE events into newly earned milestone / species location IDs. An ERASE (a script
 // despawning an actor) counts like a kill (QUESTIONS #9); a scripted unit_kill death does not. A kill is counted by
-// the actor's VARIANT (hostile + countable per map data), not by its squad (ADR-003 amendment 2).
+// the actor's VARIANT (hostile + countable per map data), not by its squad (ADR-003 amendment 2); a game whose table has dllHostile (H3) is
+// counted by what its DLL decided. An event carries its game (AiEvent::game, default CE); one for another game than the loaded mission is ignored.
 #include "pipe_protocol.h"
 
 #include <cstdint>
@@ -32,6 +33,9 @@ namespace haloap {
         // no swarm data for the mission: its swarm deaths are not counted and no infection check exists there.
         int killBasis{ 0 };
         int swarmMax{ 0 };
+        // 8.H3.K (ADR-010): the DLL decided hostility itself (gen3 team + character rule, shared/h3_hostile.h) and sends only hostile events,
+        // so the launcher does not filter by variant. false (CE): the hostileVariants list above is the filter.
+        bool dllHostile{ false };
     };
     using KillTables = std::map<std::string, MissionKillTable>;      // one game's missions, by mission code
     using GameKillTables = std::map<int, KillTables>;                 // game digit (kGameCe ...) -> its missions (ADR-009)

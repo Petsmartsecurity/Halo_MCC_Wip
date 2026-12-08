@@ -103,18 +103,33 @@ class KillIdsAgree(unittest.TestCase):
 
     def test_game_digits_agree(self):
         """ADR-009: the launcher's game digits == the apworld's (CE 1, H2 2, H3 3, ODST 5, Reach 6; 4 reserved for H4), and the
-        apworld's KILL_GAMES has only the games that have kill data (CE)."""
+        apworld's KILL_GAMES has only the games that have kill data (CE, H3 since 8.H3.K)."""
         h = (ROOT / 'mcc-ap/HaloAP_launcher/kill_tracker.h').read_text(encoding='utf-8')
         launcher = {n: int(v) for n, v in re.findall(r'constexpr int (kGame\w+) = (\d+);', h)}
         self.assertEqual(launcher, {'kGameCe': self.ids.GAME_CE, 'kGameH2': self.ids.GAME_H2, 'kGameH3': self.ids.GAME_H3,
                                     'kGameOdst': self.ids.GAME_ODST, 'kGameReach': self.ids.GAME_REACH})
         self.assertEqual(sorted(launcher.values()), [1, 2, 3, 5, 6])
         self.assertEqual(self.ids.GAME_H4, 4)
-        self.assertEqual({c: (g.digit, g.max_mission) for c, g in self.ids.KILL_GAMES.items()}, {'CE': (1, 10)})
+        self.assertEqual({c: (g.digit, g.max_mission) for c, g in self.ids.KILL_GAMES.items()}, {'CE': (1, 10), 'H3': (3, 11)})
         with self.assertRaises(ValueError):
-            self.ids.milestone_id(1, 1, self.ids.GAME_H3)   # no kill data for H3 yet
+            self.ids.milestone_id(1, 1, self.ids.GAME_H2)   # no kill data for H2 yet
         with self.assertRaises(ValueError):
             self.ids.milestone_id(11, 1)                    # CE has 10 missions
+        with self.assertRaises(ValueError):
+            self.ids.milestone_id(12, 1, self.ids.GAME_H3)  # H3 has 11
+        with self.assertRaises(ValueError):
+            self.ids.milestone_id(1, 1, self.ids.GAME_H4)   # reserved, never allocated
+
+    def test_non_ce_formula_values(self):
+        """8.KILL.0 QA m5: the formula values of the other games (the launcher's native TestGameKeyed pins the same constants)."""
+        ids = self.ids
+        self.assertEqual(ids.milestone_id(2, 1, ids.GAME_H3), 1_031_020_001)
+        self.assertEqual(ids.milestone_id(11, 9999, ids.GAME_H3), 1_030_000_000 + 111 * 10_000 + 9999)
+        self.assertEqual(ids.infection_id(11, 9999, ids.GAME_H3), 1_030_000_000 + 211 * 10_000 + 9999)
+        self.assertLess(ids.infection_id(11, 9999, ids.GAME_H3), 2**31)
+        # the launcher's constants for the games it knows: H2 15 missions / Reach 12 (native test), pinned here as plain arithmetic
+        self.assertEqual(1_000_000_000 + 2 * 10_000_000 + 115 * 10_000 + 9999, 1_021_159_999)
+        self.assertEqual(1_000_000_000 + 6 * 10_000_000 + 112 * 10_000 + 9999, 1_061_129_999)
 
     def test_launcher_mission_numbers_match_catalog_order(self):
         h = (ROOT / 'mcc-ap/HaloAP_launcher/Data/kill_map.h').read_text(encoding='utf-8')

@@ -96,7 +96,17 @@ namespace haloap {
         if (g == 1) return Game::CE;
         if (g == 2) return Game::H2;
         if (g == 3) return Game::H3;
+        if (g == 5) return Game::Odst;
+        if (g == 6) return Game::Reach;
         return std::nullopt;
+    }
+
+    int GameProgress::KillGameOfCode(const std::string& code) {
+        if (code.empty()) return 0;
+        if (IsH2Code(code)) return 2;
+        if (IsH3Code(code)) return 3;
+        auto m = ByCode(code);
+        return m && m->game == Game::CE ? 1 : 0;
     }
 
     std::optional<Game> GameProgress::GoalGame() const {

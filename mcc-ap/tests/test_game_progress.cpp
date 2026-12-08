@@ -4,6 +4,9 @@
 #include "data/h2_map.h"
 #include "data/h2_skull_map.h"
 #include "data/kill_map.h"
+#include "kill_tables.h"
+#include "pipe_protocol.h"
+#include "shared/ai_event_format.h"
 #include "data/mission_map.h"
 #include "shared/h3_map.h"
 
@@ -168,7 +171,9 @@ static void TestGameOfLocation() {
     CHECK(GameProgress::GameOfLocation(202000) == Game::H2 && GameProgress::GameOfLocation(215013) == Game::H2);
     CHECK(GameProgress::GameOfLocation(299999) == Game::H2);
     CHECK(GameProgress::GameOfLocation(300000) == Game::H3 && GameProgress::GameOfLocation(310012) == Game::H3 && GameProgress::GameOfLocation(399999) == Game::H3);
-    CHECK(!GameProgress::GameOfLocation(400000) && !GameProgress::GameOfLocation(699999) && !GameProgress::GameOfLocation(700000));  // H4, ODST, Reach reserved
+    CHECK(!GameProgress::GameOfLocation(400000) && !GameProgress::GameOfLocation(499999) && !GameProgress::GameOfLocation(700000));  // H4 reserved
+    CHECK(GameProgress::GameOfLocation(500000) == Game::Odst && GameProgress::GameOfLocation(599999) == Game::Odst);        // ODST (8.H3.K)
+    CHECK(GameProgress::GameOfLocation(602000) == Game::Reach && GameProgress::GameOfLocation(699999) == Game::Reach);      // Reach
     CHECK(!GameProgress::GameOfLocation(90001) && !GameProgress::GameOfLocation(81001) && !GameProgress::GameOfLocation(1));  // items
     CHECK(!GameProgress::GameOfLocation(0) && !GameProgress::GameOfLocation(-5));
     // kill / species / infection IDs: 1e9 + game*1e7 + (100|200 + mission)*1e4 + k
@@ -177,9 +182,79 @@ static void TestGameOfLocation() {
     CHECK(GameProgress::GameOfLocation(1'020'000'000LL) == Game::H2 && GameProgress::GameOfLocation(1'029'999'999LL) == Game::H2);
     CHECK(!GameProgress::GameOfLocation(1'000'000'000LL) && !GameProgress::GameOfLocation(1'009'999'999LL));
     CHECK(GameProgress::GameOfLocation(1'030'000'000LL) == Game::H3 && GameProgress::GameOfLocation(1'039'999'999LL) == Game::H3);
-    CHECK(!GameProgress::GameOfLocation(1'040'000'000LL) && !GameProgress::GameOfLocation(1'070'000'000LL));
+    CHECK(!GameProgress::GameOfLocation(1'040'000'000LL) && !GameProgress::GameOfLocation(1'049'999'999LL));   // H4 reserved
+    CHECK(GameProgress::GameOfLocation(1'050'000'000LL) == Game::Odst && GameProgress::GameOfLocation(1'059'999'999LL) == Game::Odst);
+    CHECK(GameProgress::GameOfLocation(1'060'000'000LL) == Game::Reach && GameProgress::GameOfLocation(1'069'999'999LL) == Game::Reach);
+    CHECK(!GameProgress::GameOfLocation(1'070'000'000LL));
+    CHECK(GameProgress::GameOfLocation(MilestoneId(kGameH3, 2, 25)) == Game::H3 && GameProgress::GameOfLocation(MilestoneId(kGameOdst, 11, 9999)) == Game::Odst);
+    CHECK(GameProgress::GameOfLocation(InfectionId(kGameReach, 12, 9999)) == Game::Reach);
+    // ODST / Reach are known owners but never a goal / mission game: not in kGames, never enabled or wanted
+    GameProgress p;
+    p.Configure(json::object());
+    CHECK(!p.Enabled(Game::Odst) && !p.Enabled(Game::Reach) && !p.Wants(Game::Odst) && !p.Wants(Game::Reach));
+    CHECK(std::string(GameTag(Game::Odst)) == "ODST" && std::string(GameTag(Game::Reach)) == "REACH");
     // agrees with the real kill IDs the launcher produces
     CHECK(GameProgress::GameOfLocation(MilestoneId(kGameCe, 10, 7)) == Game::CE && GameProgress::GameOfLocation(InfectionId(kGameCe, 3, 2)) == Game::CE);
+}
+
+// 8.H3.K: the game digit the bridge hands the kill tracker comes from the mission code (ap_bridge.cpp MISSION_LOAD), not a constant.
+static void TestKillGameOfCode() {
+    CHECK(GameProgress::KillGameOfCode("a10") == kGameCe && GameProgress::KillGameOfCode("d40") == kGameCe);
+    CHECK(GameProgress::KillGameOfCode("03a_oldmombasa") == kGameH2 && GameProgress::KillGameOfCode("00a_introduction") == kGameH2);
+    CHECK(GameProgress::KillGameOfCode("010_jungle") == kGameH3 && GameProgress::KillGameOfCode("120_halo") == kGameH3);
+    CHECK(GameProgress::KillGameOfCode("005_intro") == kGameH3 && GameProgress::KillGameOfCode("130_epilogue") == kGameH3);   // known, no kills
+    for (const char* other : { "", "h100", "sc110", "m05", "m70_bonus", "nope", "A10" }) CHECK(GameProgress::KillGameOfCode(other) == 0);
+    // every H3 code the kill table knows is an H3 code, and every CE / H3 table code maps to its own game
+    for (const auto& kv : GetKillTables()) CHECK(GameProgress::KillGameOfCode(kv.first) == kGameCe);
+    for (const auto& kv : GetH3KillTables()) CHECK(GameProgress::KillGameOfCode(kv.first) == kGameH3);
+}
+
+// 8.H3.K: a synthetic pipe log (what the DLL sends, as text) replayed through the launcher's real path: ParseMissionLoad -> game from code ->
+// KillTracker::OnMissionLoad -> ParseAiEvent -> OnEvent -> SetConfig replay. Mirrors ap_bridge.cpp HandleDllMessage without the AP client.
+static void TestSyntheticLogReplay() {
+    KillTracker k(AllKillTables());
+    auto load = [&](const std::string& line) {
+        auto code = ParseMissionLoad(line);
+        CHECK(code.has_value());
+        k.OnMissionLoad(GameProgress::KillGameOfCode(code.value_or("")), code.value_or(""));
+    };
+    std::vector<int64_t> got;
+    auto feed = [&](const std::string& line) {
+        auto ev = ParseAiEvent(line);
+        CHECK(ev.has_value());
+        if (ev) for (int64_t id : k.OnEvent(*ev)) got.push_back(id);
+    };
+    auto kill = [](const char* word, int game, uint32_t ah, int sq) {
+        char buf[256];
+        snprintf(buf, sizeof(buf), kAiEventFormatGame, word, game, ah, 0x1000u + ah, -1, sq, -1, 0x2539u, 7u, 0u, -1, -1, -1, -1, 4242ul);
+        return std::string(buf);
+    };
+    k.SetConfig(10, true, 5);   // the seed's options arrive first: milestone every 10, species and infection on (H3 has neither)
+    load("MISSION_LOAD: levels\\solo\\010_jungle\\010_jungle diff=2");
+    for (uint32_t i = 1; i <= 25; ++i) feed(kill(i % 5 == 0 ? "ERASE" : "KILL", 3, 0xE1000000u | i, static_cast<int>(i)));
+    CHECK((got == std::vector<int64_t>{ MilestoneId(kGameH3, 2, 10), MilestoneId(kGameH3, 2, 20) }));
+    CHECK(k.Count() == 25);
+    got.clear();
+    feed(kill("KILL", 3, 0xE1000001u, 1));                              // the same actor again (a revert replays a death): once
+    feed("KILL: ah=0xe1990001 unit=0x1 enc=1 sq=1 pl=0 var=0xe0000000 fl=0x00 ekf=0x00 living=0 total=1 el=1 et=1 tid=1");   // a CE-shaped line (game 1) in an H3 mission
+    CHECK(got.empty() && k.Count() == 25);
+    // a mission of another game: Halo 2 has no kill table, nothing counts, and the line is still well formed
+    load("MISSION_LOAD: scenarios\\solo\\03a_oldmombasa\\03a_oldmombasa");
+    feed(kill("KILL", 3, 0xE1000500u, 1));
+    CHECK(got.empty() && k.Count() == 0);
+    // back to a CE mission: the CE tables still run (variant filtered); a game=3 line is ignored there
+    load("MISSION_LOAD: levels\\a10\\a10");
+    feed(kill("KILL", 3, 0xE1000600u, 1));
+    CHECK(got.empty() && k.Count() == 0);
+    // Halo 3 again, a new run: the count restarts; milestones are re-earned from the peak by SetConfig only (de-dup is the caller's)
+    load("MISSION_LOAD: levels\\solo\\030_outskirts\\030_outskirts");
+    for (uint32_t i = 1; i <= 10; ++i) feed(kill("KILL", 3, 0xE1000700u | i, 2));
+    CHECK((got == std::vector<int64_t>{ MilestoneId(kGameH3, 4, 10) }));
+    got.clear();
+    std::vector<int64_t> replay = k.SetConfig(10, false, 0);
+    CHECK((replay == std::vector<int64_t>{ MilestoneId(kGameH3, 2, 10), MilestoneId(kGameH3, 2, 20), MilestoneId(kGameH3, 4, 10) }));
+    // every emitted id is an H3 location id the launcher routes to Halo 3
+    for (int64_t id : replay) CHECK(GameProgress::GameOfLocation(id) == Game::H3 && id < 2147483647LL);
 }
 
 static const std::set<int64_t> kMissing = { 101000, 102011, 1'010'110'005LL, 202000, 215011, 1'020'110'001LL, 1, 300001 };
@@ -442,6 +517,8 @@ int main() {
     TestEarlyCompletions();
     TestKillTrackerIgnoresH2();
     TestGameOfLocation();
+    TestKillGameOfCode();
+    TestSyntheticLogReplay();
     TestGoalModes();
     TestOneFinal();
     TestH3();

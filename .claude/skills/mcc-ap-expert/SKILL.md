@@ -29,7 +29,7 @@ Game-specific facts live in the per-game experts (`halo1/2/3/3odst/reach-expert`
 DLL -> launcher: `HELLO`, `MISSION_LOAD`, `MISSION_COMPLETE`, `CHAPTER`, `LOCATION_CHECKED: <id>`, `H2:/H3:/ODST:/REACH: ev=...`
 telemetry lines, DeathLink death lines. Launcher -> DLL: `ITEM_RECIVED` (sic), `COMPLETED`, `FINAL_MISSION`, `SKULLSANITY`,
 lock lists, `DEATHLINK_SEED` (keeps DeathLink hooks installed even with `observe_logging=0`), DeathLink kill requests.
-Every new message gets a parser unit test.
+`KILL:` / `ERASE:` lines carry an optional `game=<digit>` key (CE lines have none = game 1; ADR-010); the launcher derives the game from the mission code. Every new message gets a parser unit test.
 
 ## DeathLink (ADR-008 + DL4/DL5 addenda; research `docs/research/deathlink-all-games.md`)
 One system across all games: one amnesty counter (`death_link_amnesty` 1..20, N deaths per send, persisted per seed+slot,

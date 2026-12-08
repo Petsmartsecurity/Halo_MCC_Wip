@@ -12,8 +12,10 @@
 
 namespace haloap {
 
-    enum class Game { CE, H2, H3 };
-    inline const char* GameTag(Game g) { return g == Game::CE ? "CE" : g == Game::H2 ? "H2" : "H3"; }  // also the pending-file GOAL:<tag>
+    // Odst and Reach exist so GameOfLocation can name the owner of their (kill) location ids (8.H3.K); they are not in kGames and are never
+    // enabled here: no mission rows, goal or release logic for them yet.
+    enum class Game { CE, H2, H3, Odst, Reach };
+    inline const char* GameTag(Game g) { return g == Game::CE ? "CE" : g == Game::H2 ? "H2" : g == Game::H3 ? "H3" : g == Game::Odst ? "ODST" : "REACH"; }  // also the pending-file GOAL:<tag>
     constexpr Game kGames[] = { Game::CE, Game::H2, Game::H3 };  // fixed order: goal draws, releases
 
     // index: CE 0..9 (campaign order); H2 n = 2..15 and H3 n = 2..10 (MCC order; H2 n = 1 The Heretic and H3 n = 1 Arrival / n = 11 Epilogue are
@@ -45,11 +47,15 @@ namespace haloap {
         static std::optional<ChapterRef> H2Chapter(const std::string& code, int titleIndex);
 
         // Which game a location ID belongs to (ADR-001 / ADR-004 ID scheme), or nullopt for an ID of no known game.
-        // Game digit g = 1 CE, 2 H2, 3 H3 (4 H4, 5 ODST, 6 Reach are reserved and give nullopt until they exist):
+        // Game digit g = 1 CE, 2 H2, 3 H3, 5 ODST, 6 Reach (4 = H4 is reserved and gives nullopt):
         //   mission / chapter / skull locations   g*100000 .. g*100000 + 99999      (CE 100000..199999, H2 200000..299999, H3 300000..)
         //   kill milestones, species, infection   1'000'000'000 + g*10'000'000 .. + 9'999'999   (CE 1'010'000'000..1'019'999'999)
         // Item IDs (skull disablers 90000+, effects 80000+) are below 100000 and never locations.
         static std::optional<Game> GameOfLocation(int64_t id);
+
+        // The kill-id game digit (ADR-009: CE 1, H2 2, H3 3) of a campaign mission code, for KillTracker::OnMissionLoad; 0 = a code of no game that has
+        // kill tables (ODST / Reach codes, "", unknown): nothing is tracked.
+        static int KillGameOfCode(const std::string& code);
 
         // Slot settings from slot_data (every key read with .find). Missing `ce_enabled` = old seed = CE on with its
         // final from `final_mission` (default The Maw, as before). Otherwise a final that is "", missing or unknown, or
@@ -59,8 +65,8 @@ namespace haloap {
         bool Configured() const { return m_configured; }
         // False only when the config is known and the game is off: its events are then ignored. Halo 3 is the other way round
         // (ADR-007 D7, QA B0 M2): until the config is known it is not wanted, so nothing is earned before the seed is.
-        bool Wants(Game g) const { return g == Game::H3 ? (m_configured && m_h3) : (!m_configured || Enabled(g)); }
-        bool Enabled(Game g) const { return g == Game::CE ? m_ce : g == Game::H2 ? m_h2 : m_h3; }
+        bool Wants(Game g) const { return g == Game::H3 ? (m_configured && m_h3) : g == Game::Odst || g == Game::Reach ? false : (!m_configured || Enabled(g)); }
+        bool Enabled(Game g) const { return g == Game::CE ? m_ce : g == Game::H2 ? m_h2 : g == Game::H3 ? m_h3 : false; }
         GoalMode Mode() const { return m_mode; }
 
         // A mission was completed. Returns the game when it was that game's final mission (config known, game on).

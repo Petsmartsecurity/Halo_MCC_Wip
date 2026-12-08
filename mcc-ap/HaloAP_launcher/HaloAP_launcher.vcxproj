@@ -48,6 +48,8 @@
     <ClInclude Include="Data\chapter_map.h" />
     <ClInclude Include="Data\mission_map.h" />
     <ClInclude Include="Data\kill_map.h" />
+    <ClInclude Include="Data\h3_kill_map.h" />
+    <ClInclude Include="kill_tables.h" />
     <ClInclude Include="kill_tracker.h" />
     <ClInclude Include="compat.h" />
     <ClInclude Include="deathlink_amnesty.h" />

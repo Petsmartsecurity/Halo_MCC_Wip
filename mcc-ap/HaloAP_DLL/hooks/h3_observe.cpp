@@ -5,8 +5,12 @@
 #include "gen3_post.h"
 #include "deathlink.h"
 #include "gen3_live_logic.h"
+#include "gen3_kill_logic.h"
+#include "player_reads_logic.h"
 #include "../item_handler.h"
 #include "shared/h3_map.h"
+#include "shared/h3_hostile.h"
+#include "shared/ai_event_format.h"
 #include <intrin.h>
 #include <atomic>
 #include <cstdio>
@@ -60,6 +64,10 @@ namespace haloap {
         // actor_delete(actor handle, died): died == 0 is an erase / despawn; died == 1 comes from actor_died only.
         const char* kDeletePattern =
             "88 54 24 10 55 53 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 48 44 8B 05 ? ? ? ? 41 83 C9 FF";
+        // actor erase worker(actor handle, silent): the erase path of ai_erase / ai_erase_all (0x574530, 0x1e7270) and a few squad paths; it calls
+        // actor_delete(actor, 0) at +0x47. An actor_delete(died=0) whose return address is that call is the ERASE line's source (8.H3.K, ADR-010); not hooked.
+        const char* kEraseWorkerPattern =
+            "48 89 5C ? ? 48 89 74 ? ? 57 48 83 EC 20 44 8B 05 ? ? ? ? 40 8A F2 65 48 8B 04 25 58 00 00 00 33 D2 41 B9 08";
         // ---- not hooked: anchors only ----
         // main_game_reset_map(char): its call to main_game_start is the map-reset return address.
         const char* kResetMapPattern =
@@ -105,6 +113,7 @@ namespace haloap {
         constexpr size_t kChangeFromMenuCall = 0x5C;    // main_game_return_to_menu -> change_immediate
         constexpr size_t kDiedFromUnitDieCall = 0x358;  // unit_die -> actor_died          (real death)
         constexpr size_t kDiedFromAiKillCall = 0xA8;    // ai_kill actor worker -> actor_died (script kill)
+        constexpr size_t kDeleteFromEraseCall = 0x47;   // actor erase worker -> actor_delete(actor, 0)   (V: disassembly of 0x560aa8, 0x560aef)
         constexpr size_t kCallLen = 5;
         constexpr size_t kStartCallSites = 2;           // main_game_start has exactly two direct callers
 
@@ -114,32 +123,36 @@ namespace haloap {
         constexpr int kTlsGlobals = 0x48, kTlsActors = 0x08, kDataArrayElems = 0x48;
         constexpr int kGMode = 0x10, kGDifficulty = 0x16C, kGActive = 0xFB70, kGWon = 0xFB80;
         constexpr int kScnCampaign = 0x08, kScnMapId = 0x0C;
+        // kActorTeam: actor+0x20, i16, written by actor_set_team 0x55e6a0 from squad+0x24 / the character table / unit+0x174 (V decompile); that it is the
+        // scenario team enum (default 0 .. unused15) is H, checked by the first playtest (ADR-010).
+        constexpr int kActorTeam = 0x20;
         constexpr int kActorUnit = 0x14, kActorSquad = 0x30, kActorChar = 0x5C, kActorSubA = 0x6C, kActorState = 0x300, kActorSubState = 0x302;
         constexpr uint32_t kActorSize = 0xAA0;
         constexpr uint32_t kWonRepeatLogCap = 4;
 
         // ---- hook table (order of enum, kPatName, kPatText and kDetours must agree: tests/test_h3_observe.py checks the source) ----
         enum Pat { P_START, P_CHANGE, P_REVERT, P_RESTART, P_WON, P_TITLE, P_SHELL, P_DIED, P_DELETE, P_UNIT_DIE,
-                   P_RESET_MAP, P_UPDATE, P_CKPT, P_MENU, P_DIFF, P_AI_KILL, P_COUNT };
+                   P_RESET_MAP, P_UPDATE, P_CKPT, P_MENU, P_DIFF, P_AI_KILL, P_ERASE, P_COUNT };
         constexpr int kHookCount = P_RESET_MAP;  // the first ten patterns are hook targets (unit_die since DL5c: the player's death)
         const char* const kPatName[P_COUNT] = { "game_start", "change_immediate", "revert", "restart", "game_won", "title",
                                                 "shell_msg", "actor_died", "actor_delete", "unit_die", "reset_map", "change_update",
-                                                "checkpoint_apply", "return_to_menu", "difficulty", "ai_kill" };
+                                                "checkpoint_apply", "return_to_menu", "difficulty", "ai_kill", "erase_worker" };
         const char** const kPatText[P_COUNT] = { &kStartPattern, &kChangePattern, &kRevertPattern, &kRestartPattern, &kWonPattern,
                                                  &kTitlePattern, &kShellPattern, &kDiedPattern, &kDeletePattern, &kUnitDiePattern,
                                                  &kResetMapPattern, &kUpdatePattern, &kCkptPattern, &kMenuPattern, &kDiffPattern,
-                                                 &kAiKillPattern };
+                                                 &kAiKillPattern, &kEraseWorkerPattern };
 
         // ---- state ---------------------------------------------------------------------------------------------
         // Anchors written by the worker thread (obs::ModuleObserver commits them before a hook is enabled), read by detours.
         std::atomic<uintptr_t> g_tlsVar{ 0 }, g_scnVar{ 0 };  // addresses of the game's _tls_index and scenario-tag pointer variables
         // absolute return addresses (0 = unknown)
         std::atomic<uintptr_t> g_loadRet{ 0 }, g_resetRet{ 0 }, g_queueRet{ 0 }, g_ckptRet{ 0 }, g_menuRet{ 0 },
-                               g_killRet{ 0 }, g_aiKillRet{ 0 };
+                               g_killRet{ 0 }, g_aiKillRet{ 0 }, g_eraseRet{ 0 };
         std::atomic<int32_t> g_lastShell{ INT32_MIN };
         std::atomic<uint32_t> g_shellRep{ 0 };
         std::atomic<uint32_t> g_wonRep{ 0 };
         std::atomic<uint32_t> g_eraseCount{ 0 };
+        std::atomic<uint32_t> g_killsSent{ 0 }, g_erasesSent{ 0 };   // kill-check lines sent since attach (the install line / logs)
 
         // Halo 3 lock and checks (hooks/gen3_lock_logic.h). All of it is reset at attach and detach (ClearAnchors): a flag left over from
         // the previous halo3.dll would act on the next mission.
@@ -263,7 +276,7 @@ namespace haloap {
         struct ActorInfo {
             bool ok = false, saltOk = false;
             uint32_t unit = 0xFFFFFFFF, squad = 0xFFFFFFFF, ch = 0, suba = 0;
-            int state = -1, sub = -1;
+            int state = -1, sub = -1, team = -1;
         };
         void ReadActor(uint32_t handle, ActorInfo* out) {
             if (handle == 0xFFFFFFFFu) return;
@@ -281,6 +294,7 @@ namespace haloap {
                 out->suba = *reinterpret_cast<const uint32_t*>(a + kActorSubA);
                 out->state = *reinterpret_cast<const int16_t*>(a + kActorState);
                 out->sub = *reinterpret_cast<const int16_t*>(a + kActorSubState);
+                out->team = *reinterpret_cast<const int16_t*>(a + kActorTeam);
                 out->ok = true;
             }
             __except (EXCEPTION_EXECUTE_HANDLER) {
@@ -348,6 +362,34 @@ namespace haloap {
             __except (EXCEPTION_EXECUTE_HANDLER) {
                 return false;
             }
+        }
+
+        // ---- kill checks for the launcher (KILL: / ERASE: lines, 8.H3.K, ADR-010) ---------------------------------------------
+        // The rules are hooks/gen3_kill_logic.h (native-tested). Only for a seed that plays Halo 3, only from an unlocked load, and only for the map whose
+        // MISSION_LOAD was sent (the launcher tags every event with its last MISSION_LOAD). `kill` = a unit_die death, false = an erase-worker erase.
+        // Returns the verdict for the caller's log line; sends the line when it is Count. Reads only; everything unknown means "not counted".
+        gen3kill::Why CountActor(bool kill, uint32_t handle, const ActorInfo& a, uint32_t unitFlagsEkf) {
+            if (!SeedOn() || g_gate.Suppressed()) return gen3kill::Why::NoRow;
+            const int map = CurrentMap();
+            if (map < 0 || g_sentMap.load(std::memory_order_relaxed) != map) return gen3kill::Why::NoRow;
+            const Gen3HostileRow* row = gen3kill::FindRow(kH3Hostile, sizeof(kH3Hostile) / sizeof(kH3Hostile[0]), map);
+            gen3kill::Actor ga;
+            ga.ok = a.ok; ga.saltOk = a.saltOk; ga.unit = a.unit; ga.squad = a.squad; ga.ch = a.ch; ga.team = a.team;
+            const gen3kill::Why why = gen3kill::Decide(row, ga, kill, unitFlagsEkf);
+            if (why != gen3kill::Why::Count) return why;
+            char buf[256];
+            const int n = gen3kill::FormatLine(buf, sizeof(buf), kill, kTraits.digit, handle, ga, GetCurrentThreadId());
+            if (n <= 0 || static_cast<size_t>(n) >= sizeof(buf) || !g_obs.SendRaw(buf)) return gen3kill::Why::Unreadable;   // never count what was not sent
+            (kill ? g_killsSent : g_erasesSent).fetch_add(1, std::memory_order_relaxed);
+            return why;
+        }
+
+        // The unit object's kill flags of a dying actor, normalised like the DeathLink send (0 not scripted, 0x20 scripted unit_kill, 0xFF unreadable).
+        uint32_t UnitKillFlags(const ActorInfo& a) {
+            const uint8_t* block = nullptr;
+            uint32_t flags = 0;
+            const bool ok = a.ok && a.unit != 0xFFFFFFFFu && TlsBlock(&block) && pr::SafeObjectFlags(block, pr::kH3Objects, a.unit, &flags);
+            return dl::NormalizeKillFlags(dl::LiveGame::H3, flags, ok);
         }
 
         // ---- detours -------------------------------------------------------------------------------------------
@@ -552,7 +594,7 @@ namespace haloap {
         void AddActor(obs::Msg& m, uint32_t handle, const ActorInfo& a) {
             m.Add("ah=%x", handle);
             if (a.ok) {
-                m.Add("unit=%x sq=%x ch=%x sub=%x st=%d/%d%s", a.unit, a.squad, a.ch, a.suba, a.state, a.sub, a.saltOk ? "" : " salt=bad");
+                m.Add("unit=%x sq=%x ch=%x sub=%x st=%d/%d team=%d%s", a.unit, a.squad, a.ch, a.suba, a.state, a.sub, a.team, a.saltOk ? "" : " salt=bad");
             } else {
                 m.Add("unit=- bad=1");
             }
@@ -564,10 +606,15 @@ namespace haloap {
             ReadActor(handle, &a);  // before: the original frees the actor
             GInfo g;
             ReadGlobals(&g);
+            const uint32_t ekf = UnitKillFlags(a);  // before: the original frees the actor and its unit
             Orig<DiedFn>(P_DIED)(handle);
             h3::DeathKind kind = h3::ClassifyDeath(ret, g_killRet.load(std::memory_order_relaxed), g_aiKillRet.load(std::memory_order_relaxed));
+            // Only a real death (unit_die, verified return address) can count; ai_kill and unverified sources never do (QUESTIONS #5/#9/#11, ADR-010).
+            gen3kill::Why why = gen3kill::Why::NoRow;
+            if (kind == h3::DeathKind::Kill) why = CountActor(true, handle, a, ekf);
             obs::Msg m = NewMsg("died");
             m.Add("kind=%s", h3::DeathKindName(kind));
+            if (kind == h3::DeathKind::Kill) m.Add("kc=%s ekf=%02x", gen3kill::WhyName(why), ekf);
             AddRet(m, "src", ret);
             AddActor(m, handle, a);
             m.Add("gdiff=%d", g.ok ? g.diff : -1);
@@ -581,13 +628,20 @@ namespace haloap {
             if (static_cast<uint8_t>(a2) != 0) return Orig<DeleteFn>(P_DELETE)(a1, a2, a3, a4);
             const uint32_t handle = static_cast<uint32_t>(a1);
             const uint32_t count = g_eraseCount.fetch_add(1, std::memory_order_relaxed) + 1;
-            if (!h3::EraseLogDue(count)) return Orig<DeleteFn>(P_DELETE)(a1, a2, a3, a4);
+            // only the erase worker's call counts (ai_erase / ai_erase_all; not creation failure, re-attach, despawn or migration): ADR-010
+            const uintptr_t eraseRet = g_eraseRet.load(std::memory_order_relaxed);
+            const bool fromWorker = eraseRet != 0 && ret == eraseRet;
+            if (!fromWorker && !h3::EraseLogDue(count)) return Orig<DeleteFn>(P_DELETE)(a1, a2, a3, a4);
             ActorInfo a;
             ReadActor(handle, &a);  // before: the original frees the actor
             const uint64_t r = Orig<DeleteFn>(P_DELETE)(a1, a2, a3, a4);
+            gen3kill::Why why = gen3kill::Why::NoRow;
+            if (fromWorker) why = CountActor(false, handle, a, 0);
+            if (!h3::EraseLogDue(count) && why != gen3kill::Why::Count) return r;
             obs::Msg m = NewMsg("erase");
             AddRet(m, "src", ret);
             AddActor(m, handle, a);
+            if (fromWorker) m.Add("worker=1 kc=%s", gen3kill::WhyName(why));
             m.Add("cnt=%u", count);
             Send(m);
             return r;
@@ -612,7 +666,7 @@ namespace haloap {
         // Derived anchors are computed into a pending copy (seeded from the published ones) and published by Commit,
         // pinned and before any jump exists.
         struct Derived {
-            uintptr_t tlsVar = 0, scnVar = 0, loadRet = 0, resetRet = 0, queueRet = 0, ckptRet = 0, menuRet = 0, killRet = 0, aiKillRet = 0;
+            uintptr_t tlsVar = 0, scnVar = 0, loadRet = 0, resetRet = 0, queueRet = 0, ckptRet = 0, menuRet = 0, killRet = 0, aiKillRet = 0, eraseRet = 0;
         };
 
         // Fills only the fields that are still 0, from the resolved signature addresses (installed targets included: every
@@ -622,6 +676,7 @@ namespace haloap {
             if (!d->scnVar) d->scnVar = ResolveRip(a[P_START], kScnPtrOp, id.base, id.size);
             if (!d->killRet) d->killRet = VerifiedRet(a[P_UNIT_DIE], kDiedFromUnitDieCall, a[P_DIED]);
             if (!d->aiKillRet) d->aiKillRet = VerifiedRet(a[P_AI_KILL], kDiedFromAiKillCall, a[P_DIED]);
+            if (!d->eraseRet) d->eraseRet = VerifiedRet(a[P_ERASE], kDeleteFromEraseCall, a[P_DELETE]);
             if (!d->queueRet) d->queueRet = VerifiedRet(a[P_UPDATE], kChangeFromUpdateCall, a[P_CHANGE]);
             if (!d->ckptRet) d->ckptRet = VerifiedRet(a[P_CKPT], kChangeFromCkptCall, a[P_CHANGE]);
             if (!d->menuRet) d->menuRet = VerifiedRet(a[P_MENU], kChangeFromMenuCall, a[P_CHANGE]);
@@ -641,14 +696,14 @@ namespace haloap {
         void Derive(const obs::DeriveCtx& c) {
             Derived& d = g_pending;
             d.tlsVar = g_tlsVar; d.scnVar = g_scnVar; d.loadRet = g_loadRet; d.resetRet = g_resetRet; d.queueRet = g_queueRet;
-            d.ckptRet = g_ckptRet; d.menuRet = g_menuRet; d.killRet = g_killRet; d.aiKillRet = g_aiKillRet;
+            d.ckptRet = g_ckptRet; d.menuRet = g_menuRet; d.killRet = g_killRet; d.aiKillRet = g_aiKillRet; d.eraseRet = g_eraseRet;
             ComputeDerived(c.h, c.id, c.addr, &d, c.notes, c.noteCap);
         }
 
         void Commit() {
             const Derived& d = g_pending;
             g_tlsVar = d.tlsVar; g_scnVar = d.scnVar; g_loadRet = d.loadRet; g_resetRet = d.resetRet; g_queueRet = d.queueRet;
-            g_ckptRet = d.ckptRet; g_menuRet = d.menuRet; g_killRet = d.killRet; g_aiKillRet = d.aiKillRet;
+            g_ckptRet = d.ckptRet; g_menuRet = d.menuRet; g_killRet = d.killRet; g_aiKillRet = d.aiKillRet; g_eraseRet = d.eraseRet;
         }
 
         void ClearAnchors() {
@@ -658,18 +713,20 @@ namespace haloap {
             DlLive(g_dl.Reset());
             g_wonRep = 0; g_lastShell = INT32_MIN; g_shellRep = 0;
             g_tlsVar = 0; g_scnVar = 0;
-            g_loadRet = 0; g_resetRet = 0; g_queueRet = 0; g_ckptRet = 0; g_menuRet = 0; g_killRet = 0; g_aiKillRet = 0;
+            g_loadRet = 0; g_resetRet = 0; g_queueRet = 0; g_ckptRet = 0; g_menuRet = 0; g_killRet = 0; g_aiKillRet = 0; g_eraseRet = 0;
+            g_killsSent = 0; g_erasesSent = 0; g_eraseCount = 0;
         }
 
         bool AnchorsMissing() {
             return !g_tlsVar.load() || !g_scnVar.load() || !g_loadRet.load() || !g_resetRet.load() || !g_queueRet.load() ||
-                   !g_ckptRet.load() || !g_menuRet.load() || !g_killRet.load() || !g_aiKillRet.load();
+                   !g_ckptRet.load() || !g_menuRet.load() || !g_killRet.load() || !g_aiKillRet.load() || !g_eraseRet.load();
         }
 
         void Report() {
             if (!g_tlsVar.load()) printf("[h3] _tls_index not resolved: no game-globals / actor reads (gdiff=-, unit=-)\n");
             if (!g_loadRet.load()) printf("[h3] main_game_start callers not verified: starts are reported as kind=other\n");
-            if (!g_killRet.load()) printf("[h3] unit_die -> actor_died link not verified: deaths are reported as kind=unknown\n");
+            if (!g_killRet.load()) printf("[h3] unit_die -> actor_died link not verified: deaths are reported as kind=unknown, no kill check is sent\n");
+            if (!g_eraseRet.load()) printf("[h3] erase worker -> actor_delete link not verified: no ERASE kill check is sent\n");
         }
 
         // QA B0 m5: the module can attach (100 ms poll) after a mission already started (continue / quickstart). No change was seen, so the
@@ -689,9 +746,9 @@ namespace haloap {
 
         void InstallFields(obs::Msg& ins) {
             CheckAttachLate(ins);
-            ins.Add("tls=%d scn=%d load=%d reset=%d queue=%d ckpt=%d menu=%d kill=%d aikill=%d", g_tlsVar.load() ? 1 : 0,
+            ins.Add("tls=%d scn=%d load=%d reset=%d queue=%d ckpt=%d menu=%d kill=%d aikill=%d erase=%d", g_tlsVar.load() ? 1 : 0,
                     g_scnVar.load() ? 1 : 0, g_loadRet.load() ? 1 : 0, g_resetRet.load() ? 1 : 0, g_queueRet.load() ? 1 : 0,
-                    g_ckptRet.load() ? 1 : 0, g_menuRet.load() ? 1 : 0, g_killRet.load() ? 1 : 0, g_aiKillRet.load() ? 1 : 0);
+                    g_ckptRet.load() ? 1 : 0, g_menuRet.load() ? 1 : 0, g_killRet.load() ? 1 : 0, g_aiKillRet.load() ? 1 : 0, g_eraseRet.load() ? 1 : 0);
             // DEATHLINK_CAPS for Halo 3 (flushed by the next tick): send needs the TLS index (player reads); the post channel is verified per post.
             const bool tlsOk = g_tlsVar.load() != 0;
             DeathLinkReportCaps(nullptr, dl::LiveGame::H3, tlsOk, tlsOk, tlsOk ? "ok" : "no_tls_index");
