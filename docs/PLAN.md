@@ -55,7 +55,7 @@ Review tiers: T1 = gates + orchestrator diff read; T2 = T1 + Opus QA (rules in t
       H2 or ODST in a real multiworld until then** (their locations can never be collected).
 - [ ] Kill checks for every game (today CE only): plan `docs/research/kills-all-games.md` (8.KILL.0 shared refactor, then
       8.H3.K, 8.H2.K, 8.ODST.K, 8.REACH.K; 9 open questions with defaults). **8.KILL.0 done** (9b0654f, ADR-009, QA GO).
-      **8.H3.K built 2026-12-07 (local commit, ADR-010, report `docs/stage-reports/phase8-h3-K.md`; Opus QA + one H3 playtest pending)**: H3 milestone kill
+      **8.H3.K done 2026-12-07 (ab060dc + QA fixes 27d2c15, ADR-010, report `docs/stage-reports/phase8-h3-K.md`, QA GO-with-fixes `phase8-h3-K-qa.md`); H3 kill milestones are EXCLUDED (filler only, `KILL_PROGRESSION_OK`) until the H3 kill playtest passes**: H3 milestone kill
       checks (experimental, launcher >= 1.2.14); the 8.KILL.0 QA minors are done (game from the mission code, per-game progression cap, ODST/Reach in
       `GameOfLocation`, apworld test with a 2nd kill game). Next: 8.H2.K, 8.ODST.K, 8.REACH.K.
       Halo 3 experimental exit: playtest sheet `playtest/PLAYTEST-h3-release-2026-12-07.md` (seed `playtest/seed-h3-release`).
