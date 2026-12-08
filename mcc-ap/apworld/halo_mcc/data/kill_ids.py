@@ -118,6 +118,9 @@ def infection_ks(swarm_basis: int, interval: int):
 # (docs/research/h1-per-enemy-checks.md section 5; hand-frozen from that table, a test checks 50% of the basis stays below it).
 # CE only. A game with no entry here (H3: no measured run, no per-squad difficulty counts; ADR-010) is capped by its own basis alone:
 # locations.py takes PROGRESSION_SAFE_CAP.get(mission, basis) - the basis is already 70% of the map scan, so progression (<= 50% of it) asks for <= 35% of the scan.
+# Games whose kill milestones may hold progression. Every other game's milestones are EXCLUDED (filler only) until its first kill playtest
+# passes (8.H3.K QA M1/m2: an unplaytested DLL hostility rule that counts nothing must never lock other players' items). Lift per game here.
+KILL_PROGRESSION_OK = {"CE"}
 PROGRESSION_SAFE_CAP = {
     "The Pillar of Autumn": 100, "Halo (CE)": 109, "The Truth and Reconciliation": 244, "The Silent Cartographer": 115,
     "Assault on the Control Room": 307, "343 Guilty Spark": 135, "The Library": 248, "Two Betrayals": 303,

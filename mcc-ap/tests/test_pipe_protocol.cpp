@@ -445,6 +445,10 @@ static void TestTelemetry() {
         auto sw = ParseSwarmEvent("SWARM: ah=0x00000007 unit=0x00010003 enc=5 sq=2 var=0xe1a40022 ekf=0x00 members=3 tid=9");
         CHECK(sw);
         log.Swarm("a10", *sw);
+        auto g3 = ParseAiEvent("KILL: game=3 ah=0x00000009 unit=0x00010004 enc=-1 sq=21 pl=-1 var=0x00001234 fl=0x07 ekf=0x00 "
+            "living=-1 total=-1 el=-1 et=-1 tid=77");   // m4: a Halo 3 event records game + team, not "swarm" (team 7 has bit 0 set)
+        CHECK(g3 && g3->game == 3);
+        log.Death("a10", *g3);
         log.Rejected();
         log.Rejected();
         log.Pipe(false);
@@ -477,6 +481,10 @@ static void TestTelemetry() {
             "{\"ev\":\"swarm\",\"t\":N,\"gen\":1,\"mission\":\"a10\",\"enc\":5,\"sq\":2,\"variant\":34,"
             "\"var_handle\":\"0xe1a40022\",\"ah\":\"0x00000007\",\"unit\":\"0x00010003\",\"ekf\":\"0x00\",\"members\":3,"
             "\"tid\":9}\n"
+            "{\"ev\":\"death\",\"t\":N,\"gen\":1,\"mission\":\"a10\",\"enc\":-1,\"sq\":21,\"pl\":-1,\"variant\":4660,\"game\":3,\"team\":7,"
+            "\"var_handle\":\"0x00001234\",\"ah\":\"0x00000009\",\"unit\":\"0x00010004\",\"ekf\":\"0x00\",\"el\":-1,\"et\":-1,"
+            "\"tid\":77}\n"
+            "{\"ev\":\"squad\",\"t\":N,\"gen\":1,\"mission\":\"a10\",\"enc\":-1,\"sq\":21,\"living\":-1,\"spawned\":-1}\n"
             "{\"ev\":\"pipe\",\"t\":N,\"gen\":1,\"state\":\"disconnected\"}\n"
             "{\"ev\":\"mission_end\",\"t\":N,\"gen\":1,\"mission\":\"a10\",\"reason\":\"won\",\"rejected\":2}\n"
             "{\"ev\":\"mission_load\",\"t\":N,\"gen\":2,\"mission\":\"a30\"}\n"

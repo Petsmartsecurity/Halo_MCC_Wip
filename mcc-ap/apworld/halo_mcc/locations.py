@@ -10,7 +10,7 @@ from .data.halo2_skull_data import H2_SKULLS
 from .data.halo_ce_kill_data import CE_KILL_DATA, CE_KILL_COUNTS, CE_KILL_BASIS, CE_KILL_BASIS_LEGENDARY
 from .data.halo3_kill_data import H3_KILL_DATA, H3_KILL_COUNTS, H3_KILL_BASIS, H3_KILL_BASIS_LEGENDARY
 from .data.kill_ids import (basis_for, datapackage_milestone_max_k, infection_id, infection_ks, infection_name, KILL_GAMES,
-                            milestone_cap, milestone_id, PROGRESSION_SAFE_CAP, milestone_ks, milestone_name, MAX_PERCENT)
+                            milestone_cap, milestone_id, PROGRESSION_SAFE_CAP, KILL_PROGRESSION_OK, milestone_ks, milestone_name, MAX_PERCENT)
 from .data.levels import LEVEL_DATA
 
 # Per-game kill data (ADR-009), keyed like kill_ids.KILL_GAMES: (species table, {mission: (no, normal, legendary)},
@@ -126,6 +126,9 @@ def create_locations(world):
                 # The per-mission count restarts every run, and a player who skips sections ends below the measured
                 # count, so milestones above `progression` percent hold no progression (filler only; QA 5.4 M1)
                 if k > min(milestone_cap(count, progression), PROGRESSION_SAFE_CAP.get(level, count)):  # a game without a frozen CE cap is capped by its basis alone (ADR-010)
+                    loc.progress_type = LocationProgressType.EXCLUDED
+                # a game not yet in KILL_PROGRESSION_OK (no passed kill playtest) never holds progression nor useful items (8.H3.K QA M1/m2)
+                if code not in KILL_PROGRESSION_OK:
                     loc.progress_type = LocationProgressType.EXCLUDED
                 region.locations.append(loc)
             # Flood infection forms: only missions with swarm data; never progression (the numbers vary with play style)

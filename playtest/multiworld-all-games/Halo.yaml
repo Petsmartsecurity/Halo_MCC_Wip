@@ -6,13 +6,15 @@
 # completion, chapters; playtest 2026-12-03) but finishing its final mission as a goal has not been played yet.
 #
 # Host checklist (read before generating):
-#   1. Put this fork's halo_mcc.apworld (world_version 1.2.10 or newer) in the host's custom_worlds folder.
+#   1. Put this fork's halo_mcc.apworld (world_version 1.2.10 or newer; launcher 1.2.14 or newer for everyone playing Halo 3 kills) in the host's custom_worlds folder.
 #   2. Halo 3 is still marked experimental: the host must generate with the environment variable
 #      HALOAP_EXPERIMENTAL=1 set, or generation stops with an OptionError. (PowerShell: $env:HALOAP_EXPERIMENTAL = "1")
 #      If the host won't do that, set h3_enabled to false and play CE only.
 #   3. Reach is not a slot option yet, so it is not part of this seed. Halo 4 is not supported at all ("all games" never includes it).
 #
-# Kill checks exist only for CE today; the kill_* options below change nothing in the other games.
+# Kill checks: CE, and Halo 3 when h3_enabled (experimental; launcher 1.2.14 or newer, required by the seed). The Halo 3 kill milestones are EXCLUDED
+# (filler only, never progression or useful items) until the first Halo 3 kill playtest passes, so no other player's item can sit behind one.
+# Halo 2 / ODST kill options change nothing.
 name: Halo
 description: Halo CE + Halo 3; CE kill checks every 10 kills; effect items on
 game: Halo The Master Chief Collection
@@ -48,11 +50,11 @@ Halo The Master Chief Collection:
   odst_beacon_checks: false
   odst_audio_log_checks: false
 
-  # CE kill checks
+  # CE kill checks (also Halo 3 milestones, filler-only for now; see top)
   kill_milestone_interval: 10       # a check every 10 kills in a mission
   kill_milestone_max_percent: 80
   kill_milestone_progression_percent: 50
-  kill_difficulty: legendary        # match the difficulty you will play CE on (normal / heroic / legendary)
+  kill_difficulty: legendary        # match the difficulty you will play on (normal / heroic / legendary)
   kill_species_checks: false
   kill_infection_interval: 0
 

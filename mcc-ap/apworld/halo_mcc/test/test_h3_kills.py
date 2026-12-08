@@ -12,7 +12,7 @@ from .test_killsanity import expected_milestones as ce_expected_milestones
 from .. import locations
 from ..data.halo3_kill_data import H3_KILL_BASIS, H3_KILL_COUNTS
 from ..data.halo3_location_data import H3_MISSIONS
-from ..data.kill_ids import (GAME_H2, GAME_H3, KILL_GAMES, KillGame, PROGRESSION_SAFE_CAP, basis_for, milestone_cap, milestone_id,
+from ..data.kill_ids import (GAME_H2, GAME_H3, KILL_GAMES, KillGame, PROGRESSION_SAFE_CAP, KILL_PROGRESSION_OK, basis_for, milestone_cap, milestone_id,
                              milestone_ks, milestone_name)
 from ..data.levels import LEVEL_DATA
 from ..generate_early import H3_KILLS_CLIENT_VERSION
@@ -64,11 +64,21 @@ class TestH3Milestones(Common, MCCTestBase):
         slot = self.world.fill_slot_data()
         self.assertEqual((slot["kill_milestone_interval"], slot["kill_species_checks"], slot["kill_infection_interval"]), (25, 1, 5))
 
+    def test_every_h3_kill_milestone_is_excluded_until_the_playtest(self):
+        # 8.H3.K QA M1/m2: no H3 kill playtest has passed, so none of its milestones may hold progression or useful items
+        self.assertEqual(KILL_PROGRESSION_OK, {"CE"})
+        got = milestones(self.multiworld, self.player, set(H3_MISSIONS))
+        self.assertTrue(got)
+        for name, loc in got.items():
+            self.assertEqual(loc.progress_type, LocationProgressType.EXCLUDED, name)
+
     def test_progression_cap_without_a_ce_entry(self):
-        # no PROGRESSION_SAFE_CAP row for an H3 mission: the cap is the basis' own progression percent, not a KeyError
+        # no PROGRESSION_SAFE_CAP row for an H3 mission: with the game lifted the cap is the basis' own progression percent, not a KeyError
         prog = self.world.options.kill_milestone_progression_percent.value
         self.assertFalse(set(PROGRESSION_SAFE_CAP) & set(H3_MISSIONS))
-        for name, loc in milestones(self.multiworld, self.player, set(H3_MISSIONS)).items():
+        with mock.patch.object(locations, "KILL_PROGRESSION_OK", {"CE", "H3"}):
+            mw = gen({**H3_ONLY, "kill_milestone_interval": 25, "kill_milestone_max_percent": 50}, 1, fill=False)
+        for name, loc in milestones(mw, 1, set(H3_MISSIONS)).items():
             level, k = name.rsplit(" - ", 1)[0], int(name.rsplit(" - ", 1)[1].split()[0])
             count = basis_for("normal", H3_KILL_COUNTS[level][1], H3_KILL_COUNTS[level][2], H3_KILL_BASIS[level][1], 0)
             excluded = k > milestone_cap(count, prog)
@@ -124,6 +134,14 @@ class TestCeAndH3Kills(unittest.TestCase):
                 self.assertTrue([l for l in everything if "Infection Form" in l.name])
                 self.assertFalse([l for l in everything if l.address // 10_000_000 % 10 == 3 and l.address // 10_000 % 1000 >= 200])
                 self.assertTrue(all(l.item is not None for l in mw.get_locations(1)), "fill must place everything")
+
+    def test_ce_progression_is_unchanged_with_h3_on(self):
+        ce_levels = {n for n, d in LEVEL_DATA.items() if d.game == "CE"}
+        kinds = lambda mw: {n: l.progress_type for n, l in milestones(mw, 1, ce_levels).items()}
+        opts = {"kill_milestone_interval": 25, "kill_milestone_max_percent": 50, "kill_milestone_progression_percent": 50}
+        ce_only, both = kinds(gen(opts, 4, fill=False)), kinds(gen({**CE_H3, **opts}, 4, fill=False))
+        self.assertEqual(ce_only, both)
+        self.assertIn(LocationProgressType.DEFAULT, set(ce_only.values()))   # CE can still hold progression
 
     def test_ce_ids_are_byte_identical_with_h3_on(self):
         ce_only = gen({"kill_milestone_interval": 25, "kill_species_checks": True, "kill_infection_interval": 20}, 5, fill=False)

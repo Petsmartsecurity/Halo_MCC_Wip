@@ -19,6 +19,6 @@ the apworld (`kill_ids.py`, `locations.py`) and the launcher (`kill_tracker.{h,c
 
 ## Consequences
 - A new game's kill checks need: its catalog + generated data module, a `KILL_GAMES` and `KILL_DATA` row, a launcher table file and its `GameKillTables` entry in `APBridge`, the mission-load call with the game digit. Not part of this ADR: the KILL/ERASE pipe line shape with a `game` field (8.H3.K), DLL hooks, hostility rules.
-- `PROGRESSION_SAFE_CAP` is still a CE table keyed by mission name; a game that adds kills adds its own entries (names are unique across games).
+- `PROGRESSION_SAFE_CAP` is a CE-only table keyed by mission name; a game without a row is capped by its own basis (`PROGRESSION_SAFE_CAP.get(level, count)`, ADR-010), and a game not in `KILL_PROGRESSION_OK` has all its milestones EXCLUDED until its first kill playtest passes (8.H3.K QA M1/m2).
 - `GameProgress::GameOfLocation` routes by the digit: CE / H2 / H3 since 8.KILL.0, ODST (5) and Reach (6) since 8.H3.K (`Game::Odst/Reach`, not in `kGames`: no mission rows or goal logic), so friends' pending-check files need no change.
 - 8.H3.K (ADR-010) added the optional `game=` key to the KILL/ERASE line, the `dllHostile` table flag and the per-game game-from-mission-code derivation in `APBridge`.

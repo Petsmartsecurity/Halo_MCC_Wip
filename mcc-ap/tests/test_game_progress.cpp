@@ -230,7 +230,7 @@ static void TestSyntheticLogReplay() {
         return std::string(buf);
     };
     k.SetConfig(10, true, 5);   // the seed's options arrive first: milestone every 10, species and infection on (H3 has neither)
-    load("MISSION_LOAD: levels\\solo\\010_jungle\\010_jungle diff=2");
+    load("MISSION_LOAD: path='levels\\solo\\010_jungle\\010_jungle' diff=2");   // the DLL real line shape (gen3_lock_logic.h:54)
     for (uint32_t i = 1; i <= 25; ++i) feed(kill(i % 5 == 0 ? "ERASE" : "KILL", 3, 0xE1000000u | i, static_cast<int>(i)));
     CHECK((got == std::vector<int64_t>{ MilestoneId(kGameH3, 2, 10), MilestoneId(kGameH3, 2, 20) }));
     CHECK(k.Count() == 25);
@@ -247,7 +247,7 @@ static void TestSyntheticLogReplay() {
     feed(kill("KILL", 3, 0xE1000600u, 1));
     CHECK(got.empty() && k.Count() == 0);
     // Halo 3 again, a new run: the count restarts; milestones are re-earned from the peak by SetConfig only (de-dup is the caller's)
-    load("MISSION_LOAD: levels\\solo\\030_outskirts\\030_outskirts");
+    load("MISSION_LOAD: path='levels\\solo\\030_outskirts\\030_outskirts' diff=2");
     for (uint32_t i = 1; i <= 10; ++i) feed(kill("KILL", 3, 0xE1000700u | i, 2));
     CHECK((got == std::vector<int64_t>{ MilestoneId(kGameH3, 4, 10) }));
     got.clear();

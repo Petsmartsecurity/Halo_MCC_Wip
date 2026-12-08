@@ -379,7 +379,7 @@ namespace haloap {
             if (why != gen3kill::Why::Count) return why;
             char buf[256];
             const int n = gen3kill::FormatLine(buf, sizeof(buf), kill, kTraits.digit, handle, ga, GetCurrentThreadId());
-            if (n <= 0 || static_cast<size_t>(n) >= sizeof(buf) || !g_obs.SendRaw(buf)) return gen3kill::Why::Unreadable;   // never count what was not sent
+            if (n <= 0 || static_cast<size_t>(n) >= sizeof(buf) || !g_obs.SendRaw(buf)) return gen3kill::Why::NotSent;   // never count what was not sent
             (kill ? g_killsSent : g_erasesSent).fetch_add(1, std::memory_order_relaxed);
             return why;
         }

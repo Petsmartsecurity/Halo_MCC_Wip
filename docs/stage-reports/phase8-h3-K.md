@@ -5,7 +5,7 @@ Goal: H3 milestone kill checks end to end (data -> apworld -> launcher -> DLL), 
 ## Built
 1. **Data** (all generated, `--check` in gate `generated`): `data/halo3/kill_catalog.json` (`tools/h3/build_catalog.py`, gate `h3-catalog`; 9 missions with a `kill_counts` entry, no ids: milestone-only game), apworld `halo3_kill_data.py`
    (`gen_apworld_kills.py`), launcher `Data/h3_kill_map.h` (`gen_launcher_kills.py`, a thin wrapper; the shared engine gained `GameSpec.dll_hostile`, CE output byte-identical), DLL `shared/h3_hostile.h` (`gen_shared_hostile.py`).
-   Basis = `scan_basis(Normal hostile)` (70%), Heroic = Normal, Legendary = `max(Normal basis, scan_basis(legendary est))`. REGISTRY rows added.
+   Basis = `scan_basis(Normal hostile)` (70%), Heroic = Normal, Legendary = `kill_ids.basis_for` (Normal basis scaled down by Legendary/Normal map count where Legendary has fewer enemies, then `max` with `scan_basis(legendary est)`). REGISTRY rows added.
 2. **Apworld**: `KILL_GAMES["H3"] = (3, 11)`, `KILL_DATA["H3"]`; 2,948 H3 ids in the data package (max 1,031,100,354 < 2^31; CE's 5,035 unchanged: sha256 golden still passes). Species and infection off for H3. `PROGRESSION_SAFE_CAP.get(mission, basis)` (no KeyError).
    Seeds with H3 + kills require launcher 1.2.14 (`H3_KILLS_CLIENT_VERSION`; launcher sends 1.2.14). New `test/test_h3_kills.py` (CE+H3 both on, exact ids/regions/blocks, difficulties, version gate, synthetic second game via registry patch); `h3_golden.json`: only the 6 `ce_h3/skulls_kills` cases recaptured.
 3. **Launcher**: `KILL:`/`ERASE:` optional `game=` key (CE lines unchanged = game 1); `KillTracker` ignores events of another game than the loaded mission; `MissionKillTable.dllHostile`; `APBridge` registers `AllKillTables()` (CE + H3) and derives the game via
@@ -28,3 +28,6 @@ If `team` is not the enum nothing counts (visible, safe): fix the mask first.
 
 ## Gates
 `-Fast`: all PASS (unit-tests, fingerprint, hook-symbols, hook-callers, offsets, command gates, h1-catalog, h3-catalog, generated 17 files, apworld-tests 380 OK). Full (no -Fast): all PASS, adds release-package, mod-build, native-tests. The release-package step passed (no dist lock).
+
+## Release note (1.2.14)
+A Halo 3 seed generated with kills (`h3_enabled` and `kill_milestone_interval > 0`) before 8.H3.K has no H3 kill locations; the same options now add them (all excluded / filler-only until the H3 kill playtest). Experimental seeds only: regenerate them, and a Universal Tracker slot passthrough of an old H3+kills seed regenerates differently from the real seed. Needs launcher 1.2.14.

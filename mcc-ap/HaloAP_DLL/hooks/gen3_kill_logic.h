@@ -31,7 +31,7 @@ namespace gen3kill {
         int team = -1;                           // actor+0x20 as read; -1 = unreadable
     };
 
-    enum class Why { Count, NoRow, Unreadable, TeamUnknown, TeamNotHostile, CharNotHostile, Scripted, FlagsUnreadable };
+    enum class Why { Count, NoRow, Unreadable, TeamUnknown, TeamNotHostile, CharNotHostile, Scripted, FlagsUnreadable, NotSent };   // NotSent: the verdict was Count but the pipe send failed
 
     inline const char* WhyName(Why w) {
         switch (w) {
@@ -43,6 +43,7 @@ namespace gen3kill {
         case Why::CharNotHostile: return "char";
         case Why::Scripted: return "script";
         case Why::FlagsUnreadable: return "flags";
+        case Why::NotSent: return "not_sent";
         }
         return "?";
     }

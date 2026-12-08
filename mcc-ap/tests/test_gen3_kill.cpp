@@ -46,6 +46,7 @@ static void TestDecide() {
     const Gen3HostileRow empty = { 3010, 0xFFFF, nullptr, 0 };
     CHECK(Decide(&empty, Good(), true, 0) == Why::CharNotHostile);      // no character list: nothing counts
     CHECK(std::strcmp(WhyName(Why::Count), "count") == 0 && std::strcmp(WhyName(Why::FlagsUnreadable), "flags") == 0);
+    CHECK(std::strcmp(WhyName(Why::NotSent), "not_sent") == 0);   // QA m3: a failed pipe send has its own reason
 }
 
 static void TestRows() {

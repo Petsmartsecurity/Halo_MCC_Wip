@@ -201,6 +201,10 @@ class Source(unittest.TestCase):
         self.assertEqual(self.SRC.count('CountActor('), 3)   # definition + the two call sites
         self.assertIn('const bool fromWorker = eraseRet != 0 && ret == eraseRet;', self.SRC)   # an unverified link sends nothing
 
+    def test_a_failed_send_is_not_sent_not_unreadable(self):   # QA m3
+        self.assertIn('NotSent', self.LOGIC)
+        self.assertIn('Why::NotSent', self.SRC)
+
     def test_every_unknown_is_not_counted(self):
         body = self.LOGIC.split('inline Why Decide')[1].split('inline int FormatLine')[0]
         for why in ('NoRow', 'Unreadable', 'TeamUnknown', 'TeamNotHostile', 'CharNotHostile', 'FlagsUnreadable'):
@@ -208,8 +212,11 @@ class Source(unittest.TestCase):
         self.assertEqual(body.count('return Why::Count;'), 1)   # the only road to a count is the end of the function
 
     def test_no_store_through_game_pointers_was_added(self):
-        for needle in ('= *reinterpret_cast', 'memcpy(const_cast'):
-            self.assertNotIn('const_cast<', self.LOGIC)
+        # QA m5: neither file may write through a game pointer (const_cast, or an assignment through a reinterpret_cast deref)
+        for name, text in (('h3_observe.cpp', self.SRC), ('gen3_kill_logic.h', self.LOGIC)):
+            self.assertNotIn('const_cast', text, name)
+            self.assertIsNone(re.search(r'\*\s*reinterpret_cast<[^;=]*?>\([^;=]*?\)\s*=[^=]', text), name)
+            self.assertIsNone(re.search(r'\*\s*\(\s*\w[\w:\s]*\*\s*\)[^;=]*?=[^=]', text), name)
 
 
 if __name__ == '__main__':
