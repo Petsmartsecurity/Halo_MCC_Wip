@@ -5,8 +5,7 @@ description: Halo: Reach (MCC) engine and data expert for the halo-ap killsanity
 
 # Halo: Reach expert
 
-Status (2026-12-06): **observe build playtested and PASSED; DeathLink built (DL5d, not yet playtested); apworld row (8.REACH.A)
-unblocked but not built.** Reach is NOT selectable in a seed yet. Order of work: A (apworld row) -> B (locking + checks, ADR-007
+Status (2026-12-08): **8.REACH.B built (locking D5/D7/D9 at change_immediate, completion from the game_won evaluate, chapters via `REACH_CHAPTER:<sid>` keyed (map, string id value), goal counts the Reach final; launcher 1.2.15; experimental, NOT playtested, needs Opus QA).** Observe build PASSED 12-06; DeathLink built (DL5d, not playtested); apworld row 8.REACH.A done. Reach is selectable only with HALOAP_EXPERIMENTAL=1. Order of work: A (apworld row) -> B (locking + checks, ADR-007
 Reach addendum first) -> K (kills) -> FX (effects) -> SK (skulls; user wants skulls in the FIRST Reach release, QUESTIONS #23).
 
 Detail lives in docs, read these instead of guessing:

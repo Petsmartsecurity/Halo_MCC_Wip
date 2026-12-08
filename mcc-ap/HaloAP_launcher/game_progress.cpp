@@ -1,6 +1,7 @@
 #include "game_progress.h"
 #include "data/h2_map.h"
 #include "shared/h3_map.h"
+#include "shared/reach_map.h"
 
 #include <algorithm>
 
@@ -52,6 +53,8 @@ namespace haloap {
             if (code == m.code) return MissionRef{ Game::H2, m.n, m.id, m.name };
         for (const auto& m : kH3Missions)
             if (!m.cutscene && code == m.code) return MissionRef{ Game::H3, m.n, m.id, m.name };
+        for (const auto& m : kReachMissions)
+            if (!m.cutscene && code == m.code) return MissionRef{ Game::Reach, m.n, m.id, m.name };
         return std::nullopt;
     }
 
@@ -62,6 +65,8 @@ namespace haloap {
             if (id == m.id) return MissionRef{ Game::H2, m.n, id, m.name };
         for (const auto& m : kH3Missions)
             if (!m.cutscene && id == m.id) return MissionRef{ Game::H3, m.n, id, m.name };
+        for (const auto& m : kReachMissions)
+            if (!m.cutscene && id == m.id) return MissionRef{ Game::Reach, m.n, id, m.name };
         return std::nullopt;
     }
 
@@ -74,6 +79,18 @@ namespace haloap {
         for (const auto& m : kH3Missions)
             if (code == m.code) return true;
         return false;
+    }
+
+    bool GameProgress::IsReachCode(const std::string& code) {
+        for (const auto& m : kReachMissions)
+            if (code == m.code) return true;
+        return false;
+    }
+
+    std::optional<ChapterRef> GameProgress::ReachChapter(const std::string& code, uint32_t sid) {
+        for (const auto& c : kReachChapters)
+            if (c.sid == sid && code == c.code) return ChapterRef{ c.id, c.name };
+        return std::nullopt;
     }
 
     std::optional<ChapterRef> GameProgress::H3Chapter(const std::string& code, int titleIndex) {
@@ -127,8 +144,10 @@ namespace haloap {
             for (int i = 0; i < 10; ++i) if (m_ceFinal == kCe[i].name) return i;
         } else if (g == Game::H2) {
             for (const auto& m : kH2Missions) if (m_h2Final == m.name) return m.n;
-        } else {
+        } else if (g == Game::H3) {
             for (const auto& m : kH3Missions) if (!m.cutscene && m_h3Final == m.name) return m.n;
+        } else if (g == Game::Reach) {
+            for (const auto& m : kReachMissions) if (!m.cutscene && m_reachFinal == m.name) return m.n;
         }
         return -1;
     }
@@ -138,9 +157,11 @@ namespace haloap {
         m_ce = Flag(d, "ce_enabled", true);
         m_h2 = Flag(d, "h2_enabled", false);
         m_h3 = Flag(d, "h3_enabled", false);
+        m_reach = Flag(d, "reach_enabled", false);
         m_ceFinal = Str(d, "final_mission").value_or(oldSeed ? "The Maw" : "");
         m_h2Final = Str(d, "h2_final_mission").value_or("");
         m_h3Final = Str(d, "h3_final_mission").value_or("");
+        m_reachFinal = Str(d, "reach_final_mission").value_or("");
         // A missing goal_mode (a seed from before 6.G) is per_game. m_mode is set before FinalIndex is used below.
         const int64_t mode = Int(d, "goal_mode", 0);
         m_mode = mode == 0 ? GoalMode::PerGame : mode == 1 ? GoalMode::OneFinal : GoalMode::Unknown;
@@ -153,7 +174,8 @@ namespace haloap {
             int64_t id = kCe[0].id;
             if (g == Game::CE) id = kCe[f].id;
             else if (g == Game::H2) { for (const auto& m : kH2Missions) if (m.n == f) id = m.id; }
-            else { for (const auto& m : kH3Missions) if (m.n == f) id = m.id; }
+            else if (g == Game::H3) { for (const auto& m : kH3Missions) if (m.n == f) id = m.id; }
+            else { for (const auto& m : kReachMissions) if (m.n == f) id = m.id; }
             if (m_early.count(id)) done.push_back(g);
         }
         m_early.clear();
@@ -161,7 +183,7 @@ namespace haloap {
     }
 
     std::optional<Game> GameProgress::OnMissionComplete(const MissionRef& m) {
-        if (!m_configured) { if (m.game != Game::H3) m_early.insert(m.id); return std::nullopt; }  // H3 is dropped before the config is known
+        if (!m_configured) { if (m.game != Game::H3 && m.game != Game::Reach) m_early.insert(m.id); return std::nullopt; }  // H3 / Reach are dropped before the config is known
         if (FinalIndex(m.game) == m.index) return m.game;
         return std::nullopt;
     }
@@ -197,6 +219,14 @@ namespace haloap {
         std::set<int> done;
         for (const auto& m : kH3Missions) if (!m.cutscene && checked.count(m.id)) done.insert(m.n);
         return { "H3_COMPLETED:" + Join(done), "H3_FINAL:" + std::to_string(std::max(0, FinalIndex(Game::H3))) };
+    }
+
+    std::vector<std::string> GameProgress::ReachDllMessages(const std::set<int64_t>& checked) const {
+        if (!m_configured) return {};
+        if (!m_reach) return { "REACH_OFF:" };
+        std::set<int> done;
+        for (const auto& m : kReachMissions) if (!m.cutscene && checked.count(m.id)) done.insert(m.n);
+        return { "REACH_COMPLETED:" + Join(done), "REACH_FINAL:" + std::to_string(std::max(0, FinalIndex(Game::Reach))) };
     }
 
     std::vector<std::string> GameProgress::DllMessages(const std::set<int64_t>& checked) const {

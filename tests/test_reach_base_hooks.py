@@ -84,9 +84,19 @@ class ObserveOnly(unittest.TestCase):
         self.assertNotIn('CreateThread', SRC)
         self.assertIn('obs::ModuleObserver g_obs(kSpec)', SRC)
 
-    def test_no_lock_no_check_no_effect(self):
-        for needle in ('SendRaw', 'MISSION_LOAD', 'MISSION_COMPLETE', 'CHAPTER:', 'gen3::', 'GetMissionAccess', 'nullptr)(', 'QuitSequence'):
-            self.assertNotIn(needle, SRC, needle)
+    def test_lock_and_checks_are_gated(self):
+        """8.REACH.B replaced the observe-only rule: the lock and the checks exist, but only behind the seed / lock / RunGate conditions
+        (no store through a game pointer is still pinned above, and every detour still calls its original once per path)."""
+        for needle in ('SeedOn()', 'g_gate.OnChange', 'g_gate.OnStart', 'g_gate.OnWon', 'g_gate.Suppressed()', 'GetMissionAccess()', 'gen3::FindByMap'):
+            self.assertIn(needle, SRC, needle)
+        # the three launcher checks are sent from one helper each, and each helper's caller is gated
+        self.assertEqual(SRC.count('g_obs.SendRaw('), 3)   # MISSION_LOAD, MISSION_COMPLETE, REACH_CHAPTER: one helper each
+        self.assertIn('if (suppressed || !gateOk || !s.ok || s.camp != kTraits.campaign || !SeedOn()) return;', SRC)
+        self.assertIn('const bool arm = wrow && gen3::IsPool(*wrow) && SeedOn() && c.counts;', SRC)
+        self.assertIn('const bool send = due && gate.ok() && !suppressed && trow && gen3::IsPool(*trow) && SeedOn()', SRC)
+        # NULL is only ever passed to the original by the change detour (queued-path refusal)
+        self.assertEqual(SRC.count('(nullptr)'), 1)
+        self.assertIn('return Orig<ChangeFn>(P_CHANGE)(nullptr);', self.body('DetourChange'))
 
     def test_forwarding_detours_pass_all_four_registers_and_return_the_result(self):
         for d, pat in (('DetourRevert', 'P_REVERT'), ('DetourRestart', 'P_RESTART'), ('DetourWon', 'P_WON'), ('DetourTitle', 'P_TITLE'),
@@ -100,7 +110,7 @@ class ObserveOnly(unittest.TestCase):
         calls = {'DetourStart': 'Orig<StartFn>(P_START)(opts)', 'DetourChange': 'Orig<ChangeFn>(P_CHANGE)(opts)',
                  'DetourShell': 'Orig<ShellFn>(P_SHELL)(engine, msg, ctx)', 'DetourDied': 'Orig<DiedFn>(P_DIED)(handle)'}
         for d, call in calls.items():
-            self.assertEqual(self.body(d).count('Orig<'), 1, d)
+            self.assertEqual(self.body(d).count('Orig<'), 2 if d == 'DetourChange' else 1, d)   # change: the NULL refusal path and the normal path
             self.assertIn(call, self.body(d), d)
         for d in ('DetourRevert', 'DetourRestart', 'DetourWon', 'DetourTitle', 'DetourSegment'):
             self.assertEqual(self.body(d).count('(a1, a2, a3, a4)'), 1, d)
@@ -112,7 +122,8 @@ class ObserveOnly(unittest.TestCase):
         self.assertGreater(b.index('ReadGlobals(&post)'), b.index('Orig<Fn4>(P_WON)'))   # win time G[0x1eabc] AFTER the call (QA R1 M1)
         for needle in ('ClassifyWonSrc', 'DecideCompletion', 'lostA=', 'time=%u', 'counts=%d', 'mapgate=%d'):
             self.assertIn(needle, b)
-        self.assertNotIn('MISSION', b)
+        self.assertNotIn('SendRaw', b)   # the check goes through SendCompleteCheck, gated by SeedOn() and c.counts
+        self.assertIn('SendCompleteCheck', b)
 
     def test_title_logs_before_and_after_and_dedupes(self):
         b = self.body('DetourTitle')
@@ -137,7 +148,7 @@ class ObserveOnly(unittest.TestCase):
     def test_observe_logging_off_keeps_the_hooks_only_for_a_deathlink_seed(self):
         # DL5 QA M1: with the launcher's DEATHLINK_SEED on, the hooks stay (they are DeathLink's send and live-state source); otherwise
         # observe_logging=0 removes them as before
-        self.assertIn('bool KeepWhenLoggingOff() { return DeathLinkSeedOn(); }', SRC)
+        self.assertIn('bool KeepWhenLoggingOff() { return SeedOn() || DeathLinkSeedOn(); }', SRC)   # 8.REACH.B: a Reach seed keeps its lock too
         self.assertRegex(SRC, r'InstallFields, KeepWhenLoggingOff \}')
 
     def test_logic_is_pure(self):

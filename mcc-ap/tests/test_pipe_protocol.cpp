@@ -111,6 +111,15 @@ static void TestChapter() {
     CHECK(ParseChapter("CHAPTER:2") == 2);
     CHECK(ParseChapter("CHAPTER: 3") == 3);
     CHECK(ParseChapter("CHAPTER:999") == 999);
+    // Reach: the chapter is its string id VALUE (ADR-007 Reach addendum), far above the 999 of a title index
+    CHECK(ParseReachChapter("REACH_CHAPTER:3644") == 3644u && ParseReachChapter("REACH_CHAPTER:56672") == 56672u);
+    CHECK(ParseReachChapter("REACH_CHAPTER: 42795") == 42795u && ParseReachChapter("REACH_CHAPTER:4294967295") == 4294967295u);
+    CHECK(!ParseReachChapter("REACH_CHAPTER:") && !ParseReachChapter("REACH_CHAPTER:0") && !ParseReachChapter("REACH_CHAPTER:-1"));
+    CHECK(!ParseReachChapter("REACH_CHAPTER:4294967296") && !ParseReachChapter("REACH_CHAPTER:12x") && !ParseReachChapter("REACH_CHAPTER:0x10"));
+    CHECK(!ParseReachChapter("CHAPTER:3644") && !ParseReachChapter("REACH_CHAPTER:99999999999999999999") && !ParseReachChapter("REACH_CHAPTER:1 2"));
+    CHECK(!ParseChapter("REACH_CHAPTER:3644"));
+    CHECK(ParseMissionLoad("MISSION_LOAD: path='levels\\solo\\m10\\m10' diff=2") == std::string("m10"));
+    CHECK(ParseMissionLoad("MISSION_LOAD: path='levels\\solo\\m70_bonus\\m70_bonus' diff=3") == std::string("m70_bonus"));
     CHECK(!ParseChapter("CHAPTER:"));
     CHECK(!ParseChapter("CHAPTER:x"));
     CHECK(!ParseChapter("CHAPTER:-1"));

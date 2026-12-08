@@ -12,13 +12,13 @@
 
 namespace haloap {
 
-    // Odst and Reach exist so GameOfLocation can name the owner of their (kill) location ids (8.H3.K); they are not in kGames and are never
-    // enabled here: no mission rows, goal or release logic for them yet.
+    // Odst exists so GameOfLocation can name the owner of its (kill) location ids (8.H3.K); it is not in kGames and is never enabled here: no mission
+    // rows, goal or release logic for it yet. Reach has all of that since 8.REACH.B (ADR-007 Reach addendum).
     enum class Game { CE, H2, H3, Odst, Reach };
     inline const char* GameTag(Game g) { return g == Game::CE ? "CE" : g == Game::H2 ? "H2" : g == Game::H3 ? "H3" : g == Game::Odst ? "ODST" : "REACH"; }  // also the pending-file GOAL:<tag>
-    constexpr Game kGames[] = { Game::CE, Game::H2, Game::H3 };  // fixed order: goal draws, releases
+    constexpr Game kGames[] = { Game::CE, Game::H2, Game::H3, Game::Reach };  // fixed order: goal draws, releases
 
-    // index: CE 0..9 (campaign order); H2 n = 2..15 and H3 n = 2..10 (MCC order; H2 n = 1 The Heretic and H3 n = 1 Arrival / n = 11 Epilogue are
+    // index: CE 0..9 (campaign order); H2 n = 2..15, H3 n = 2..10 and Reach n = 2..10 (MCC order; H2 n = 1 The Heretic and H3 n = 1 Arrival / n = 11 Epilogue are
     // cutscenes, never a check).
     struct MissionRef { Game game; int index; int64_t id; const char* name; };
     struct ChapterRef { int64_t id; const char* name; };
@@ -43,6 +43,10 @@ namespace haloap {
         static bool IsH3Code(const std::string& code);
         // H3 chapter location for (mission code, title index); unused titles (objectives, The Storm's idx 1) give nullopt.
         static std::optional<ChapterRef> H3Chapter(const std::string& code, int titleIndex);
+        // Any Halo: Reach campaign map code (m10 ...), including the always-open Noble Actual / Credits / Lone Wolf (known, never a check).
+        static bool IsReachCode(const std::string& code);
+        // Reach chapter location for (mission code, chapter string id VALUE); unknown pairs (Shipbreaker, Lone Wolf, a new build) give nullopt.
+        static std::optional<ChapterRef> ReachChapter(const std::string& code, uint32_t sid);
         // H2 chapter location for (mission code, title index); 03b's title indices 0,1,2 all give chapter 1.
         static std::optional<ChapterRef> H2Chapter(const std::string& code, int titleIndex);
 
@@ -65,8 +69,8 @@ namespace haloap {
         bool Configured() const { return m_configured; }
         // False only when the config is known and the game is off: its events are then ignored. Halo 3 is the other way round
         // (ADR-007 D7, QA B0 M2): until the config is known it is not wanted, so nothing is earned before the seed is.
-        bool Wants(Game g) const { return g == Game::H3 ? (m_configured && m_h3) : g == Game::Odst || g == Game::Reach ? false : (!m_configured || Enabled(g)); }
-        bool Enabled(Game g) const { return g == Game::CE ? m_ce : g == Game::H2 ? m_h2 : g == Game::H3 ? m_h3 : false; }
+        bool Wants(Game g) const { return g == Game::H3 || g == Game::Reach ? (m_configured && Enabled(g)) : g == Game::Odst ? false : (!m_configured || Enabled(g)); }
+        bool Enabled(Game g) const { return g == Game::CE ? m_ce : g == Game::H2 ? m_h2 : g == Game::H3 ? m_h3 : g == Game::Reach ? m_reach : false; }
         GoalMode Mode() const { return m_mode; }
 
         // A mission was completed. Returns the game when it was that game's final mission (config known, game on).
@@ -101,10 +105,12 @@ namespace haloap {
         // is known and H3 is off (the DLL locks every pool mission until it hears one of the two), nothing before the config is known.
         // Kept apart from DllMessages so every CE / H2 seed's lines stay byte-identical.
         std::vector<std::string> H3DllMessages(const std::set<int64_t>& checked) const;
+        // The same for Halo: Reach (digit 6): REACH_COMPLETED:<ns> then REACH_FINAL:<n or 0> when Reach is on, REACH_OFF: when the config is known and it is off.
+        std::vector<std::string> ReachDllMessages(const std::set<int64_t>& checked) const;
 
     private:
         int FinalIndex(Game g) const;  // CE index / H2 n / H3 n, or -1 = none (also -1 for a game whose final is not the goal, one_final)
-        int EnabledCount() const { return (m_ce ? 1 : 0) + (m_h2 ? 1 : 0) + (m_h3 ? 1 : 0); }
+        int EnabledCount() const { return (m_ce ? 1 : 0) + (m_h2 ? 1 : 0) + (m_h3 ? 1 : 0) + (m_reach ? 1 : 0); }
         std::optional<Game> GoalGame() const;  // one_final only
         bool m_configured{ false };
         GoalMode m_mode{ GoalMode::PerGame };
@@ -112,9 +118,11 @@ namespace haloap {
         bool m_ce{ true };
         bool m_h2{ false };
         bool m_h3{ false };
+        bool m_reach{ false };
         std::string m_ceFinal{ "The Maw" };
         std::string m_h2Final;
         std::string m_h3Final;
+        std::string m_reachFinal;
         std::set<int64_t> m_early;  // completions before Configure
     };
 

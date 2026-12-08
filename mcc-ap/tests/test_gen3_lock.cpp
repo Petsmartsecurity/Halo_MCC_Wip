@@ -5,6 +5,7 @@
 #include "hooks/mission_select_logic.h"
 #include "item_handler.h"
 #include "shared/h3_map.h"
+#include "shared/reach_map.h"
 
 #include <cstdio>
 #include <cstring>
@@ -453,7 +454,81 @@ static void TestD9AlwaysMenuAfterWin() {
     CHECK(c.OnChange(Load(Sierra, ChangeSrc::Queue), kT, a).action == Action::Allow);
 }
 
+// ---- Halo: Reach row (8.REACH.B, ADR-007 Reach addendum): the same rules on digit 6 / map ids 5005..5080 ----
+static const gen3::Traits kR = { "REACH", 6, 1, "levels\\solo\\", kReachMissions, sizeof(kReachMissions) / sizeof(kReachMissions[0]) };
+enum : int { NobleActual = 5005, Winter = 5010, Sword = 5020, Nightfall = 5030, Tip = 5035, Pillar = 5070, Credits = 5075, LoneWolf = 5080, ReachFirefight = 7010 };
+
+static void TestReachRow() {
+    char buf[160];
+    gen3::FormatMissionLoad(buf, sizeof(buf), kR, *gen3::FindByMap(kR, Winter), 2);
+    CHECK(std::strcmp(buf, "MISSION_LOAD: path='levels\\solo\\m10\\m10' diff=2") == 0);
+    gen3::FormatMissionLoad(buf, sizeof(buf), kR, *gen3::FindByMap(kR, LoneWolf), 3);
+    CHECK(std::strcmp(buf, "MISSION_LOAD: path='levels\\solo\\m70_bonus\\m70_bonus' diff=3") == 0);
+    CHECK(gen3::FindByN(kR, 10)->mapId == Pillar && gen3::FindByN(kR, 12)->mapId == LoneWolf && !gen3::FindByN(kR, 13));
+    int pool = 0;
+    for (const auto& r : kReachMissions) pool += gen3::IsPool(r) ? 1 : 0;
+    CHECK(pool == 9);
+    int d = 0, n = 0;
+    CHECK(gen3::MissionAccess::Decode(610000, &d, &n) && d == 6 && n == 10);
+
+    gen3::MissionAccess a;
+    CHECK(!a.Allowed(kR, 2) && a.Allowed(kR, 1) && a.Allowed(kR, 11) && a.Allowed(kR, 12));   // fail closed; always-open maps never locked
+    CHECK(a.AddItem(602000));
+    a.SetCompleted(6, {});
+    a.SetFinal(6, 10);
+    CHECK(a.Allowed(kR, 2) && !a.Allowed(kR, 3) && !a.Allowed(kR, 10) && a.Allowed(kR, 12));
+    a.SetCompleted(6, { 2, 3, 4, 5, 6, 7, 8, 9 });
+    CHECK(a.Allowed(kR, 10));                              // the final opens when every other pool mission is complete (Lone Wolf is not one)
+    gen3::MissionAccess h3a;                               // another game's state never leaks across digits
+    h3a.AddItem(302000); h3a.SetFinal(3, 10);
+    CHECK(h3a.State(6) == gen3::Report::Unknown && !h3a.Allowed(kR, 2));
+    gen3::MissionAccess off;
+    off.SetOff(6);
+    CHECK(off.Allowed(kR, 2) && off.Allowed(kR, 10));
+}
+
+static void TestReachLock() {
+    gen3::MissionAccess a;
+    a.AddItem(602000);
+    a.SetCompleted(6, {});
+    a.SetFinal(6, 10);
+    // queued path (MCC mission start: ret a2e6a): locked = NULL; unlocked = allow; always-open maps = allow
+    auto o = gen3::Evaluate(Load(Sword, ChangeSrc::Queue), kR, a, false);
+    CHECK(o.action == Action::Null && o.locked && o.why == Why::Locked && o.n == 3);
+    CHECK(gen3::Evaluate(Load(Winter, ChangeSrc::Queue), kR, a, false).action == Action::Allow);
+    for (int m : { NobleActual, Credits, LoneWolf }) CHECK(gen3::Evaluate(Load(m, ChangeSrc::Queue), kR, a, false).why == Why::Cutscene);
+    // checkpoint path: never NULL (its result is used), load then quit
+    CHECK(gen3::Evaluate(Load(Sword, ChangeSrc::Checkpoint), kR, a, false).action == Action::QuitAfterLoad);
+    // Firefight / multiplayer / another game's campaign id: untouched
+    CHECK(gen3::Evaluate(Load(ReachFirefight, ChangeSrc::Queue), kR, a, false).why == Why::UnknownMap);
+    CHECK(gen3::Evaluate(Load(Sword, ChangeSrc::Queue, 1, 2), kR, a, false).why == Why::NotCampaign);
+    CHECK(gen3::Evaluate(Load(Sword, ChangeSrc::Queue, 2, 1), kR, a, false).action == Action::Allow);
+    CHECK(gen3::Evaluate(Quit(), kR, a, false).why == Why::Quit);
+    // unreported seed: every pool map locked, always-open maps open (D7)
+    gen3::MissionAccess none;
+    CHECK(gen3::Evaluate(Load(Winter, ChangeSrc::Queue), kR, none, false).why == Why::LockedUnreported);
+    CHECK(gen3::Evaluate(Load(LoneWolf, ChangeSrc::Queue), kR, none, false).action == Action::Allow);
+    // D9: after the first win in a pool map the queued advance is refused (Winter -> Sword is unlocked here, still refused); Lone Wolf / Credits wins never arm
+    gen3::LoadGate g;
+    g.OnChange(Load(Winter, ChangeSrc::Queue), kR, a);
+    g.OnStart(StartKind::Load);
+    CHECK(g.OnWon(0, true).send);
+    a.AddItem(603000);
+    CHECK(g.OnChange(Load(Sword, ChangeSrc::Queue), kR, a).why == Why::AfterWin);
+    gen3::LoadGate w;
+    w.OnChange(Load(LoneWolf, ChangeSrc::Queue), kR, a);
+    w.OnStart(StartKind::Load);
+    CHECK(!w.OnWon(0, false).send);
+    CHECK(w.OnChange(Load(Winter, ChangeSrc::Queue), kR, a).action == Action::Allow);
+    // a locked load that was let through sends nothing (D7)
+    gen3::LoadGate l;
+    l.OnChange(Load(Nightfall, ChangeSrc::Checkpoint), kR, a);
+    CHECK(l.OnStart(StartKind::Load, 0) && l.Suppressed() && !l.OnWon(0, true).send);
+}
+
 int main() {
+    TestReachRow();
+    TestReachLock();
     TestTable();
     TestDecode();
     TestFailClosed();

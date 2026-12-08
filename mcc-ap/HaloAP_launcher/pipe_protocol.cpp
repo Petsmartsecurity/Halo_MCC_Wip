@@ -203,6 +203,18 @@ namespace haloap {
         return value;
     }
 
+    std::optional<uint32_t> ParseReachChapter(std::string_view message) {
+        auto rest = AfterPrefix(message, "REACH_CHAPTER:");
+        if (!rest) return std::nullopt;
+        std::string_view t = Trim(*rest);
+        if (t.empty() || t.size() > 10) return std::nullopt;
+        uint64_t v = 0;
+        auto res = std::from_chars(t.data(), t.data() + t.size(), v, 10);
+        if (res.ec != std::errc() || res.ptr != t.data() + t.size()) return std::nullopt;
+        if (v < 1 || v > 0xFFFFFFFFull) return std::nullopt;
+        return static_cast<uint32_t>(v);
+    }
+
     std::optional<EffectDone> ParseEffectDone(std::string_view message) {
         bool applied = true;
         auto rest = AfterPrefix(message, "EFFECT_APPLIED: ");

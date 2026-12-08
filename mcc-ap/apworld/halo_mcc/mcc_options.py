@@ -291,8 +291,8 @@ class OdstFinalMission(Choice):
 
 
 class ReachEnabled(Toggle):
-    """EXPERIMENTAL, not available in release seeds: Halo: Reach only has observe and DeathLink support in the game (no mission locking
-    or checks yet), so generation refuses this option unless the environment variable HALOAP_EXPERIMENTAL=1 is set."""
+    """EXPERIMENTAL, not available in release seeds: Halo: Reach has mission locking, mission and chapter checks, and DeathLink in the
+    game (launcher 1.2.15 or newer, required by the seed), but it is not playtested yet and has no kill, skull or effect checks, so generation refuses this option unless the environment variable HALOAP_EXPERIMENTAL=1 is set."""
     display_name = "Enable Halo: Reach"
     visibility = _H2_VISIBILITY
     default = False

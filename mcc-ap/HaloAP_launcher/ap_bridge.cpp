@@ -32,6 +32,7 @@ namespace haloap {
             std::lock_guard<std::mutex> lock(m_progressMutex);
             msgs = m_progress.DllMessages(checked);
             for (auto& h3 : m_progress.H3DllMessages(checked)) msgs.push_back(std::move(h3));  // Halo 3 lock state (ADR-007 D7)
+            for (auto& rm : m_progress.ReachDllMessages(checked)) msgs.push_back(std::move(rm));  // Halo: Reach lock state (ADR-007 Reach addendum)
         }
         for (const auto& m : msgs) {
             m_sendToDll(m);
@@ -350,6 +351,7 @@ namespace haloap {
             if (!mission) {
                 // 00a_introduction (The Heretic) is a cutscene: never a check; so are Halo 3's Arrival and Epilogue
                 if (GameProgress::IsH3Code(missionCode)) std::cout << "[ap] " << missionCode << " is a Halo 3 cutscene mission: no check\n";
+                else if (GameProgress::IsReachCode(missionCode)) std::cout << "[ap] " << missionCode << " is an always-open Reach map: no check\n";
                 else std::cerr << "[ap] unknown mission code: " << missionCode << "\n";
                 return true;  // we recognized the message type, just couldn't map it
             }
@@ -495,6 +497,28 @@ namespace haloap {
                 else m_telemetry->Erase(m_mission, *ev);
             }
             FeedKillTracker(*ev);  // KILL and ERASE both count (QUESTIONS #9)
+            return true;
+        }
+        if (message.rfind("REACH_CHAPTER:", 0) == 0)
+        {
+            // Reach chapters are keyed by (mission code, string id value), not a title index (ADR-007 Reach addendum).
+            auto sid = ParseReachChapter(message);
+            if (!sid) {
+                std::cerr << "[ap] malformed REACH_CHAPTER message ignored\n";
+                return true;
+            }
+            if (auto rc = GameProgress::ReachChapter(m_mission, *sid)) {
+                bool wanted;
+                {
+                    std::lock_guard<std::mutex> lock(m_progressMutex);
+                    wanted = m_progress.Wants(Game::Reach);  // false until the config is known: nothing is earned before the seed is (D7)
+                }
+                std::cout << "[ap] Reach chapter " << m_mission << ":" << *sid << " " << rc->name
+                          << (wanted ? "" : " (Reach not in this seed, or the seed is not known yet: dropped)") << "\n";
+                if (wanted) SendLocation(rc->id);
+            } else {
+                std::cout << "[ap] Reach title " << m_mission << ":" << *sid << " is not a chapter check\n";
+            }
             return true;
         }
         const std::string chapterPrefix = "CHAPTER:";

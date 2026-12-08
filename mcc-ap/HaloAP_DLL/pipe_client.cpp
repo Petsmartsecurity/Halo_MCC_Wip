@@ -313,6 +313,30 @@ void PipeClient::HandleMessage(const std::string& message)
         return;
     }
 
+    // Halo: Reach lock state (ADR-007 Reach addendum): same contract as Halo 3, digit 6.
+    if (message.rfind("REACH_COMPLETED:", 0) == 0)
+    {
+        auto done = haloap::gen3::ParseNumberList(message.c_str() + 16);
+        haloap::GetMissionAccess().SetCompleted(6, done);
+        printf("[pipe] Reach completions updated: %zu\n", done.size());
+        return;
+    }
+
+    if (message.rfind("REACH_FINAL:", 0) == 0)
+    {
+        int n = std::atoi(message.c_str() + 12);
+        haloap::GetMissionAccess().SetFinal(6, n);
+        printf("[pipe] Reach final mission set to %d (0 = none); Reach lock is now live\n", n);
+        return;
+    }
+
+    if (message.rfind("REACH_OFF:", 0) == 0)
+    {
+        haloap::GetMissionAccess().SetOff(6);
+        printf("[pipe] Reach is not in this seed: no Reach lock, no Reach checks\n");
+        return;
+    }
+
     if (message.rfind("H2_COMPLETED:", 0) == 0 || message.rfind("H2_FINAL:", 0) == 0)
     {
         // Halo 2 locking does not exist yet (observe-only build): accepted and ignored.

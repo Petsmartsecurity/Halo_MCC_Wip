@@ -25,6 +25,7 @@ DEATHLINK_CLIENT_VERSION = (1, 2, 11)   # first launcher with DeathLink (HaloAP_
 AMNESTY_CLIENT_VERSION = (1, 2, 12)     # first launcher that counts DeathLink amnesty (older ones would send every death)
 ALLGAMES_DL_CLIENT_VERSION = (1, 2, 13)  # first launcher whose pipe accepts DeathLink reports from Halo 2 / 3 / ODST / Reach (ADR-008 DL5)
 H3_KILLS_CLIENT_VERSION = (1, 2, 14)     # first launcher that tracks Halo 3 kill checks (game-keyed KILL lines, ADR-010); older ones connect and never send one
+REACH_CLIENT_VERSION = (1, 2, 15)        # first launcher that locks / checks Halo: Reach (REACH_* lines, REACH_CHAPTER, goal counts the Reach final; ADR-007 Reach addendum)
 
 
 def passthrough_slot_data(world):
@@ -53,12 +54,14 @@ def generate_early(world):
             world.required_client_version = max(world.required_client_version, ALLGAMES_DL_CLIENT_VERSION)
     if on["H3"] and world.options.kill_milestone_interval.value > 0:
         world.required_client_version = max(world.required_client_version, H3_KILLS_CLIENT_VERSION)
+    if on["REACH"]:
+        world.required_client_version = max(world.required_client_version, REACH_CLIENT_VERSION)
     for g in GAMES:
         if g.experimental and on[g.code] and not slot and os.environ.get(EXPERIMENTAL_ENV) != "1":
             what = {"H2": "Halo 2 only observes in the game for now",
                     "H3": "Halo 3 has mission locking, completion and chapter checks, but its final-mission goal is not playtested yet",
                     "ODST": "Halo 3: ODST only observes in the game: no mission locking and no checks are sent yet",
-                    "REACH": "Reach only has observe and DeathLink support in the game; no mission locking or checks yet"}[g.code]
+                    "REACH": "Reach has mission locking, completion and chapter checks and DeathLink, but it is not playtested yet; no kill, skull or effect checks"}[g.code]
             raise OptionError(f"{world.player_name}: {g.enabled} is experimental ({what}) and "
                               f"is not available in release seeds; remove it, or set {EXPERIMENTAL_ENV}=1 to generate a test seed")
     if not any(on.values()):

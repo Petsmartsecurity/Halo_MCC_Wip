@@ -9,6 +9,7 @@
 #include "shared/ai_event_format.h"
 #include "data/mission_map.h"
 #include "shared/h3_map.h"
+#include "shared/reach_map.h"
 
 #include <cstdio>
 
@@ -509,7 +510,84 @@ static void TestH3() {
     CHECK(done.size() == 1 && done[0] == Game::CE);
 }
 
+// 8.REACH.B: Halo: Reach rows, the REACH_* lines, chapters by (map, string id value), and the goal counting the Reach final (A-QA m1).
+static void TestReach() {
+    static_assert(sizeof(kReachMissions) / sizeof(kReachMissions[0]) == 12);
+    for (const auto& r : kReachMissions) CHECK(r.cutscene ? r.id == 0 : r.id == 600000 + 1000 * r.n);
+    CHECK(GameProgress::ByCode("m10")->game == Game::Reach && GameProgress::ByCode("m10")->id == 602000);
+    CHECK(GameProgress::ByLocation(610000)->index == 10 && GameProgress::ByLocation(610000)->game == Game::Reach);
+    for (const char* code : { "m05", "m70_a", "m70_bonus" }) CHECK(!GameProgress::ByCode(code) && GameProgress::IsReachCode(code));   // always open, never a check
+    CHECK(!GameProgress::IsReachCode("a10") && !GameProgress::IsReachCode("010_jungle") && !GameProgress::IsReachCode(""));
+    CHECK(GameProgress::KillGameOfCode("m10") == 0);   // no Reach kill tables yet
+    // chapters: the key is (code, sid); the same sid value on another map is no chapter
+    CHECK(GameProgress::ReachChapter("m30", 0xe3c)->id == 604011 && GameProgress::ReachChapter("m35", 0xa72b)->id == 605011);
+    CHECK(!GameProgress::ReachChapter("m10", 0xa72b) && !GameProgress::ReachChapter("m70", 3594) && !GameProgress::ReachChapter("m70_bonus", 25307));
+    CHECK(GameProgress::ReachChapter("m45", 3994)->id == GameProgress::ReachChapter("m45", 3993)->id);
+    for (const auto& c : kReachChapters) {
+        auto mm = GameProgress::ByCode(c.code);
+        CHECK(mm && c.id / 1000 == mm->id / 1000 && c.id % 1000 >= 11);
+    }
+    // before the config: nothing is wanted, the DLL hears nothing; a completion is dropped, not kept
+    GameProgress p;
+    CHECK(!p.Wants(Game::Reach) && p.ReachDllMessages({ 602000 }).empty());
+    CHECK(!p.OnMissionComplete(*GameProgress::ByCode("m70")));
+    // CE-only / old seeds: REACH_OFF
+    GameProgress c;
+    c.Configure(json{ {"ce_enabled", 1}, {"final_mission", "The Maw"} });
+    CHECK(!c.Enabled(Game::Reach) && !c.Wants(Game::Reach) && c.ReachDllMessages({ 602000 }) == (Msgs{ "REACH_OFF:" }));
+    CHECK(c.DllMessages({ 102000 }) == (Msgs{ "COMPLETED:1", "FINAL_MISSION:9" }) && c.H3DllMessages({}) == (Msgs{ "H3_OFF:" }));
+    // Reach only
+    GameProgress r;
+    r.Configure(json{ {"ce_enabled", 0}, {"reach_enabled", 1}, {"final_mission", ""}, {"reach_final_mission", "The Pillar of Autumn (Reach)"} });
+    CHECK(r.Wants(Game::Reach) && !r.Wants(Game::CE) && !r.Wants(Game::H3));
+    CHECK(r.ReachDllMessages({ 602000, 607000, 610000, 602011, 102000 }) == (Msgs{ "REACH_COMPLETED:2,7,10", "REACH_FINAL:10" }));
+    CHECK(!r.OnMissionComplete(*GameProgress::ByCode("m50")) && r.OnMissionComplete(*GameProgress::ByCode("m70")) == Game::Reach);
+    CHECK(r.GoalReached({ "REACH" }) && !r.GoalReached({ "CE" }) && !r.GoalReached({}));
+    for (const char* name : { "", "The Pillar of Autumn", "Noble Actual", "Credits", "Lone Wolf", "Nope" }) {   // CE's name, cutscene-class maps, junk: no final
+        GameProgress u;
+        u.Configure(json{ {"ce_enabled", 0}, {"reach_enabled", 1}, {"reach_final_mission", name} });
+        CHECK(u.ReachDllMessages({})[1] == "REACH_FINAL:0" && !u.GoalReached({ "REACH" }));
+    }
+    // THE done-criterion (A-QA m1): CE + Reach per_game never sends GOAL after CE alone
+    json both = { {"ce_enabled", 1}, {"reach_enabled", 1}, {"final_mission", "The Maw"}, {"reach_final_mission", "The Pillar of Autumn (Reach)"} };
+    GameProgress b;
+    b.Configure(both);
+    CHECK(b.Mode() == GoalMode::PerGame);
+    CHECK(!b.GoalReached({ "CE" }) && !b.Decide({ "CE" }, kMissing, true).sendGoal);
+    CHECK(!b.GoalReached({ "REACH" }) && b.GoalReached({ "CE", "REACH" }) && b.Decide({ "CE", "REACH" }, kMissing, true).sendGoal);
+    CHECK(!b.Decide({ "CE" }, kMissing, false).sendGoal);
+    // the finished game releases only its own missing checks (Reach ids 6xxxxx)
+    const std::set<int64_t> miss = { 101000, 604011, 1'060'110'001LL };
+    CHECK(b.Decide({ "REACH" }, miss, true).release == (std::vector<int64_t>{ 604011, 1'060'110'001LL }));
+    CHECK(b.Decide({ "CE" }, miss, true).release == (std::vector<int64_t>{ 101000 }));
+    // an early (pre-config) CE final survives; a Reach one does not (D7)
+    GameProgress e;
+    e.OnMissionComplete(*GameProgress::ByCode("d40"));
+    e.OnMissionComplete(*GameProgress::ByCode("m70"));
+    auto done = e.Configure(both);
+    CHECK(done == (std::vector<Game>{ Game::CE }));
+    // one_final: the Reach final counts only when Reach is the goal game
+    for (const char* gg : { "CE", "REACH" }) {
+        json j = both;
+        j["goal_mode"] = 1;
+        j["goal_game"] = gg;
+        GameProgress o;
+        o.Configure(j);
+        const bool reach = std::string(gg) == "REACH";
+        CHECK((o.OnMissionComplete(*GameProgress::ByCode("m70")) == Game::Reach) == reach);
+        CHECK(o.ReachDllMessages({})[1] == (reach ? "REACH_FINAL:10" : "REACH_FINAL:0"));
+        CHECK(o.GoalReached({ gg }) && !o.GoalReached({}));
+    }
+    // CE + H3 + Reach, per_game: every final
+    json three = { {"ce_enabled", 1}, {"h3_enabled", 1}, {"reach_enabled", 1}, {"final_mission", "The Maw"}, {"h3_final_mission", "Halo (Halo 3)"},
+                   {"reach_final_mission", "The Pillar of Autumn (Reach)"} };
+    GameProgress t;
+    t.Configure(three);
+    CHECK(!t.GoalReached({ "CE", "H3" }) && !t.GoalReached({ "CE", "REACH" }) && t.GoalReached({ "CE", "H3", "REACH" }));
+}
+
 int main() {
+    TestReach();
     TestH2Skulls();
     TestTables();
     TestOldSeedAndCeOnly();

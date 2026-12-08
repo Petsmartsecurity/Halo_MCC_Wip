@@ -26,6 +26,9 @@ namespace haloap {
     // "CHAPTER:<n>" -> n in [0, 999].
     std::optional<int> ParseChapter(std::string_view message);
 
+    // "REACH_CHAPTER:<sid>" -> the chapter string id value, decimal in [1, 4294967295] (Reach keys chapters by (map, string id value)).
+    std::optional<uint32_t> ParseReachChapter(std::string_view message);
+
     // "KILL: ah=0x<hex> unit=0x<hex> enc=<int> sq=<int> pl=<int> var=0x<hex> fl=0x<hex> ekf=0x<hex> living=<int>
     //  total=<int> el=<int> et=<int> tid=<uint>" (or "ERASE: ..."); see shared/ai_event_format.h.
     // All keys required exactly once, in any order; plus an optional "game=<digit>" (ADR-010: Halo 3-engine DLLs send game=3; absent = CE = 1).

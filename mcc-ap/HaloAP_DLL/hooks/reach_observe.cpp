@@ -1,9 +1,12 @@
 #include "reach_observe.h"
 #include "reach_observe_logic.h"
+#include "gen3_lock_logic.h"
 #include "module_observer.h"
 #include "gen3_post.h"
 #include "deathlink.h"
 #include "gen3_live_logic.h"
+#include "../item_handler.h"
+#include "shared/reach_map.h"
 #include <intrin.h>
 #include <atomic>
 #include <cstdio>
@@ -12,10 +15,11 @@
 
 // Verified against haloreach.dll (build in data/build_fingerprint.json) by tools/shared/check_hooks.py (gate: hook-symbols).
 // Evidence: docs/research/reach-base-hooks.md and its QA docs/stage-reports/phase8-reach-R1-qa.md, data/reach/reach_base_hooks.json.
-// OBSERVE ONLY (8.REACH.O, ADR-007): every detour reads, formats, queues one telemetry line and calls the original exactly once with
-// every argument it was given, returning the original's value. Nothing is locked, checked or written; no launcher message other than the
-// telemetry line leaves this file. Completion is NOT decided here: the `won` line says whether a later check would count it
-// (first call, source = the script path, campaign map-id gate and game type 3), and logs the win time after the call.
+// 8.REACH.O (observe) + 8.REACH.B (ADR-007 Reach addendum): every detour reads, formats, queues one telemetry line and calls the original
+// exactly once with every argument it was given, returning the original's value, EXCEPT the change_immediate lock: a locked campaign load on
+// the queued path calls the original once with NULL instead (the engine's own return to the menu; D5/D7/D9). Nothing is written to game memory.
+// Checks for the launcher (MISSION_LOAD / MISSION_COMPLETE / REACH_CHAPTER) leave only for a seed that plays Reach, from an unlocked load of
+// a pool map, and only under the Reach RunGate (campaign map id + game type 3 + mode 1): Firefight / multiplayer are untouched.
 namespace haloap {
 
     namespace {
@@ -106,6 +110,7 @@ namespace haloap {
                       kGLost = 0x1EAB9, kGWinTime = 0x1EABC, kGWonMark = 0x1EAC0;
         constexpr int kScnCampaign = 0x0C, kScnMapId = 0x10;
         constexpr int kCampaignId = 1;
+        constexpr int kCampaignIdLock = kCampaignId;
         constexpr int kActorUnit = 0x1C, kActorSquad = 0x3C, kActorRaw = 0x54, kActorFlags = 0x06;
         constexpr uint32_t kActorSize = 0xD00;
         constexpr uint32_t kWonRepeatLogCap = 4;
@@ -141,6 +146,12 @@ namespace haloap {
         std::atomic<uint32_t> g_titleCalls{ 0 };  // chapter-title evaluates since the load started
         std::atomic<int> g_curMap{ -1 };          // map id of the last load this module saw start; -1 = none
         reach::ChapterSet g_chapters;             // (map, sid) chapters already marked due in this load
+
+        // Lock and checks (hooks/gen3_lock_logic.h, ADR-007 Reach addendum). Reset at attach and detach (ClearAnchors).
+        const gen3::Traits kTraits = { reach::kTag, 6, kCampaignIdLock, "levels\\solo\\", kReachMissions, sizeof(kReachMissions) / sizeof(kReachMissions[0]) };
+        gen3::LoadGate g_gate;
+        std::atomic<void*> g_engine{ nullptr };   // the engine object, from the first slot-3 message (the quit sequence needs it)
+        std::atomic<int> g_sentMap{ -1 };         // map id whose MISSION_LOAD was sent
 
         // The shared lifecycle (module watch, scan, install, retries, integrity, reattach, uninstall, line numbering, send).
         extern obs::ModuleObserver g_obs;
@@ -350,6 +361,46 @@ namespace haloap {
             return g_curMap.load(std::memory_order_relaxed);
         }
 
+        // ---- checks for the launcher (MISSION_LOAD / MISSION_COMPLETE / REACH_CHAPTER) -----------------------------------------------
+        // Only for a seed that plays Reach (the launcher reported On), only from an unlocked load, only under the Reach RunGate, and only for the
+        // map whose MISSION_LOAD was sent: the launcher tags CHAPTER / COMPLETE with the last MISSION_LOAD.
+        bool SeedOn() { return GetMissionAccess().State(kTraits.digit) == gen3::Report::On; }
+
+        void SendLoadCheck(const StartInfo& s, bool suppressed, bool gateOk) {
+            if (suppressed || !gateOk || !s.ok || s.camp != kTraits.campaign || !SeedOn()) return;
+            const Gen3MissionRow* row = gen3::FindByMap(kTraits, s.map);
+            if (!row) return;
+            char buf[160];
+            gen3::FormatMissionLoad(buf, sizeof(buf), kTraits, *row, s.diff);
+            if (g_obs.SendRaw(buf)) g_sentMap.store(s.map, std::memory_order_relaxed);
+        }
+
+        void SendCompleteCheck(const Gen3MissionRow& row) {
+            char buf[64];
+            snprintf(buf, sizeof(buf), "MISSION_COMPLETE: %s", row.code);
+            g_obs.SendRaw(buf);
+        }
+
+        bool SendChapterCheck(uint32_t sid) {
+            char buf[40];
+            snprintf(buf, sizeof(buf), "REACH_CHAPTER:%u", sid);
+            return g_obs.SendRaw(buf);
+        }
+
+        // The CE-proven quit sequence (pause, teardown, resume) through engine slot 3's ORIGINAL (never our own detour). SEH: the engine
+        // object can be gone if the module is being unloaded; a fault just means "not injected". R: unproven on Reach (QUESTIONS #33).
+        bool CallQuitSequence(void (*fn)(void*, int, void*), void* engine) {
+            __try {
+                fn(engine, 0x0, nullptr);
+                fn(engine, 0xD, nullptr);
+                fn(engine, 0x1, nullptr);
+                return true;
+            }
+            __except (EXCEPTION_EXECUTE_HANDLER) {
+                return false;
+            }
+        }
+
         // ---- detours -------------------------------------------------------------------------------------------
         typedef bool (*StartFn)(void*);
         typedef bool (*ChangeFn)(void*);
@@ -369,8 +420,11 @@ namespace haloap {
             // Note (QA m8): the per-load counters below reset after the original returned; harmless unless a title or won fires inside game_start.
             reach::StartKind kind = reach::ClassifyStart(ret, g_loadRet.load(std::memory_order_relaxed), g_resetRet.load(std::memory_order_relaxed));
             if (kind != reach::StartKind::Other) g_eraseCount.store(0, std::memory_order_relaxed);
+            // The lock flag of this load (set by DetourChange) is consumed here: true = a locked load that was let through (quit path).
+            const bool suppressed = g_gate.OnStart(static_cast<h3::StartKind>(kind), GetTickCount64());
             if (kind == reach::StartKind::Load) {
                 g_curMap.store(s.ok ? s.map : -1, std::memory_order_relaxed);
+                g_sentMap.store(-1, std::memory_order_relaxed);
                 g_wonCalls.store(0, std::memory_order_relaxed);   // the per-load counters and the chapter dedupe restart
                 g_titleCalls.store(0, std::memory_order_relaxed);
                 g_wonRep.store(0, std::memory_order_relaxed);
@@ -379,10 +433,12 @@ namespace haloap {
             GInfo g;
             ReadGlobals(&g);
             if (kind != reach::StartKind::Other) {   // DeathLink live state: a Load decides it (the run gate: campaign map, game type, mode), a Reset keeps it
-                DlLive(g_dl.OnStart(kind == reach::StartKind::Load, GateOf(g).ok()));
+                DlLive(g_dl.OnStart(kind == reach::StartKind::Load, GateOf(g).ok()) && !suppressed);
             }
+            if (kind == reach::StartKind::Load) SendLoadCheck(s, suppressed, GateOf(g).ok());
             obs::Msg m = NewMsg("start");
             m.Add("kind=%s ok=%d", reach::StartKindName(kind), r ? 1 : 0);
+            if (suppressed) m.Add("sup=1");
             AddRet(m, "ret", ret);
             if (s.ok) m.Add("mode=%d camp=%d map=%d zs=%d diffO=%d", s.mode, s.camp, s.map, s.zs, s.diff);
             else m.Add("mode=- camp=- map=- zs=- diffO=-");
@@ -406,6 +462,13 @@ namespace haloap {
             ReadStart(static_cast<const uint8_t*>(opts), &s);
             reach::ChangeSrc src = reach::ClassifyChangeSrc(ret, g_queueRet.load(std::memory_order_relaxed),
                                                             g_ckptRet.load(std::memory_order_relaxed), g_menuRet.load(std::memory_order_relaxed));
+            // The lock rule (ADR-007 D5/D7/D9): decided here, logged with the line, acted on below.
+            gen3::ChangeIn in;
+            in.optsNull = opts == nullptr;
+            in.readable = s.ok;
+            in.mode = s.mode; in.camp = s.camp; in.map = s.map;
+            in.src = src;
+            const gen3::ChangeOut out = g_gate.OnChange(in, kTraits, GetMissionAccess());
             DlLive(g_dl.OnChange());   // every load request ends the running mission for DeathLink (the Start that follows decides the next)
             obs::Msg m = NewMsg("change");
             m.Add("src=%s", reach::ChangeSrcName(src));
@@ -416,7 +479,14 @@ namespace haloap {
                 if (reach::IsQuit(false, s.mode)) m.Add("quit=1");
                 m.Add("path=%s", s.path[0] ? s.path : "-");
             } else m.Add("mode=- bad=1");
+            if (out.n) m.Add("lock=%s why=%s n=%d", gen3::ActionName(out.action), gen3::WhyName(out.why), out.n);
             Send(m);
+            if (out.action == gen3::Action::Null) {
+                printf("[reach] blocked: mission %d (%s), the load is refused and MCC goes back to its menu\n", out.n, gen3::WhyName(out.why));
+                return Orig<ChangeFn>(P_CHANGE)(nullptr);  // the engine's own return to the menu: native on the queued path
+            }
+            if (out.action == gen3::Action::QuitAfterLoad)
+                printf("[reach] locked mission %d (%s) on a path where NULL is not safe: the load finishes, then it quits to the menu\n", out.n, gen3::WhyName(out.why));
             return Orig<ChangeFn>(P_CHANGE)(opts);
         }
 
@@ -467,10 +537,24 @@ namespace haloap {
             if (d.first) g_wonRep.store(0, std::memory_order_relaxed);
             else g_wonRep.fetch_add(1, std::memory_order_relaxed);
             if (d.first) DlLive(g_dl.OnWon());   // the end of the run (Lone Wolf's scripted end too): nothing after it is sent
+            // Completion (ADR-007 Reach addendum): the first call, from the script path, under the RunGate, in a pool map of a seed that plays
+            // Reach: MISSION_COMPLETE (never from a locked load) and quit-after-complete (D9) is armed. Always-open maps (Lone Wolf, Credits)
+            // never arm and never send.
+            const int wmap = CurrentMap();
+            const Gen3MissionRow* wrow = gen3::FindByMap(kTraits, wmap);
+            const bool arm = wrow && gen3::IsPool(*wrow) && SeedOn() && c.counts;
+            const gen3::LoadGate::WonOut w = g_gate.OnWon(pre.ok ? pre.won : -1, arm);
+            bool sent = false;
+            if (w.send && g_sentMap.load(std::memory_order_relaxed) == wmap) {
+                SendCompleteCheck(*wrow);
+                sent = true;
+                printf("[reach] mission complete: %s\n", wrow->code);
+            }
             if (!d.log) return r;
             obs::Msg m = NewMsg("won");
             m.Add("first=%d was=%d lost=%d src=%s counts=%d", c.first ? 1 : 0, pre.ok ? pre.won : -1, pre.ok ? pre.lost : -1,
                   reach::WonSrcName(src), c.counts ? 1 : 0);
+            if (w.first && arm) m.Add("sent=%d%s", sent ? 1 : 0, g_gate.Suppressed() ? " sup=1" : "");
             if (!d.first) m.Add("rep=%u", rep + 1);
             AddRet(m, "ret", ret);
             m.Add("after=%d lostA=%d time=%u", post.ok ? post.won : -1, post.ok ? post.lost : -1, post.ok ? post.winTime : 0);
@@ -501,6 +585,13 @@ namespace haloap {
             ReadGlobals(&g);
             obs::Msg m = NewMsg("title");
             const reach::RunGate gate = GateOf(g);
+            const Gen3MissionRow* trow = gen3::FindByMap(kTraits, map);
+            const bool suppressed = g_gate.Suppressed();
+            const bool send = due && gate.ok() && !suppressed && trow && gen3::IsPool(*trow) && SeedOn() &&
+                              g_sentMap.load(std::memory_order_relaxed) == map;
+            const bool sent = send && SendChapterCheck(post);
+            if (suppressed) m.Add("sup=1");
+            if (send) m.Add("sent=%d", sent ? 1 : 0);
             m.Add("pre=%s post=%s changed=%d chapter=%d gate=%d n=%u map=%d fn=%u arg=%x", pb, qb, changed ? 1 : 0, due ? 1 : 0,
                   gate.ok() ? 1 : 0, n, map, static_cast<unsigned>(static_cast<uint16_t>(a1)), static_cast<uint32_t>(a2));
             AddCommon(m, g);
@@ -521,6 +612,20 @@ namespace haloap {
             return Orig<Fn4>(P_SEGMENT)(a1, a2, a3, a4);
         }
 
+        // Quits a locked load that was let through: the sequence goes through engine slot 3's original, from the worker tick or, when the
+        // engine object is only known from the next MCC message, from that message.
+        void InjectQuit(const char* via) {
+            void* engine = g_engine.load(std::memory_order_acquire);
+            if (!engine) return;
+            ShellFn fn = Orig<ShellFn>(P_SHELL);
+            if (!fn || !g_gate.TakeQuit(GetTickCount64())) return;
+            const bool ok = CallQuitSequence(fn, engine);
+            obs::Msg m = NewMsg("lock_quit");
+            m.Add("via=%s ok=%d", via, ok ? 1 : 0);
+            Send(m);
+            printf("[reach] locked mission: quit sequence sent (%s, %s)\n", via, ok ? "ok" : "failed");
+        }
+
         void SendShell(int msg, uintptr_t ret, uint32_t rep, bool flush) {
             obs::Msg m = NewMsg("shell");
             m.Add("msg=%d", msg);
@@ -536,6 +641,8 @@ namespace haloap {
             const uintptr_t ret = reinterpret_cast<uintptr_t>(_ReturnAddress());
             const bool always = msg == 0 || msg == 1 || msg == 2 || msg == 3 || msg == 4 || msg == 0xD;
             Gen3NoteEngine(gen3post::Game::Reach, engine);  // the DeathLink post channel (DL5a); a compare unless it changed
+            g_engine.store(engine, std::memory_order_release);
+            g_gate.NoteShell(msg);  // MCC's own teardown makes a pending quit redundant
             if (dl::Gen3Live::EndsMission(msg)) DlLive(g_dl.OnShell(msg));      // host: mission over / quit to the menu
             int32_t prev = g_lastShell.exchange(msg, std::memory_order_relaxed);
             if (always) {
@@ -551,6 +658,7 @@ namespace haloap {
                 if (reach::ShellRepeatDue(c)) SendShell(msg, ret, c, false);
             }
             Orig<ShellFn>(P_SHELL)(engine, msg, ctx);
+            if (gen3::ShellMayInject(msg) && g_gate.QuitPending()) InjectQuit("shell");
         }
 
         void AddActor(obs::Msg& m, uint32_t handle, const ActorInfo& a) {
@@ -667,6 +775,8 @@ namespace haloap {
         // Every per-load flag and counter, at attach and at detach: a value left over from the previous haloreach.dll must not leak into the
         // next one (MCC reloads the game DLL on every return to its menu; ADR-007 d8).
         void ClearAnchors() {
+            g_gate.Reset();  // per-load flags, attach and detach (ADR-007 d8): the lock state of the old module must not outlive it
+            g_engine = nullptr; g_sentMap = -1;
             g_curMap = -1; g_wonCalls = 0; g_titleCalls = 0; g_eraseCount = 0; g_chapters.Clear();
             Gen3ClearEngine(gen3post::Game::Reach);
             DlLive(g_dl.Reset());
@@ -694,8 +804,13 @@ namespace haloap {
                 g_curMap = id;
                 GInfo ag;   // attached after the mission started: the same run gate as a Load (QA m3)
                 ReadGlobals(&ag);
-                DlLive(g_dl.OnAttachLate(GateOf(ag).ok()));
-                ins.Add("late=1 map=%d", id);
+                // attached after the mission started: the lock rule runs now. A locked pool map is marked locked and quits after the fact;
+                // an allowed one sends no MISSION_LOAD, so no check leaves for it either.
+                const Gen3MissionRow* lrow = gen3::FindByMap(kTraits, id);
+                const bool locked = lrow && gen3::IsPool(*lrow) && !GetMissionAccess().Allowed(kTraits, lrow->n);
+                DlLive(g_dl.OnAttachLate(GateOf(ag).ok() && !locked));
+                if (lrow) g_gate.OnAttachLate(locked, GetTickCount64());
+                ins.Add("late=1 map=%d lock=%d", id, locked ? 1 : 0);
             }
             ins.Add("tls=%d scn=%d load=%d reset=%d queue=%d ckpt=%d menu=%d kill=%d aikill=%d wonscript=%d", g_tlsVar.load() ? 1 : 0,
                     g_scnVar.load() ? 1 : 0, g_loadRet.load() ? 1 : 0, g_resetRet.load() ? 1 : 0, g_queueRet.load() ? 1 : 0,
@@ -706,7 +821,8 @@ namespace haloap {
         }
 
         // observe_logging=0 must not silently switch DeathLink off (QA M1): while the launcher says the seed has death_link on, the hooks stay.
-        bool KeepWhenLoggingOff() { return DeathLinkSeedOn(); }
+        // observe_logging=0 must not switch off the lock or the checks of a seed that plays Reach, nor DeathLink (QA M1).
+        bool KeepWhenLoggingOff() { return SeedOn() || DeathLinkSeedOn(); }
         const obs::ObserverSpec kSpec = { reach::kTag, "reach", "haloreach.dll", P_COUNT, kHookCount, kPatName, kPatText, kDetours,
                                           nullptr, Derive, Commit, ClearAnchors, AnchorsMissing, Report, InstallFields, KeepWhenLoggingOff };
         obs::ModuleObserver g_obs(kSpec);
@@ -717,6 +833,7 @@ namespace haloap {
     void ReachTick(PipeClient* pipe) {
         HMODULE cur = GetModuleHandleA("haloreach.dll");  // no refcount: a compare only
         g_obs.Tick(pipe, cur);
+        if (cur && g_gate.QuitPending()) InjectQuit("tick");  // a locked load that was let through quits to the menu (worker thread)
     }
 
     void UninstallReachObserve() {

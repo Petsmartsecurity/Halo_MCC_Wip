@@ -22,8 +22,12 @@ class TestCompat(unittest.TestCase):
         ag = tuple(int(x) for x in re.search(r'ALLGAMES_DL_CLIENT_VERSION = \((\d+), (\d+), (\d+)\)', GEN).groups())
         # seeds with Halo 3 and kill milestones require H3_KILLS_CLIENT_VERSION (8.H3.K); the launcher sends the newest of all
         hk = tuple(int(x) for x in re.search(r'H3_KILLS_CLIENT_VERSION = \((\d+), (\d+), (\d+)\)', GEN).groups())
-        self.assertEqual(sent, hk)
+        # seeds that play Reach require REACH_CLIENT_VERSION (8.REACH.B); the launcher sends the newest of all
+        rc = tuple(int(x) for x in re.search(r'REACH_CLIENT_VERSION = \((\d+), (\d+), (\d+)\)', GEN).groups())
+        self.assertEqual(sent, rc)
+        self.assertLess(hk, rc)
         self.assertEqual(ag, (1, 2, 13))
+        self.assertEqual(hk, (1, 2, 14))
         self.assertLess(ag, hk)
         self.assertLess(am, ag)
         self.assertLess(dl, am)

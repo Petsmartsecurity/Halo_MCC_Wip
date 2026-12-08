@@ -244,11 +244,20 @@ class TestGate(unittest.TestCase):
         try:
             with self.assertRaises(OptionError) as cm:
                 gen(REACH_ONLY, 1, fill=False)
-            self.assertIn("Reach only has observe and DeathLink support in the game; no mission locking or checks yet", str(cm.exception))
+            self.assertIn("Reach has mission locking, completion and chapter checks and DeathLink, but it is not playtested yet", str(cm.exception))
             gen({}, 1, fill=False)
         finally:
             if saved is not None:
                 os.environ[EXPERIMENTAL_ENV] = saved
+
+    def test_client_version_only_with_reach(self):
+        """8.REACH.B: a seed that plays Reach needs launcher 1.2.15 (REACH_* lines, goal counts the Reach final); every other seed keeps its rule."""
+        from ..generate_early import REACH_CLIENT_VERSION
+        self.assertEqual(REACH_CLIENT_VERSION, (1, 2, 15))
+        self.assertEqual(gen(REACH_ONLY, 1, fill=False).worlds[1].required_client_version, REACH_CLIENT_VERSION)
+        self.assertEqual(gen({**REACH_ONLY, "death_link": True}, 1, fill=False).worlds[1].required_client_version, REACH_CLIENT_VERSION)
+        for opts in ({}, {"h3_enabled": True}, {"odst_enabled": True}, {"h2_enabled": True, "death_link": True}):
+            self.assertLess(gen(opts, 1, fill=False).worlds[1].required_client_version, REACH_CLIENT_VERSION, opts)
 
     def test_no_reach_in_older_seeds(self):
         for opts in ({}, {"h2_enabled": True}, {"h3_enabled": True}, {"odst_enabled": True}):
