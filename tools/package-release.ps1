@@ -49,9 +49,10 @@ $tpl = Join-Path $env:TEMP 'haloap-template'
 if (Test-Path $tpl) { Remove-Item -Recurse -Force $tpl }
 New-Item -ItemType Directory -Force $tpl | Out-Null
 Remove-Item Env:\HALOAP_EXPERIMENTAL -ErrorAction SilentlyContinue
+$env:SKIP_REQUIREMENTS_UPDATE = '1'   # without it ModuleUpdate can stop at an input() prompt and hang forever (2026-12-09, same as run-ap-tests.ps1)
 Push-Location $apRun
 try {
-    & $apPython -W ignore -c "import Options,sys; Options.generate_yaml_templates(sys.argv[1], generate_hidden=False)" $tpl
+    '' | & $apPython -W ignore -c "import Options,sys; Options.generate_yaml_templates(sys.argv[1], generate_hidden=False)" $tpl
     if ($LASTEXITCODE -ne 0) { 'template generation failed'; exit 1 }
 } finally { Pop-Location }
 Copy-Item "$tpl\Halo The Master Chief Collection.yaml" "$out\HaloMCC-template.yaml"
