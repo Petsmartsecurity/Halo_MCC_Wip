@@ -18,6 +18,7 @@
 | `tools/build-mod.ps1` | mod | MSBuild of the fork (toolset v143 override) | gate `mod-build` |
 | `tools/build-native-tests.ps1` | mod | builds + runs `mcc-ap/tests/*.cpp` with MSVC | gate `native-tests` |
 | `tools/run-ap-tests.ps1` | apworld | fork's apworld tests in the AP worktree | gate `apworld-tests` |
+| `tools/collect-playtest-logs.ps1` | playtest | zips a tester's DLL logs, launcher telemetry + config and AP server logs (last N hours) to the Desktop; ships in the tester kit | manual (tested 2026-12-09) |
 | `tools/run-gates.ps1` | project | runs every gate, one line each | — |
 | `tools/h1/maplib.py` | Halo CE only | read-only CE cache-file reader (tags, reflexives) | `tests/test_h1_enum.py` |
 | `tools/h2/maplib.py` | Halo 2 MCC only (campaign maps) | read-only `daeh` v13 reader: EOF chunk table + zlib/stored inflate, tag index/names, tag lookup, reflexive/element read, cstr. Nothing game-agnostic yet: `parse_chunk_table`/`inflate_chunks` are H2-MCC-specific; the reflexive helper (`{count,offset}`) differs from CE `{count,ptr,0}` | `tests/test_h2_maplib.py` |
