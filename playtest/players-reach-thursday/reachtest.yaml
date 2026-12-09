@@ -1,0 +1,37 @@
+# Throwaway slot for the first full Halo: Reach playtest (locking 8.REACH.B, skulls 8.REACH.SK, kills 8.REACH.K, effects
+# 8.REACH.FX). Local room only; never reuse this slot name on a real multiworld. Generate with HALOAP_EXPERIMENTAL=1.
+# The Pillar of Autumn is the final (no Access item). Seven Access items are given; Long Night of Solace is deliberately
+# NOT given so the lock can be tested on it. Its Access item is in the pool: get it with the server command
+# /send ReachTest Long Night of Solace Access
+name: ReachTest
+game: Halo The Master Chief Collection
+requires:
+  version: 0.6.8
+Halo The Master Chief Collection:
+  ce_enabled: false
+  reach_enabled: true
+  reach_final_mission: the_pillar_of_autumn
+  # skulls: 'all' = the ten scoring skulls are forced ON until their items arrive; the four 1.00x skulls are items too.
+  # Start the session with reach_skull_force=2 in haloap_config.txt (log only, nothing forced) - see the sheet.
+  reach_skullsanity: all
+  reach_skulls_required: 5
+  reach_skull_run_checks: any_mission
+  # kills: a check every 5 counted kills, basis for Normal
+  kill_milestone_interval: 5
+  kill_milestone_max_percent: 80
+  kill_milestone_progression_percent: 10
+  kill_difficulty: normal
+  kill_species_checks: false
+  kill_infection_interval: 0
+  # effects: Reach has 10 effect items so far (Medkit, Invulnerable, Moon Gravity, Shields Down + 6 timed skulls)
+  effect_items: true
+  trap_percentage: 20
+  death_link: false
+  start_inventory:
+    Winter Contingency Access: 1
+    ONI Sword Base Access: 1
+    Nightfall Access: 1
+    Tip of the Spear Access: 1
+    Exodus Access: 1
+    New Alexandria Access: 1
+    The Package Access: 1
