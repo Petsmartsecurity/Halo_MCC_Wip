@@ -36,7 +36,8 @@ int main() {
         const bool h2Slot = sl.id == 81001 || sl.id == 81011 || sl.id == 81013 || sl.id == 81101 ||   // F3a: the four HaloScript H2 cells
                             sl.id == 81012 || sl.id == 81014 || sl.id == 81108 || sl.id == 81109 || sl.id == 81110 || sl.id == 81112;  // F3b: the six skull cells
         CHECK((FindCell(sl.id, Game::H2) != nullptr) == h2Slot);
-        const bool reachSlot = sl.id == 81001 || sl.id == 81011 || sl.id == 81013 || sl.id == 81101;   // FX.R1: Tier A (HaloScript through the gen3 post channel)
+        const bool reachSlot = sl.id == 81001 || sl.id == 81011 || sl.id == 81013 || sl.id == 81101 ||   // FX.R1: Tier A (HaloScript through the gen3 post channel)
+                               sl.id == 81012 || sl.id == 81014 || sl.id == 81108 || sl.id == 81109 || sl.id == 81110 || sl.id == 81112;   // FX.R2: the six timed skulls
         CHECK((FindCell(sl.id, Game::Reach) != nullptr) == reachSlot);
     }
     for (size_t i = 0; i < kCellCount; i++) {
@@ -522,6 +523,7 @@ int main() {
         for (size_t i = 0; i < kCellCount; i++) {
             if (kCells[i].game != Game::Reach) continue;
             reachCells++;
+            if (std::string_view(kCells[i].apply).substr(0, 6) == "skull:") continue;   // skull cells: test_skull_live.cpp (the posted line is built from kReachSkullLine)
             std::string_view parts[4];
             const size_t n = SplitStatements(kCells[i].apply, parts, 4);
             CHECK(n >= 1 && n <= 2);
@@ -529,7 +531,7 @@ int main() {
             if (kCells[i].undo[0]) CHECK(std::string_view(kCells[i].undo).find('|') == std::string_view::npos && std::string_view(kCells[i].undo).substr(0, guard.size()) == guard);
             CHECK(std::string_view(kCells[i].apply).find(';') == std::string_view::npos);
         }
-        CHECK(reachCells == 4);
+        CHECK(reachCells == 10);                                                  // four HaloScript slots + six timed skulls
         CHECK(FindCell(81003, Game::Reach) == nullptr && FindCell(81007, Game::Reach) == nullptr && FindCell(81104, Game::Reach) == nullptr);  // weapon drops, overshield, retired slots: none
         std::string_view out[3];
         CHECK(SplitStatements("(a)|(b)", out, 3) == 2 && out[0] == "(a)" && out[1] == "(b)");

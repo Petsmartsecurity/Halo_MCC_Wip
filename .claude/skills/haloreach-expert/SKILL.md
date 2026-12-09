@@ -5,6 +5,7 @@ description: Halo: Reach (MCC) engine and data expert for the halo-ap killsanity
 
 # Halo: Reach expert
 
+Effects (2026-12-09): **8.REACH.FX built** (gate `reach-effect-commands`, Tier A HaloScript cells + six timed skulls through the gen3 post channel, `docs/stage-reports/phase8-reach-FX.md`; not run in a game, the post channel's first caller).
 Status (2026-12-08): **8.REACH.B built (locking D5/D7/D9 at change_immediate, completion from the game_won evaluate, chapters via `REACH_CHAPTER:<sid>` keyed (map, string id value), goal counts the Reach final; launcher 1.2.15; experimental, NOT playtested, needs Opus QA).** Observe build PASSED 12-06; DeathLink built (DL5d, not playtested); apworld row 8.REACH.A done. Reach is selectable only with HALOAP_EXPERIMENTAL=1. Order of work: A (apworld row) -> B (locking + checks, ADR-007
 Reach addendum first) -> K (kills) -> FX (effects) -> SK (skulls; user wants skulls in the FIRST Reach release, QUESTIONS #23).
 

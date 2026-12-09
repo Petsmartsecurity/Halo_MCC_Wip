@@ -196,6 +196,7 @@
     <ClInclude Include="hooks\effect_native_logic.h" />
     <ClInclude Include="hooks\skull_live.h" />
     <ClInclude Include="hooks\h2_skull_live.h" />
+    <ClInclude Include="hooks\reach_skull_live.h" />
     <ClInclude Include="hooks\skull_live_logic.h" />
     <ClInclude Include="hooks\h2_observe_logic.h" />
     <ClInclude Include="hooks\module_observer.h" />
@@ -220,6 +221,7 @@
     <ClCompile Include="hooks\effect_native.cpp" />
     <ClCompile Include="hooks\skull_live.cpp" />
     <ClCompile Include="hooks\h2_skull_live.cpp" />
+    <ClCompile Include="hooks\reach_skull_live.cpp" />
     <ClCompile Include="hooks\mission_complete.cpp" />
     <ClCompile Include="hooks\mission_id_lookup.cpp" />
     <ClCompile Include="hooks\mission_load.cpp" />

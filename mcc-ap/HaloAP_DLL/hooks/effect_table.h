@@ -122,6 +122,15 @@ namespace fx {
         { 81011, Game::Reach, "(if (not (game_is_cooperative)) (object_cannot_take_damage (players)))", "(if (not (game_is_cooperative)) (object_can_take_damage (players)))" },
         { 81013, Game::Reach, "(if (not (game_is_cooperative)) (physics_set_gravity 0.4))", "(if (not (game_is_cooperative)) (physics_constants_reset))" },
         { 81101, Game::Reach, "(if (not (game_is_cooperative)) (object_set_shield (list_get (players) 0) 0))|(if (not (game_is_cooperative)) (object_set_shield_stun (list_get (players) 0) 5))", "" },
+        // FX.R2 timed skulls (reach-effects.md 5): `skull:<name>` is a row of kReachTimedSkulls in skull_live_logic.h; the effects layer posts the guarded
+        // `(skull_enable skull_x true|false)` (the engine's mask is in TLS globals the worker cannot touch). Same restore rules as CE / H2: an owned skull
+        // (a bit of the mask right after game_start) is never switched on again or off. Tilt (skull_tilt exists) is not built (QUESTIONS #38 e).
+        { 81012, Game::Reach, "skull:bandana", "skull:bandana:off" },
+        { 81014, Game::Reach, "skull:grunt_birthday_party", "skull:grunt_birthday_party:off" },
+        { 81108, Game::Reach, "skull:famine", "skull:famine:off" },
+        { 81109, Game::Reach, "skull:black_eye", "skull:black_eye:off" },
+        { 81110, Game::Reach, "skull:catch", "skull:catch:off" },
+        { 81112, Game::Reach, "skull:blind", "skull:blind:off" },
     };
     constexpr size_t kCellCount = sizeof(kCells) / sizeof(kCells[0]);
 

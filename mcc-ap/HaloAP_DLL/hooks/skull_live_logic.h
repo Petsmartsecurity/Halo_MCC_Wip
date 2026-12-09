@@ -26,6 +26,7 @@ namespace fx {
 
     constexpr int kCeSkullArraySize = 0x20;  // CE engine skull ids (research 0.1): reset 0xb22438 zeroes 0x20 bytes
     constexpr int kH2SkullArraySize = 0x23;  // H2 engine skull ids 0..34 (research 0.1): skull_active_query refuses id >= 0x23
+    constexpr int kReachSkullArraySize = 41; // Reach engine skull ids 0..40 = the bits of the skull mask (skull_enable refuses id >= 0x29, reach-effects.md 5)
 
     // name = the cell text after "skull:", ceIndex = byte offset in the CE active array (= storage RVA - array RVA), hsSuffix = the
     // engine's own global `debug_ice_cream_flavor_status_<hsSuffix>` (the gate ties it to the array). One row per line: the gate
@@ -54,6 +55,47 @@ namespace fx {
     };
     constexpr size_t kH2SkullCount = sizeof(kH2Skulls) / sizeof(kH2Skulls[0]);
 
+    // Halo: Reach (FX.R2): the second field is the engine skull id = the bit of the skull mask = the position of the identifier in the engine's 41-entry skull
+    // name table (the gate reach-effect-commands ties each row to the table and to data/reach/skulls.json); the third is the HaloScript enum identifier of that
+    // skull (note the engine's own spellings: skull_bandanna with two n, skull_birthday_party). Tilt exists in Reach (7) but is not built (QUESTIONS #38 e).
+    // Same one-row-per-line shape as kSkulls (the gate parses it with the same regex).
+    constexpr SkullDef kReachTimedSkulls[] = {
+        { "bandana", 18, "skull_bandanna" },
+        { "grunt_birthday_party", 12, "skull_birthday_party" },
+        { "famine", 5, "skull_famine" },
+        { "black_eye", 1, "skull_black_eye" },
+        { "catch", 3, "skull_catch" },
+        { "blind", 10, "skull_blind" },
+    };
+    constexpr size_t kReachSkullCount = sizeof(kReachTimedSkulls) / sizeof(kReachTimedSkulls[0]);
+    // The one line a Reach skull change posts (the first %s = the identifier, the second = true / false). Guarded like every Reach statement: a co-op game does nothing.
+    constexpr const char* kReachSkullLine = "(if (not (game_is_cooperative)) (skull_enable %s %s))";
+    // The statement for engine skull id `engineId` on / off into out; false (out empty) for an id that is not a Reach timed skull or when it does not fit.
+    inline bool ReachSkullStatement(int engineId, bool on, char* out, size_t cap) {
+        if (!out || !cap) return false;
+        out[0] = 0;
+        const char* ident = nullptr;
+        for (const auto& s : kReachTimedSkulls) if (s.ceIndex == engineId) ident = s.hsSuffix;
+        if (!ident) return false;
+        const char* args[2] = { ident, on ? "true" : "false" };
+        size_t n = 0, a = 0;
+        for (const char* f = kReachSkullLine; *f; f++) {
+            const char* put = f;
+            size_t len = 1;
+            if (f[0] == '%' && f[1] == 's' && a < 2) {
+                put = args[a];
+                len = 0;
+                while (put[len]) len++;
+                a++;
+                f++;
+            }
+            if (n + len + 1 > cap) { out[0] = 0; return false; }
+            for (size_t i = 0; i < len; i++) out[n++] = put[i];
+        }
+        out[n] = 0;
+        return a == 2;
+    }
+
     // The MCC skull mask bit that 0x38a00 (skull_apply_opts) maps to each H2 engine id above: { engine id, mask bit }. Tied to
     // data/halo2/skulls.json (the frozen catalog) by tests/test_h2_effect_commands.py. One row per line.
     struct SkullBit { int id; int bit; };
@@ -81,8 +123,9 @@ namespace fx {
         bool off = false;     // "skull:<name>:off"
         int index = -1;       // CE array index
     };
-    // `h2` picks the table and the array bound (the CE call sites keep the one-argument form).
-    inline SkullCmd ParseSkullCommandFor(std::string_view cmd, bool h2) {
+    enum class SkullGame { Ce, H2, Reach };
+    // The game picks the table and the array bound (the CE call sites keep the one-argument form).
+    inline SkullCmd ParseSkullCommandFor(std::string_view cmd, SkullGame game) {
         SkullCmd r;
         if (!IsSkullCommand(cmd)) return r;
         cmd.remove_prefix(kSkullPrefix.size());
@@ -90,9 +133,9 @@ namespace fx {
             r.off = true;
             cmd.remove_suffix(kSkullOffSuffix.size());
         }
-        const SkullDef* rows = h2 ? kH2Skulls : kSkulls;
-        const size_t n = h2 ? kH2SkullCount : kSkullCount;
-        const int bound = h2 ? kH2SkullArraySize : kCeSkullArraySize;
+        const SkullDef* rows = game == SkullGame::Reach ? kReachTimedSkulls : game == SkullGame::H2 ? kH2Skulls : kSkulls;
+        const size_t n = game == SkullGame::Reach ? kReachSkullCount : game == SkullGame::H2 ? kH2SkullCount : kSkullCount;
+        const int bound = game == SkullGame::Reach ? kReachSkullArraySize : game == SkullGame::H2 ? kH2SkullArraySize : kCeSkullArraySize;
         for (size_t i = 0; i < n; i++) {
             if (cmd == rows[i].name) {
                 if (rows[i].ceIndex < 0 || rows[i].ceIndex >= bound) return r;  // never an index outside the array
@@ -103,7 +146,8 @@ namespace fx {
         }
         return r;
     }
-    inline SkullCmd ParseSkullCommand(std::string_view cmd) { return ParseSkullCommandFor(cmd, false); }
+    inline SkullCmd ParseSkullCommandFor(std::string_view cmd, bool h2) { return ParseSkullCommandFor(cmd, h2 ? SkullGame::H2 : SkullGame::Ce); }
+    inline SkullCmd ParseSkullCommand(std::string_view cmd) { return ParseSkullCommandFor(cmd, SkullGame::Ce); }
 
     // ---- environment the book works against (the real one: skull_live.cpp; the tests: a fake array) -----------------------
     enum class SkullAvail { NotYet, Unsupported, Ready };  // NotYet: the install pass has not run; Unsupported: array unresolved
@@ -183,6 +227,7 @@ namespace fx {
     };
     using SkullBook = SkullBookT<kCeSkullArraySize>;
     using H2SkullBook = SkullBookT<kH2SkullArraySize>;
+    using ReachSkullBook = SkullBookT<kReachSkullArraySize>;   // Reach: one bit of the skull mask per index (reach_skull_live.h)
 
     // "Has the game-start skull apply fired for THIS campaign mission start?" (QA F2a M2, F2b m2). The apply function also runs for the
     // main-menu start (`levels\ui\ui`), which must not count: OnLoad(campaign) is called at every mission load (campaign = the path is a

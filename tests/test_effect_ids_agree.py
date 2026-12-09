@@ -133,9 +133,9 @@ class TestSkullRows(unittest.TestCase):
             name = r['apply'][6:]
             self.assertIn(name, self.skulls)
             self.assertEqual((r['undo'], r['group'], r['game']), (r['apply'] + ':off', 'skull_' + name, r['game']))
-            self.assertIn(r['game'], ('ce', 'h2'))   # F3b: each skull slot has a CE and an H2 cell
+            self.assertIn(r['game'], ('ce', 'h2', 'reach'))   # F3b + FX.R2: each skull slot has a CE, an H2 and a Reach cell
             self.assertGreater(r['ms'], 0)
-        self.assertEqual(sorted((r['id'], r['game']) for r in self.rows), sorted((i, g) for i in (81012, 81014, 81108, 81109, 81110, 81112) for g in ('ce', 'h2')))
+        self.assertEqual(sorted((r['id'], r['game']) for r in self.rows), sorted((i, g) for i in (81012, 81014, 81108, 81109, 81110, 81112) for g in ('ce', 'h2', 'reach')))
         self.assertNotIn(81111, {r['id'] for r in cec.parse_table(TABLE.read_text(encoding='utf-8'))})  # no Tilt
 
     def test_structural_mutations_rejected(self):

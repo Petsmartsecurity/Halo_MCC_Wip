@@ -90,7 +90,7 @@ class TestTimedSkulls(unittest.TestCase):
         rows = {i[1]: (i[0], i[2]) for i in items.CE_EFFECT_ITEMS}
         for item_id, want in self.NEW.items():
             self.assertEqual(rows[item_id], want)
-            self.assertEqual(items.EFFECT_SUPPORT[item_id], {"CE", "H2"})   # F3b: the H2 skull cells exist (Tilt: neither game)
+            self.assertEqual(items.EFFECT_SUPPORT[item_id], {"CE", "H2", "REACH"})   # F3b + FX.R2: the H2 and Reach skull cells exist (Tilt: none)
             self.assertEqual(items.EFFECT_BY_NAME[want[0]], (item_id, want[1]))
         self.assertNotIn(81111, rows)                                 # Tilt exists in neither CE nor H2
         self.assertNotIn(81111, items.EFFECT_SUPPORT)
@@ -132,7 +132,7 @@ H2_SLOTS = {"Effect: Medkit", "Effect: Invulnerable (20 s)", "Effect: Moon Gravi
             "Trap: Catch (30 s)", "Trap: Blind (20 s)"}   # F3b: + the six timed-skull slots
 
 
-REACH_SLOTS = {"Effect: Medkit", "Effect: Invulnerable (20 s)", "Effect: Moon Gravity (30 s)", "Trap: Shields Down"}   # FX.R1: Tier A (HaloScript)
+REACH_SLOTS = H2_SLOTS   # FX.R1 + FX.R2: the four HaloScript slots and the six timed skulls (the same ten as Halo 2)
 
 
 class TestEffectPool(unittest.TestCase):
@@ -242,11 +242,11 @@ class TestCompletenessRule(unittest.TestCase):
             self.assertFalse(items.effects_enabled(self.FakeWorld(games)), games)
 
     def test_reach_pool_is_the_intersection(self):
-        # 8.REACH.FX FX.R1 (ADR-006 4, QUESTIONS #38 d): Reach has cells for the four HaloScript slots only; every mix with Reach keeps exactly those
+        # 8.REACH.FX (ADR-006 4, QUESTIONS #38 d): Reach has cells for the four HaloScript slots + the six timed skulls; every mix with Reach keeps exactly those
         from .. import items
         for games in (["REACH"], ["CE", "REACH"], ["CE", "H2", "REACH"], ["H2", "REACH"]):
             w = self.FakeWorld(games)
-            self.assertEqual({i[1] for i in items.effect_pool(w)}, {81001, 81011, 81013, 81101}, games)
+            self.assertEqual({i[1] for i in items.effect_pool(w)}, {81001, 81011, 81013, 81101, 81012, 81014, 81108, 81109, 81110, 81112}, games)
             self.assertTrue(items.effects_enabled(w), games)
         self.assertEqual(items.effect_pool(self.FakeWorld(["CE", "REACH", "H3"])), [])    # a game with no cells empties it, Reach or not
         self.assertEqual({i[1] for i in items.effect_pool(self.FakeWorld(["CE"]))}, {i[1] for i in items.CE_EFFECT_ITEMS})   # CE alone: untouched

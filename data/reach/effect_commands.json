@@ -1,4 +1,11 @@
 {
+ "@skull_bandana": 18,
+ "@skull_black_eye": 1,
+ "@skull_blind": 10,
+ "@skull_catch": 3,
+ "@skull_famine": 5,
+ "@skull_grunt_birthday_party": 12,
+ "@skull_table": "0xafc430",
  "begin": {
   "args": [],
   "flags": 2,

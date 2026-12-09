@@ -6,6 +6,7 @@
 #include "gen3_post.h"
 #include "deathlink.h"
 #include "effects.h"
+#include "reach_skull_live.h"
 #include "gen3_live_logic.h"
 #include "gen3_kill_logic.h"
 #include "player_reads_logic.h"
@@ -574,6 +575,7 @@ namespace haloap {
             ReadGlobals(&g);
             g_skullStart.store(g.skullOk ? g.skull : 0, std::memory_order_relaxed);   // S of the run-check rule: re-taken on every start, a map reset included
             g_skullStartOk.store(g.skullOk, std::memory_order_relaxed);
+            ReachSkullNoteStart(g.skullOk, g.skull);   // the timed skulls' S and live mask (FX.R2): what the player owns right after game_start
             g_lockWrote.store(sf.status == reachskull::ForceStatus::Written, std::memory_order_relaxed);
             if (kind != reach::StartKind::Other) {   // DeathLink live state: a Load decides it (the run gate: campaign map, game type, mode), a Reset keeps it
                 DlLive(g_dl.OnStart(kind == reach::StartKind::Load, GateOf(g).ok()) && !suppressed);
@@ -932,6 +934,7 @@ namespace haloap {
             char bb[20], ab[20];
             reach::FormatU64(pre.skullOk, pre.skull, bb, sizeof(bb));
             reach::FormatU64(post.skullOk, post.skull, ab, sizeof(ab));
+            ReachSkullNoteEnable(post.skullOk, post.skull);   // FX.R2: the live mask the timed skulls read (our own skull_enable posts and scripted toggles)
             obs::Msg m = NewMsg("skull_enable");
             m.Add("fn=%u before=%s after=%s map=%d", static_cast<unsigned>(static_cast<uint16_t>(a1)), bb, ab, CurrentMap());
             AddCommon(m, post.ok ? post : pre);
@@ -993,11 +996,13 @@ namespace haloap {
             g_tlsVar = d.tlsVar; g_scnVar = d.scnVar; g_base = d.base; g_loadRet = d.loadRet; g_resetRet = d.resetRet; g_queueRet = d.queueRet;
             g_ckptRet = d.ckptRet; g_menuRet = d.menuRet; g_killRet = d.killRet; g_aiKillRet = d.aiKillRet; g_wonScriptRet = d.wonScriptRet; g_eraseRet = d.eraseRet;
             g_skullLayoutOk = d.skullLayoutOk;
+            if (d.skullLayoutOk && d.tlsVar) ReachSkullPublish(d.base);   // FX.R2: the skull mask reads are verified for this module (once per module)
         }
 
         // Every per-load flag and counter, at attach and at detach: a value left over from the previous haloreach.dll must not leak into the
         // next one (MCC reloads the game DLL on every return to its menu; ADR-007 d8).
         void ClearAnchors() {
+            ReachSkullForget();   // first: from here no timed-skull post passes the identity check (FX.R2)
             g_gate.Reset();  // per-load flags, attach and detach (ADR-007 d8): the lock state of the old module must not outlive it
             g_engine = nullptr; g_sentMap = -1;
             g_curMap = -1; g_wonCalls = 0; g_titleCalls = 0; g_eraseCount = 0; g_chapters.Clear();

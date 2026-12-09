@@ -3,6 +3,7 @@
 #include "effect_native.h"
 #include "skull_live.h"
 #include "h2_skull_live.h"
+#include "reach_skull_live.h"
 #include "shell_level_load.h"
 #include "h2_observe.h"
 #include "h2_observe_logic.h"
@@ -57,6 +58,8 @@ namespace haloap {
         SkullLiveMem g_skullMem;
         fx::H2SkullBook g_h2Skulls;  // Halo 2 (F3b): same rules, its own array and records (a record dies with its module instance)
         H2SkullMem g_h2SkullMem;
+        fx::ReachSkullBook g_reachSkulls;  // Reach (FX.R2): same rules; the mask is the observer's maintained copy, a change is one HaloScript post (reach_skull_live.h)
+        ReachSkullMem g_reachSkullMem;
         constexpr int kMaxHardFailures = 5;     // a native op that keeps failing is given up (EFFECT_SKIPPED) instead of retried forever
         constexpr uint64_t kDeferLogMs = 15000; // the queue retries a deferred op every 2 s: log it rarely
 
@@ -129,6 +132,11 @@ namespace haloap {
         g_reachRevert.store(false, std::memory_order_relaxed);
         g_reachDead = false;
         g_reachHoldLogged = false;
+        // A new Reach start (game_start re-applies the options mask) or the end of the mission: a timed skull cannot outlive it, so the records are DROPPED without a
+        // write. A restore post from inside a load / quit detour would be racy (it could reach the pump after the next game_start and switch off a skull of the new
+        // start); the timer's own `:off` still restores while the mission runs.
+        if (g_reachSkulls.Records()) printf("[effects] Reach: %d timed skull record(s) dropped (the next start resets the skull mask)\n", g_reachSkulls.Records());
+        g_reachSkulls.DropAll();
         if (inMission) {
             g_loadPending = true;
             g_game = fx::Game::Reach;
@@ -148,6 +156,7 @@ namespace haloap {
 
     void EffectsOnReachGone() {
         std::lock_guard<std::mutex> lock(g_mutex);
+        g_reachSkulls.DropAll();   // the module is gone: write nothing
         g_reachRevert.store(false, std::memory_order_relaxed);
         g_reachDead = false;
         if (g_game == fx::Game::Reach) g_game = fx::Game::None;
@@ -264,8 +273,8 @@ namespace haloap {
         // g_mutex held. A `skull:<name>` apply or its `skull:<name>:off` (QA M2/M3: the book decides what is ours to restore). Same code
         // for both games; `game` only picks the table, the log text and the "start apply" wording.
         template <class Book, class Mem>
-        void HandleSkull(PipeClient* pipe, const fx::Action& a, uint64_t now, Book& book, Mem& mem, bool h2) {
-            const fx::SkullCmd c = fx::ParseSkullCommandFor(a.command, h2);
+        void HandleSkull(PipeClient* pipe, const fx::Action& a, uint64_t now, Book& book, Mem& mem, fx::SkullGame game) {
+            const fx::SkullCmd c = fx::ParseSkullCommandFor(a.command, game);
             if (!c.valid) {
                 if (a.kind == fx::Action::Apply) Skipped(pipe, a.id, a.index, "unknown skull (DLL older than the seed?)");
                 return;
@@ -395,7 +404,7 @@ namespace haloap {
             if (a.game == fx::Game::H2) {
                 // Native ops: none for H2 yet. A skull cell is a byte write, never a post: no budget, no free list (F3b).
                 if (fx::IsNativeCommand(a.command)) { Skipped(pipe, a.id, a.index, "no Halo 2 native support yet"); continue; }
-                if (fx::IsSkullCommand(a.command)) { HandleSkull(pipe, a, now, g_h2Skulls, g_h2SkullMem, true); continue; }
+                if (fx::IsSkullCommand(a.command)) { HandleSkull(pipe, a, now, g_h2Skulls, g_h2SkullMem, fx::SkullGame::H2); continue; }
                 // Budget and free-list depth BEFORE the trap ack (QA E0 M2).
                 if (!h2::PostBudgetLeft(h2Posts) || !H2CanPost()) {
                     if (now - g_lastDeferLogMs >= kDeferLogMs || g_lastDeferLogMs == 0) {
@@ -411,14 +420,16 @@ namespace haloap {
                 // Never outside a live Reach campaign mission: the queue only produces Reach actions while the gate says Reach, this is the second lock on that door.
                 if (g_game != fx::Game::Reach) { g_queue.Failed(a, now); continue; }
                 if (fx::IsNativeCommand(a.command)) { Skipped(pipe, a.id, a.index, "no Reach native support yet"); continue; }
-                if (fx::IsSkullCommand(a.command)) { Skipped(pipe, a.id, a.index, "no Reach skull support yet"); continue; }
+                // A skull cell is a mask change by HaloScript post (the book decides: owned = left alone, ours = restored by the timer's `:off`); it posts at most one
+                // line per tick, only with a verified channel (the queue's gate), and logs it (reach_skull_live.cpp).
+                if (fx::IsSkullCommand(a.command)) { HandleSkull(pipe, a, now, g_reachSkulls, g_reachSkullMem, fx::SkullGame::Reach); continue; }
             }
             if (a.kind == fx::Action::Apply && fx::IsNativeCommand(a.command)) {  // acked by PollNative once the op really ran
                 StartNative(pipe, a, now);
                 continue;
             }
             if (fx::IsSkullCommand(a.command)) {  // never HaloScript: a byte write (Apply) or the restore (Undo / Cleanup)
-                HandleSkull(pipe, a, now, g_skulls, g_skullMem, false);
+                HandleSkull(pipe, a, now, g_skulls, g_skullMem, fx::SkullGame::Ce);
                 continue;
             }
             const fx::SlotDef* d = a.kind == fx::Action::Apply ? fx::FindSlot(a.id) : nullptr;

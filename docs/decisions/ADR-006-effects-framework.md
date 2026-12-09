@@ -72,3 +72,7 @@ next load or 15 s, so a Medkit is not consumed on a dead unit; (6) the revert / 
 (7) gravity is held in m45 (`kReachGravityConflictMaps`). The apworld mirror gained `"REACH"` for the four slots; decision 4 (completeness) is unchanged, so a CE + Reach seed gets exactly
 those four slots until more cells exist. Gate: `reach-effect-commands` (`tools/reach/check_effect_commands.py`, types derived per game from the script table).
 
+Amendment 2026-12-09 (FX.R2, Reach timed skulls built): the six skull slots have Reach cells `skull:<name>` (`kReachTimedSkulls`: engine id = bit of the skull mask = position in the engine's 41-name table, HS identifier
+`skull_<name>`). The mask lives in TLS-resident game globals, so the worker cannot read or write it: the book works on the observer's copy (S = the mask right after `game_start`, live = S + every `skull_enable` the hook
+sees) and a change is one guarded post `(skull_enable <skull> true|false)`. Owned = a bit of S, never switched on again or off; fail closed without an observed start, a readable mask, a published module identity or a verified channel.
+Mission end / next start DROP the records without a write (the start re-applies the options mask; a restore post from inside a load detour is racy); the timer's `:off` restores in-mission. QUESTIONS #40.

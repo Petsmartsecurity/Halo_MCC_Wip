@@ -24,7 +24,8 @@ class TestTableTies(unittest.TestCase):
     def test_the_reach_slots_are_the_tier_a_set(self):
         # FX.R1: Medkit, Invulnerable, Moon Gravity, Shields Down (HaloScript); FX.R2 adds the six timed skulls. Not Reach: weapon drops, grenades, ammo,
         # overshield, camo (no HaloScript route, QUESTIONS #38 f), the retired slots, Tilt.
-        self.assertEqual({r['id'] for r in rows()}, {81001, 81011, 81013, 81101})
+        self.assertEqual({r['id'] for r in rows()}, {81001, 81011, 81013, 81101, 81012, 81014, 81108, 81109, 81110, 81112})
+        self.assertEqual({r['id'] for r in rows() if r['apply'].startswith('skull:')}, {81012, 81014, 81108, 81109, 81110, 81112})
         by = {r['id']: r for r in rows()}
         self.assertEqual(by[81011]['undo'], GUARD % '(object_can_take_damage (players))')
         self.assertEqual(by[81013]['undo'], GUARD % '(physics_constants_reset)')
@@ -54,7 +55,8 @@ class TestTableTies(unittest.TestCase):
             self.assertNotIn('|', r['undo'])
 
     def test_skull_cells_match_the_skull_table(self):
-        skulls = g.skull_table(SKULLS.read_text(encoding='utf-8')) if 'kReachTimedSkulls' in SKULLS.read_text(encoding='utf-8') else {}
+        skulls = g.skull_table(SKULLS.read_text(encoding='utf-8'))
+        self.assertEqual(set(skulls), {'bandana', 'grunt_birthday_party', 'famine', 'black_eye', 'catch', 'blind'})
         for r in rows():
             if r['apply'].startswith('skull:'):
                 name = r['apply'][6:]
@@ -64,8 +66,6 @@ class TestTableTies(unittest.TestCase):
 
     def test_engine_ids_equal_the_generated_skull_catalog(self):
         text = SKULLS.read_text(encoding='utf-8')
-        if 'kReachTimedSkulls' not in text:
-            self.skipTest('no Reach skull table yet')
         cat = g.json_skull_ids(ROOT / 'data/reach/skulls.json')
         for name, (eid, ident) in g.skull_table(text).items():
             self.assertEqual(cat[name.replace('_', ' ')], eid, name)

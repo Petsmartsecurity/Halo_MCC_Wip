@@ -58,21 +58,22 @@ int main() {
 
     // ---- the table: every skull cell parses, has a non-empty undo that is its own ":off", and a per-skull group ------------
     {
-        int skullCells = 0, h2Cells = 0;
+        int skullCells = 0, h2Cells = 0, reachCells = 0;
         for (size_t i = 0; i < kCellCount; i++) {
             const CellDef& c = kCells[i];
             if (!IsSkullCommand(c.apply)) continue;
-            (c.game == Game::H2 ? h2Cells : skullCells)++;
+            (c.game == Game::H2 ? h2Cells : c.game == Game::Reach ? reachCells : skullCells)++;
             const SlotDef* sl = FindSlot(c.id);
-            const bool h2 = c.game == Game::H2;
-            auto ap = ParseSkullCommandFor(c.apply, h2), un = ParseSkullCommandFor(c.undo, h2);
-            CHECK(c.game == Game::Ce || c.game == Game::H2);
+            const SkullGame sg = c.game == Game::H2 ? SkullGame::H2 : c.game == Game::Reach ? SkullGame::Reach : SkullGame::Ce;
+            auto ap = ParseSkullCommandFor(c.apply, sg), un = ParseSkullCommandFor(c.undo, sg);
+            CHECK(c.game == Game::Ce || c.game == Game::H2 || c.game == Game::Reach);
             CHECK(ap.valid && !ap.off && un.valid && un.off && ap.index == un.index);
             CHECK(sl && sl->durationMs > 0 && sl->group[0] && std::string(sl->group).rfind("skull_", 0) == 0);  // research finding 3
             CHECK(sl && std::string("skull:") + (sl->group + 6) == c.apply);  // group = skull_<name>: skulls never replace each other
         }
         CHECK(h2Cells == 6);     // F3b: the same six slots (Tilt absent), each a valid H2 row
         CHECK(skullCells == 6);  // 81012 Infinite Ammo = Bandana since playtest R1 (2026-11-29)
+        CHECK(reachCells == 6);  // FX.R2: the same six slots in Halo: Reach (Tilt exists there but is not built)
         CHECK(FindSlot(81111) == nullptr);                               // Tilt: absent in CE and H2
         CHECK(FindCell(81012, Game::Ce) && IsSkullCommand(FindCell(81012, Game::Ce)->apply));   // Bandana since playtest R1 (2026-11-29)
         CHECK(FindSlot(81014) && !FindSlot(81014)->trap && FindSlot(81014)->durationMs == 30000);
@@ -412,6 +413,146 @@ int main() {
         ic.Forget();
         ic.Publish();
         CHECK(ib.Undo(im, 4) == SkullUndo::Dropped && im.a2[4] == 1);          // never restored into the new module
+    }
+
+    // ---- 8.REACH.FX FX.R2: Halo: Reach timed skulls (the mask is the observer's copy; a change is a HaloScript post, confirmed later by the skull_enable hook) ----
+    {
+        // table: engine id = bit of the mask (data/reach/skulls.json, tied by the gate), HS identifiers are the engine's spellings, no Tilt, every id inside the mask
+        CHECK(ParseSkullCommandFor("skull:famine", SkullGame::Reach).index == 5 && ParseSkullCommandFor("skull:black_eye:off", SkullGame::Reach).index == 1);
+        CHECK(ParseSkullCommandFor("skull:bandana", SkullGame::Reach).index == 18 && ParseSkullCommandFor("skull:grunt_birthday_party", SkullGame::Reach).index == 12);
+        CHECK(ParseSkullCommandFor("skull:catch", SkullGame::Reach).index == 3 && ParseSkullCommandFor("skull:blind", SkullGame::Reach).index == 10);
+        CHECK(ParseSkullCommandFor("skull:blind:off", SkullGame::Reach).off && !ParseSkullCommandFor("skull:tilt", SkullGame::Reach).valid);
+        CHECK(ParseSkullCommandFor("skull:famine", SkullGame::Reach).index != ParseSkullCommandFor("skull:famine", SkullGame::Ce).index);   // each game has its own table
+        for (size_t i = 0; i < kReachSkullCount; i++) {
+            CHECK(kReachTimedSkulls[i].ceIndex >= 0 && kReachTimedSkulls[i].ceIndex < kReachSkullArraySize && kReachTimedSkulls[i].ceIndex != 7);
+            CHECK(std::string(kReachTimedSkulls[i].hsSuffix).rfind("skull_", 0) == 0);
+            for (size_t j = i + 1; j < kReachSkullCount; j++) CHECK(kReachTimedSkulls[i].ceIndex != kReachTimedSkulls[j].ceIndex && std::strcmp(kReachTimedSkulls[i].name, kReachTimedSkulls[j].name) != 0);
+        }
+        static_assert(kReachSkullCount == 6 && kReachSkullArraySize == 41, "six timed skulls in a 41-bit mask");
+        // the posted statement
+        char b[160];
+        CHECK(ReachSkullStatement(5, true, b, sizeof(b)) && std::string(b) == "(if (not (game_is_cooperative)) (skull_enable skull_famine true))");
+        CHECK(ReachSkullStatement(18, false, b, sizeof(b)) && std::string(b) == "(if (not (game_is_cooperative)) (skull_enable skull_bandanna false))");
+        CHECK(ReachSkullStatement(12, true, b, sizeof(b)) && std::string(b).find("skull_birthday_party true") != std::string::npos);
+        CHECK(!ReachSkullStatement(7, true, b, sizeof(b)) && b[0] == 0);                    // Tilt: not built
+        CHECK(!ReachSkullStatement(40, true, b, sizeof(b)) && !ReachSkullStatement(-1, true, b, sizeof(b)));
+        CHECK(!ReachSkullStatement(5, true, b, 20) && b[0] == 0 && !ReachSkullStatement(5, true, nullptr, 0));   // does not fit: nothing
+        CHECK(std::string(kReachSkullLine).find("game_is_cooperative") != std::string::npos);                    // co-op does nothing (QUESTIONS #38 c)
+        // Reach cells: a timed slot with its own `:off`, group skull_<name>
+        for (int id : { 81012, 81014, 81108, 81109, 81110, 81112 }) {
+            const CellDef* c = FindCell(id, Game::Reach);
+            CHECK(c && IsSkullCommand(c->apply) && std::string(c->undo) == std::string(c->apply) + ":off");
+        }
+        // an environment like Reach's: S (start mask) and the live mask; a post changes the live mask only when the hook reports it (Pump)
+        struct ReachFake {
+            uint64_t start = 0, live = 0;
+            bool startOk = true, liveOk = true, postOk = true;
+            SkullAvail avail = SkullAvail::Ready;
+            uint64_t instance = 1;
+            std::vector<std::pair<int, int>> pending;     // posted, not yet evaluated
+            int posts = 0;
+            SkullAvail Avail() const { return avail; }
+            uint64_t Instance() const { return avail == SkullAvail::Ready ? instance : 0; }
+            bool StartSeen() const { return startOk; }
+            bool Read(int i, uint8_t* out) const { if (!liveOk) return false; *out = static_cast<uint8_t>((live >> i) & 1); return true; }
+            bool MaskOwns(int i) const { return startOk && ((start >> i) & 1) != 0; }
+            bool Write(int i, uint8_t v) {
+                if (!postOk || avail != SkullAvail::Ready || !startOk) return false;
+                pending.push_back({ i, v });
+                posts++;
+                return true;
+            }
+            void Pump() {   // the engine evaluates the lines and the skull_enable hook reports the new mask
+                for (auto& p : pending) live = p.second ? (live | (1ull << p.first)) : (live & ~(1ull << p.first));
+                pending.clear();
+            }
+        };
+        const int fam = 5, blind = 10, band = 18;
+        {   // apply -> one post; the mask changes when the hook sees it; the timer's :off posts the restore; nothing else is written
+            ReachFake m; ReachSkullBook k;
+            CHECK(k.Apply(m, fam) == SkullApply::Applied && m.posts == 1 && k.Has(fam) && m.live == 0);   // posted, not yet on
+            m.Pump();
+            CHECK(((m.live >> fam) & 1) == 1);
+            CHECK(k.Undo(m, fam) == SkullUndo::Restored && m.posts == 2 && !k.Has(fam));
+            m.Pump();
+            CHECK(m.live == 0 && m.start == 0);
+        }
+        {   // an owned skull (a bit of S: the MCC menu set or the skull lock) is never posted on or off, however the live mask moves
+            ReachFake m; ReachSkullBook k;
+            m.start = 1ull << blind; m.live = m.start;
+            CHECK(k.Apply(m, blind) == SkullApply::Owned && m.posts == 0 && !k.Has(blind));
+            CHECK(k.Undo(m, blind) == SkullUndo::NoRecord && m.posts == 0);
+            CHECK(k.RestoreAll(m) == 0 && m.posts == 0);
+            m.live = 0;                                                           // a script switched it off meanwhile: still the player's own
+            CHECK(k.Apply(m, blind) == SkullApply::Owned && m.posts == 0);
+            // the live mask says it is on but S does not (a script turned it on before we looked): treated as owned too, nothing is posted
+            ReachFake s; ReachSkullBook j;
+            s.live = 1ull << band;
+            CHECK(j.Apply(s, band) == SkullApply::Owned && s.posts == 0 && j.Undo(s, band) == SkullUndo::NoRecord && s.posts == 0);
+        }
+        {   // fail closed: no observed start, an unreadable mask, a module that is not ready: nothing is posted and nothing is recorded
+            ReachFake m; ReachSkullBook k;
+            m.startOk = false;
+            CHECK(k.Apply(m, fam) == SkullApply::NotReady && m.posts == 0 && !k.Has(fam));
+            m.startOk = true; m.liveOk = false;
+            CHECK(k.Apply(m, fam) == SkullApply::NotReady && m.posts == 0);
+            m.liveOk = true; m.avail = SkullAvail::NotYet;
+            CHECK(k.Apply(m, fam) == SkullApply::NotReady && m.posts == 0);
+            m.avail = SkullAvail::Ready;
+            CHECK(k.Apply(m, 99) == SkullApply::Unsupported && k.Apply(m, -1) == SkullApply::Unsupported && m.posts == 0);   // outside the mask
+            m.postOk = false;                                                       // the channel refuses: Failed, no record
+            CHECK(k.Apply(m, fam) == SkullApply::Failed && !k.Has(fam) && m.posts == 0);
+            m.postOk = true;
+            CHECK(k.Apply(m, fam) == SkullApply::Applied && k.Has(fam));            // retried later: works
+        }
+        {   // a second apply while ours posts again without reading (the unread live bit would be our own 1), keeps the prior; one undo restores
+            ReachFake m; ReachSkullBook k;
+            CHECK(k.Apply(m, fam) == SkullApply::Applied);
+            m.Pump();
+            m.liveOk = false;                                                       // a read would fail: it must not read
+            CHECK(k.Apply(m, fam) == SkullApply::Applied && k.Records() == 1 && m.posts == 2);
+            m.liveOk = true;
+            CHECK(k.Undo(m, fam) == SkullUndo::Restored && k.Records() == 0);
+            m.Pump();
+            CHECK(m.live == 0);
+        }
+        {   // mission end / next start: the records are DROPPED, nothing is written (the start re-applies the options mask); a later `:off` finds no record
+            ReachFake m; ReachSkullBook k;
+            CHECK(k.Apply(m, fam) == SkullApply::Applied && k.Apply(m, band) == SkullApply::Applied && k.Records() == 2);
+            m.Pump();
+            const int posts = m.posts;
+            k.DropAll();
+            CHECK(k.Records() == 0 && m.posts == posts);
+            CHECK(k.Undo(m, fam) == SkullUndo::NoRecord && m.posts == posts);
+            // RestoreAll (the CE / H2 teardown) would restore both: used only when the module is still the same
+            m.live = 0;                                                             // (the next start reset the mask)
+            CHECK(k.Apply(m, fam) == SkullApply::Applied && k.Apply(m, band) == SkullApply::Applied);
+            CHECK(k.RestoreAll(m) == 2);
+        }
+        {   // a module reload at the same address: the record of the old instance is never restored into the new one
+            ReachFake m; ReachSkullBook k;
+            CHECK(k.Apply(m, fam) == SkullApply::Applied);
+            const int posts = m.posts;
+            m.instance = 2;
+            CHECK(k.Undo(m, fam) == SkullUndo::Dropped && m.posts == posts);
+            m.avail = SkullAvail::NotYet;                                           // unload: also nothing
+            CHECK(k.Apply(m, band) == SkullApply::NotReady);
+        }
+        // queue: a Reach skull slot is timed (group skull_<name>), its undo is the `:off` of the same skull, a second same-slot item merges, m45 does not block it
+        {
+            EffectQueue q;
+            Gate g; g.inMission = true; g.engineReady = true; g.game = Game::Reach; g.map = "m45";
+            q.Tick(0, g);
+            q.Add(81108, 1);
+            auto a = q.Tick(kTrapSettleMs, g);
+            CHECK(a.size() == 1 && a[0].game == Game::Reach && a[0].command == "skull:famine" && a[0].group == "skull_famine" && q.GroupActive("skull_famine"));
+            auto u = q.Tick(kTrapSettleMs + 30000, g);
+            CHECK(u.size() == 1 && u[0].kind == Action::Undo && u[0].command == "skull:famine:off" && u[0].game == Game::Reach);
+            // the undo of a Reach skull is not produced for another game's gate
+            q.Add(81014, 2);
+            auto p = q.Tick(kTrapSettleMs + 30000 + kMinGapMs, g);
+            CHECK(p.size() == 1 && p[0].command == "skull:grunt_birthday_party");
+        }
     }
 
     std::printf("skull live tests: %d checks, %d failed\n", g_checks, g_failures);
