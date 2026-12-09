@@ -1,5 +1,7 @@
 # Playtest: Halo: Reach, first full run (locking, chapters, kills, skulls, effects) - Thursday 2026-12-10
 
+> Folded into `PLAYTEST-combined-2026-12-10.md` (one seed, roles A/B/C). Use that sheet to play; this one stays as the detailed reference.
+
 Everything Reach-side was built this week with no in-game run yet, so this session mainly answers "does it work at all".
 Nothing here can break your MCC install; the worst case is a feature that silently does nothing (send me the log).
 Order = priority: if you only have an hour, do Parts 1-3. Detailed per-feature lists (only if you want more):

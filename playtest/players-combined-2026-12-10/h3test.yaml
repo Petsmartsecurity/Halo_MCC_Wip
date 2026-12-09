@@ -1,0 +1,29 @@
+# Throwaway slot for the combined playtest 2026-12-10 (Halo 3 part): kill checks (8.H3.K) + the Halo 3 release checks
+# (final open, chapters, back to the menu after a win, goal). Local room only; never reuse this slot name on a real
+# multiworld. Generate with HALOAP_EXPERIMENTAL=1. Sierra 117 is the FINAL here: every other Halo 3 Access item is
+# given, so the final is open at once and its win sends the goal.
+name: H3Test
+game: Halo The Master Chief Collection
+requires:
+  version: 0.6.8
+Halo The Master Chief Collection:
+  ce_enabled: false
+  h3_enabled: true
+  h3_final_mission: sierra_117
+  kill_milestone_interval: 5
+  kill_milestone_max_percent: 80
+  kill_milestone_progression_percent: 10   # minimum; H3 kill checks hold filler only until this playtest passes
+  kill_difficulty: normal
+  kill_species_checks: false
+  kill_infection_interval: 0
+  effect_items: false
+  death_link: false
+  start_inventory:
+    Crows Nest Access: 1
+    Tsavo Highway Access: 1
+    The Storm Access: 1
+    Floodgate Access: 1
+    The Ark Access: 1
+    The Covenant Access: 1
+    Cortana Access: 1
+    Halo (Halo 3) Access: 1

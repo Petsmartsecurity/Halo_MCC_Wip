@@ -1,5 +1,7 @@
 # Halo 3 release playtest (experimental exit), 2026-12-07
 
+> Folded into `PLAYTEST-combined-2026-12-10.md` (one seed, roles A/B/C). Use that sheet to play; this one stays as the detailed reference.
+
 Why: the audit (`docs/research/experimental-audit.md`) found two Halo 3 paths never played: winning a mission whose NEXT
 mission is unlocked (rule D9: always back to the menu), and finishing the game's final mission (the goal). This is about
 20 minutes: one run of Sierra 117.

@@ -1,5 +1,7 @@
 # Playtest: Halo 3 kill checks (8.H3.K), first run
 
+> Folded into `PLAYTEST-combined-2026-12-10.md` (one seed, roles A/B/C). Use that sheet to play; this one stays as the detailed reference.
+
 What this tests: the mod counts Halo 3 enemy kills and sends a kill check every 5 kills. The rule that decides "this was an
 enemy" is a best guess from the game files (ADR-010); if the guess is wrong, **no kill checks arrive at all**. That is the
 main thing to find out. Until this passes, Halo 3 kill checks are filler-only in every seed.
