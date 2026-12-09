@@ -46,8 +46,10 @@ namespace haloap {
         return true;
     }
 
-    // One `key=value` integer of haloap_config.txt (line 1 is the game directory and is never read). Last line wins; junk or a value out of [lo, hi] keeps `def`.
-    inline int ParseConfigInt(const std::string& fileText, const char* key, int def, int lo, int hi) {
+    // One `key=value` integer of haloap_config.txt (line 1 is the game directory and is never read). Last line wins. A missing key gives `def`; a present but junk value (`0 # off`, `off`, `7`, empty) gives `bad`, the SAFE value of a kill switch (QA m2),
+    // and sets *junk when given so the caller can warn.
+    inline int ParseConfigInt(const std::string& fileText, const char* key, int def, int lo, int hi, int bad, bool* junk = nullptr) {
+        if (junk) *junk = false;
         int value = def;
         size_t pos = 0;
         bool first = true;
@@ -70,8 +72,8 @@ namespace haloap {
             while (vb < ve && std::isspace(static_cast<unsigned char>(v[vb]))) vb++;
             while (ve > vb && std::isspace(static_cast<unsigned char>(v[ve - 1]))) ve--;
             v = v.substr(vb, ve - vb);
-            if (v.size() == 1 && v[0] >= '0' && v[0] <= '9' && v[0] - '0' >= lo && v[0] - '0' <= hi) value = v[0] - '0';
-            else value = def;
+            if (v.size() == 1 && v[0] >= '0' && v[0] <= '9' && v[0] - '0' >= lo && v[0] - '0' <= hi) { value = v[0] - '0'; if (junk) *junk = false; }
+            else { value = bad; if (junk) *junk = true; }
         }
         return value;
     }

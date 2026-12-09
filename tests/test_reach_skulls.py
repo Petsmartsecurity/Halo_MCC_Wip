@@ -88,5 +88,23 @@ class TestCareerdb(unittest.TestCase):
         self.assertEqual([norm(n) for n in ids[:-1]], [norm(v[0]) for _i, v in sorted(FROZEN.items())])
 
 
+class TestQaFixesPins(unittest.TestCase):
+    """8.REACH.SK QA fixes: source pins for what a native test cannot see."""
+    def test_decide_reads_force_once(self):
+        src = (ROOT / 'mcc-ap' / 'HaloAP_DLL' / 'hooks' / 'reach_skull_logic.h').read_text(encoding='utf-8')
+        body = src[src.index('inline ForceStatus Decide('):src.index('inline int FilterRunIndices')]
+        self.assertEqual(body.count('.Force()'), 1)   # QA m7
+
+    def test_detour_filters_run_indices_by_lock_state(self):
+        src = (ROOT / 'mcc-ap' / 'HaloAP_DLL' / 'hooks' / 'reach_observe.cpp').read_text(encoding='utf-8')
+        self.assertIn('FilterRunIndices(', src)   # QA m1
+        self.assertIn('g_lockWrote.store(sf.status == reachskull::ForceStatus::Written', src)
+
+    def test_launcher_treats_junk_config_as_off(self):
+        src = (ROOT / 'mcc-ap' / 'HaloAP_launcher' / 'main.cpp').read_text(encoding='utf-8')
+        self.assertIn('kReachSkullForceKey, 1, 0, 2, 0, &forceJunk', src)   # QA m2
+        self.assertIn('kReachSkullRunKey, 1, 0, 1, 0, &runsJunk', src)
+
+
 if __name__ == '__main__':
     unittest.main()

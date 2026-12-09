@@ -171,6 +171,7 @@ namespace haloap {
         // for the run-check rule S & W; and whether the skull_apply bytes pinned the options -> globals layout at attach (the lock never writes without it).
         std::atomic<uint64_t> g_skullStart{ 0 };
         std::atomic<bool> g_skullStartOk{ false }, g_skullLayoutOk{ false };
+        std::atomic<bool> g_lockWrote{ false };   // the lock wrote (and read back) the mask of the CURRENT start; re-decided on every start (QA m1)
 
         // The shared lifecycle (module watch, scan, install, retries, integrity, reattach, uninstall, line numbering, send).
         extern obs::ModuleObserver g_obs;
@@ -510,6 +511,7 @@ namespace haloap {
             ReadGlobals(&g);
             g_skullStart.store(g.skullOk ? g.skull : 0, std::memory_order_relaxed);   // S of the run-check rule: re-taken on every start, a map reset included
             g_skullStartOk.store(g.skullOk, std::memory_order_relaxed);
+            g_lockWrote.store(sf.status == reachskull::ForceStatus::Written, std::memory_order_relaxed);
             if (kind != reach::StartKind::Other) {   // DeathLink live state: a Load decides it (the run gate: campaign map, game type, mode), a Reset keeps it
                 DlLive(g_dl.OnStart(kind == reach::StartKind::Load, GateOf(g).ok()) && !suppressed);
             }
@@ -654,6 +656,9 @@ namespace haloap {
                 const uint64_t S = g_skullStart.load(std::memory_order_relaxed);
                 const bool ok = g_skullStartOk.load(std::memory_order_relaxed) && pre.skullOk;
                 if (ok) runN = reachskull::RunIndices(S, pre.skull, runIdx);
+                // QA m1: when the lock did not write / verify this start (force 0 or 2, layout, unreadable, write failed, unreported), a skull the tier locks off
+                // without its item may be on by the player's own menu choice: that check is out of logic, so it is dropped here.
+                runN = reachskull::FilterRunIndices(GetReachSkulls().Tier(), GetReachSkulls().Items(), g_lockWrote.load(std::memory_order_relaxed), runIdx, runN);
                 if (sent && ok && runN > 0 && GetReachSkulls().RunChecksOn()) {
                     runSent = SendSkullRunCheck(*wrow, runIdx, runN);
                 }
@@ -918,7 +923,7 @@ namespace haloap {
             Gen3ClearEngine(gen3post::Game::Reach);
             DlLive(g_dl.Reset());
             g_wonRep = 0; g_lastShell = INT32_MIN; g_shellRep = 0;
-            g_skullStart = 0; g_skullStartOk = false; g_skullLayoutOk = false;   // the lock and the run checks fail closed until the next attach verifies the layout
+            g_skullStart = 0; g_skullStartOk = false; g_skullLayoutOk = false; g_lockWrote = false;   // the lock and the run checks fail closed until the next attach verifies the layout
             g_tlsVar = 0; g_scnVar = 0; g_base = 0;
             g_loadRet = 0; g_resetRet = 0; g_queueRet = 0; g_ckptRet = 0; g_menuRet = 0; g_killRet = 0; g_aiKillRet = 0; g_wonScriptRet = 0;
         }

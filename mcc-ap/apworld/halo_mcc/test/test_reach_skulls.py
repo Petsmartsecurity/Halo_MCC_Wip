@@ -2,17 +2,19 @@
 modes B + 100 + i), reach_skullsanity tiers, logic, slot_data and the client version. Everything is behind reach_enabled (HALOAP_EXPERIMENTAL); CE / H2 / H3 / ODST
 seeds are covered by their golden tests (byte-identical with Reach off)."""
 import unittest
+from unittest import mock
 
-from BaseClasses import CollectionState, ItemClassification
+from BaseClasses import CollectionState, ItemClassification, LocationProgressType
 
 from .bases import MCCTestBase
 from .test_halo2 import gen
 from .test_reach import REACH_ONLY, CE_REACH, FROZEN_MISSIONS
 from ..data.haloreach_location_data import REACH_MISSIONS
 from ..data.reach_skull_data import REACH_SKULL_ITEMS, REACH_SKULL_NAMES, REACH_SKULL_RUNS
-from ..data.skulls import GAME_SKULLS, NON_SCORING, NON_SCORING_SKULLS
+from ..data.skulls import GAME_SKULLS, NON_SCORING, NON_SCORING_SKULLS, REACH_SKULL_RUNS_OK
 from ..generate_early import REACH_CLIENT_VERSION, REACH_SKULLS_CLIENT_VERSION
 from ..items import REACH_SKULL_NONSCORING, REACH_SKULL_SCORING
+from .. import locations
 from ..locations import REACH_MISSION_SKULL_RUNS
 
 # FROZEN (released ids only grow): item id -> name, run-check location id -> name
@@ -177,6 +179,29 @@ class TestTiers(unittest.TestCase):
                 self.assertEqual(w.create_item(name).classification, want, (runs, tier, name))
             for name in REACH_SKULL_SCORING:
                 self.assertEqual(w.create_item(name).classification, ItemClassification.progression)
+
+    def test_scoring_items_under_inverted_without_run_checks_are_useful(self):
+        # QA m6: inverted + no run checks: the ten scoring items gate nothing, so they must not skew the fill; with run checks (or tier all) they gate
+        for runs, tier, want in (("off", "inverted", ItemClassification.useful), ("any_mission", "inverted", ItemClassification.progression),
+                                 ("off", "all", ItemClassification.progression)):
+            w = gen({**REACH_ONLY, "reach_skullsanity": tier, "reach_skull_run_checks": runs}, 3, fill=False).worlds[1]
+            for name in REACH_SKULL_SCORING:
+                self.assertEqual(w.create_item(name).classification, want, (runs, tier, name))
+
+    def test_run_checks_are_excluded_until_the_bit_table_is_confirmed(self):
+        # QA M1: every skull-run location (any_mission default and the per-mission modes) is EXCLUDED; the switch is one named flag
+        self.assertFalse(REACH_SKULL_RUNS_OK)
+        for runs in ("any_mission", "per_mission_scoring", "per_mission_all"):
+            mw = gen({**REACH_ONLY, "reach_skull_run_checks": runs}, 5, fill=False)
+            got = [l for n, l in locs_of(mw).items() if " - Skull Run - " in n or n.startswith("Skull Run")]
+            self.assertTrue(got, runs)
+            for loc in got:
+                self.assertEqual(loc.progress_type, LocationProgressType.EXCLUDED, (runs, loc.name))
+        # lifting the flag restores default progress types (the chapter / mission locations never changed)
+        with mock.patch.object(locations, "REACH_SKULL_RUNS_OK", True):
+            mw = gen({**REACH_ONLY}, 5, fill=False)
+            for n in REACH_SKULL_RUNS:
+                self.assertEqual(locs_of(mw)[n].progress_type, LocationProgressType.DEFAULT, n)
 
     def test_all_gates_completion_not_the_final(self):
         mw, _ = self.pool("all", {"reach_skulls_required": 5})

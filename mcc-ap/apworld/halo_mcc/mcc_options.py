@@ -329,7 +329,7 @@ class ReachSkullSanity(Choice):
     inverted:    all 14 skulls are locked off until their item arrives.
 
     The lock writes the skull set of each Reach mission start (launcher setting reach_skull_force=0 in haloap_config.txt turns the writing off
-    if the skull bit table of the first release proves wrong).
+    if the skull bit table of the first release proves wrong; the file is read when the launcher starts, so restart the launcher after editing it).
     """
     display_name = "Halo: Reach Skull Sanity"
     visibility = _H2_VISIBILITY
@@ -364,6 +364,7 @@ class ReachSkullRunChecks(Choice):
 
     A skull's check needs that skull's item when reach_skullsanity locks the skull off (non_scoring: the four non scoring; inverted: all).
     Lone Wolf, Credits and Noble Actual never count.
+    Until a playtest confirms the skull table these locations are excluded: they hold filler only, never another player's progression item.
     """
     display_name = "Halo: Reach Skull-Run Checks"
     visibility = _H2_VISIBILITY

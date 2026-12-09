@@ -230,3 +230,8 @@ NON_SCORING: frozenset[str] = frozenset({
     "Envy",
     "Scarab",
 })
+
+# Halo: Reach skull-run checks may hold progression / useful items only when True. They stay EXCLUDED (filler only) until the engine-bit table
+# (data/reach/skulls.json, H until the observe session R1/R2) is confirmed by a playtest: a wrong bit makes a check unsendable, and an unsendable
+# location must never hold another player's item (8.REACH.SK QA M1; same pattern as kill_ids.KILL_PROGRESSION_OK). Lift here after R1/R2.
+REACH_SKULL_RUNS_OK = False

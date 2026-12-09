@@ -13,6 +13,7 @@ from .data.halo3_kill_data import H3_KILL_DATA, H3_KILL_COUNTS, H3_KILL_BASIS, H
 from .data.kill_ids import (basis_for, datapackage_milestone_max_k, infection_id, infection_ks, infection_name, KILL_GAMES,
                             milestone_cap, milestone_id, PROGRESSION_SAFE_CAP, KILL_PROGRESSION_OK, milestone_ks, milestone_name, MAX_PERCENT)
 from .data.levels import LEVEL_DATA
+from .data.skulls import REACH_SKULL_RUNS_OK
 
 # Per-game kill data (ADR-009), keyed like kill_ids.KILL_GAMES: (species table, {mission: (no, normal, legendary)},
 # {mission: (no, basis, swarm)}, {mission: legendary basis}). A new game is a row in both tables; CE and H3 (milestones only: no species,
@@ -101,15 +102,20 @@ def create_locations(world):
             region.locations.append(MCCLocation(world.player, name, loc_id, region))
         # skull-run checks (#28 B / #30): any_mission lives in Menu (rules.py: any pool mission's Access); per-mission modes in each mission's region
         runs = world.options.reach_skull_run_checks.value
+        run_locs = []
         if runs == 1:
             region = world.get_region("Menu")
             for name, (_i, loc_id, _s) in REACH_SKULL_RUNS.items():
-                region.locations.append(MCCLocation(world.player, name, loc_id, region))
+                run_locs.append(MCCLocation(world.player, name, loc_id, region))
         elif runs in (2, 3):
             for name, (level, loc_id, _s, scoring) in REACH_MISSION_SKULL_RUNS.items():
                 if runs == 3 or scoring:
-                    region = world.get_region(level)
-                    region.locations.append(MCCLocation(world.player, name, loc_id, region))
+                    run_locs.append(MCCLocation(world.player, name, loc_id, world.get_region(level)))
+        for loc in run_locs:
+            # QA M1: until the skull bit table is confirmed (REACH_SKULL_RUNS_OK) a run check may be unsendable, so it holds filler only
+            if not REACH_SKULL_RUNS_OK:
+                loc.progress_type = LocationProgressType.EXCLUDED
+            loc.parent_region.locations.append(loc)
 
     if gameSettings["ODST"]:
         # beacons and audio logs are YAML options (QUESTIONS #14, default off); no segment checks yet (QUESTIONS #20)

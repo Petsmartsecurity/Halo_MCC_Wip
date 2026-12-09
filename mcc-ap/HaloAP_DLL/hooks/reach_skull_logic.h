@@ -112,7 +112,8 @@ namespace reachskull {
     // Written = the caller may write `*out`; LogOnly = compute and log; everything else = leave the options alone (and log why).
     inline ForceStatus Decide(const ReachSkulls& st, bool layoutOk, const OptsGate& gate, bool readOk, uint64_t mask, uint64_t* out) {
         if (!GateOpen(gate)) return ForceStatus::NotAttempted;
-        if (st.Force() == kForceOff) return ForceStatus::NotAttempted;
+        const int force = st.Force();   // read ONCE (QA m7): the launcher's switch may arrive between two reads, which must never turn mode 2 into a write
+        if (force == kForceOff) return ForceStatus::NotAttempted;
         if (!st.Reported()) return ForceStatus::NotReported;
         const int tier = st.Tier();
         if (tier < kNonScoring || tier > kInverted) return ForceStatus::NotAttempted;
@@ -120,7 +121,21 @@ namespace reachskull {
         if (!readOk) return ForceStatus::Unreadable;
         if (!PlausibleMask(mask)) return ForceStatus::Implausible;
         *out = Apply(mask, MasksFor(tier, st.Items()));
-        return st.Force() == kForceLogOnly ? ForceStatus::LogOnly : ForceStatus::Written;
+        return force == kForceLogOnly ? ForceStatus::LogOnly : ForceStatus::Written;
+    }
+
+    // QA m1: run indices out of logic. When the lock did NOT write this start (`lockWrote` false) and the tier locks skulls off, a skull that the tier locks off
+    // without its item may still be on by the player's own menu choice: its check needs the item, so it is dropped. A written lock, or a tier that locks nothing, keeps all.
+    // `idx[0..n)` is compacted in place; returns the new count.
+    inline int FilterRunIndices(int tier, uint64_t itemsMcc, bool lockWrote, int* idx, int n) {
+        if (lockWrote || tier < kNonScoring || tier > kInverted) return n;
+        const uint64_t off = MasksFor(tier, itemsMcc).off;
+        int w = 0;
+        for (int i = 0; i < n; i++) {
+            const ReachSkullRow* r = ByIndex(idx[i]);
+            if (r && !(off & (1ull << r->engine))) idx[w++] = idx[i];
+        }
+        return w;
     }
 
     // The run-check rule (3b): skull k counts when its engine bit is set in S & W (on at the start AND still on at the win). Writes the run-check indices

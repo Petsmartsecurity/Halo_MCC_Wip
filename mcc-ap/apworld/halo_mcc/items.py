@@ -199,7 +199,9 @@ def create_item_with_data(world, name):
     if name in REACH_SKULL_ITEMS:
         item_id = REACH_SKULL_ITEMS[name][0]
         gates_runs = world.options.reach_skull_run_checks.value != 0 and world.options.reach_skullsanity.value >= 1
-        progression = name in REACH_SKULL_SCORING or gates_runs
+        # QA m6: a scoring item gates something only under tier all (completion count) or when run checks need it (non_scoring / inverted); else it is useful
+        scoring_gates = not (world.options.reach_skullsanity.value == 3 and not gates_runs)   # only inverted without run checks leaves them gating nothing
+        progression = scoring_gates if name in REACH_SKULL_SCORING else gates_runs
         return MCCItem(name, ItemClassification.progression if progression else ItemClassification.useful, item_id, world.player)
     if "Access" in name:
         classification = ItemClassification.progression

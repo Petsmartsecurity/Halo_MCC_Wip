@@ -122,6 +122,29 @@ static void TestDecide() {
     CHECK(std::strcmp(ForceStatusName(ForceStatus::Implausible), "implausible") == 0);
 }
 
+static void TestFilterRunIndices() {
+    // QA m1: a lock that did not write drops the skulls the tier locks off without their item; a written lock or an unlocked tier keeps everything
+    int idx[kMaxRunIndices];
+    auto fill = [&](int* o) { for (int i = 0; i < 14; i++) o[i] = i + 1; return 14; };
+    int n = fill(idx);
+    CHECK(FilterRunIndices(kNonScoring, 0, true, idx, n) == 14);                   // wrote: unchanged
+    CHECK(FilterRunIndices(kOff, 0, false, idx, n) == 14);                         // tier off: nothing is locked
+    n = fill(idx);
+    const int nsLeft = FilterRunIndices(kNonScoring, 0, false, idx, n);            // the four 1.00x skulls dropped
+    CHECK(nsLeft == 10);
+    for (int i = 0; i < nsLeft; i++) CHECK(ByIndex(idx[i]) && ByIndex(idx[i])->scoring);
+    n = fill(idx);
+    CHECK(FilterRunIndices(kInverted, 0, false, idx, n) == 0);                     // inverted: all 14 are locked off
+    n = fill(idx);
+    const uint64_t bandana = 1ull << 2;                                            // item for MCC bit 2 (Bandana) lifts its lock
+    const int inv = FilterRunIndices(kInverted, bandana, false, idx, n);
+    CHECK(inv == 1 && idx[0] == 1 && ByIndex(1)->mccBit == 2);
+    n = fill(idx);
+    CHECK(FilterRunIndices(kAll, 0, false, idx, n) == 10);                         // all: the 1.00x four are off, scoring are forced ON (not dropped)
+    int none[1] = { 0 };
+    CHECK(FilterRunIndices(kInverted, 0, false, none, 0) == 0);
+}
+
 static void TestRunIndices() {
     int idx[kMaxRunIndices];
     // Iron (engine 0, index 9) and Cowbell (engine 11, index 5) on at the start; only Iron still on at the win: S & W = Iron
@@ -152,13 +175,21 @@ static void TestWire() {
     CHECK(ParseReachSkullSwitch(ReachSkullSwitchMessage(0, 1).c_str(), &force, &runs) && force == 0 && runs == 1);
     CHECK(!ParseReachSkullSwitch("REACH_SKULL_SWITCH: 3,0", &force, &runs) && !ParseReachSkullSwitch("REACH_SKULL_SWITCH: 1,2", &force, &runs) &&
           !ParseReachSkullSwitch("REACH_SKULL_SWITCH: 1", &force, &runs) && !ParseReachSkullSwitch("REACH_SKULL_SWITCH:1,1", &force, &runs));
-    // haloap_config.txt: line 1 is the game directory; last line wins; junk / out of range keeps the default
-    CHECK(ParseConfigInt("C:\\Games\\MCC\r\nreach_skull_force=0\r\n", kReachSkullForceKey, 1, 0, 2) == 0);
-    CHECK(ParseConfigInt("C:\\Games\\MCC\nreach_skull_force = 2 \nobserve_logging=0\n", kReachSkullForceKey, 1, 0, 2) == 2);
-    CHECK(ParseConfigInt("dir\nreach_skull_force=0\nreach_skull_force=1\n", kReachSkullForceKey, 1, 0, 2) == 1);
-    CHECK(ParseConfigInt("dir\nreach_skull_force=7\n", kReachSkullForceKey, 1, 0, 2) == 1 && ParseConfigInt("dir\nreach_skull_force=x\n", kReachSkullForceKey, 1, 0, 2) == 1);
-    CHECK(ParseConfigInt("reach_skull_force=0\n", kReachSkullForceKey, 1, 0, 2) == 1);   // line 1 is never a setting
-    CHECK(ParseConfigInt("dir\nreach_skull_runchecks=0\n", kReachSkullRunKey, 1, 0, 1) == 0 && ParseConfigInt("", kReachSkullRunKey, 1, 0, 1) == 1);
+    // haloap_config.txt: line 1 is the game directory; last line wins; a missing key gives the default, a present junk / out-of-range value the SAFE value (QA m2)
+    bool junk = true;
+    CHECK(ParseConfigInt("C:\\Games\\MCC\r\nreach_skull_force=0\r\n", kReachSkullForceKey, 1, 0, 2, 0, &junk) == 0 && !junk);
+    CHECK(ParseConfigInt("C:\\Games\\MCC\nreach_skull_force = 2 \nobserve_logging=0\n", kReachSkullForceKey, 1, 0, 2, 0) == 2);
+    CHECK(ParseConfigInt("dir\nreach_skull_force=0\nreach_skull_force=1\n", kReachSkullForceKey, 1, 0, 2, 0) == 1);
+    for (const char* v : { "7", "x", "off", "0 # off", "", "01", "-1", "1.0" }) {
+        junk = false;
+        CHECK(ParseConfigInt(std::string("dir\nreach_skull_force=") + v + "\n", kReachSkullForceKey, 1, 0, 2, 0, &junk) == 0 && junk);
+    }
+    junk = true;
+    CHECK(ParseConfigInt("dir\nreach_skull_force=x\nreach_skull_force=2\n", kReachSkullForceKey, 1, 0, 2, 0, &junk) == 2 && !junk);   // the last line wins, junk cleared
+    CHECK(ParseConfigInt("reach_skull_force=0\n", kReachSkullForceKey, 1, 0, 2, 0) == 1);   // line 1 is never a setting
+    CHECK(ParseConfigInt("dir\nobserve_logging=0\n", kReachSkullForceKey, 1, 0, 2, 0, &junk) == 1 && !junk);   // missing key: the default
+    CHECK(ParseConfigInt("dir\nreach_skull_runchecks=0\n", kReachSkullRunKey, 1, 0, 1, 0) == 0 && ParseConfigInt("", kReachSkullRunKey, 1, 0, 1, 0) == 1);
+    CHECK(ParseConfigInt("dir\nreach_skull_runchecks=2\n", kReachSkullRunKey, 1, 0, 1, 0) == 0);
     // run line round trip (the DLL builds it on the stack, the launcher parses it)
     char buf[96];
     const int idx[] = { 1, 9, 14 };
@@ -180,6 +211,7 @@ int main() {
     TestMasks();
     TestDecide();
     TestRunIndices();
+    TestFilterRunIndices();
     TestWire();
     if (g_failures) { std::printf("test_reach_skull: %d of %d checks FAILED\n", g_failures, g_checks); return 1; }
     std::printf("test_reach_skull: %d checks OK\n", g_checks);

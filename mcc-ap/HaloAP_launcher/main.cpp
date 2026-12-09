@@ -302,11 +302,15 @@ int main() {
 		std::cout << "Halo 2 / Halo 3 observe logging: " << (observe ? "on" : "off (observe_logging=0 in haloap_config.txt)") << "\n";
 		pipe.Send(haloap::ObserveMessage(observe));
 		// Halo: Reach skull kill switch (no regenerate needed if the first release's skull bit table proves wrong): haloap_config.txt reach_skull_force
-		// (0 off, 1 on = default, 2 log only) and reach_skull_runchecks (0 / 1, default 1). Sent before any Reach session.
+		// (0 off, 1 on = default, 2 log only) and reach_skull_runchecks (0 / 1, default 1). Read ONCE here, when the DLL connects: editing the file needs a
+		// launcher restart (QA m3). A present but unreadable value (`0 # off`, `off`, `7`) is treated as OFF (0), the safe side (QA m2), and warned about.
 		const std::string cfg = ReadConfigText();
-		const int force = haloap::ParseConfigInt(cfg, haloap::kReachSkullForceKey, 1, 0, 2);
-		const int runs = haloap::ParseConfigInt(cfg, haloap::kReachSkullRunKey, 1, 0, 1);
-		std::cout << "Halo: Reach skulls: lock writes " << (force == 1 ? "on" : force == 2 ? "LOG ONLY (reach_skull_force=2)" : "OFF (reach_skull_force=0)")
+		bool forceJunk = false, runsJunk = false;
+		const int force = haloap::ParseConfigInt(cfg, haloap::kReachSkullForceKey, 1, 0, 2, 0, &forceJunk);
+		const int runs = haloap::ParseConfigInt(cfg, haloap::kReachSkullRunKey, 1, 0, 1, 0, &runsJunk);
+		if (forceJunk) std::cout << "WARNING: haloap_config.txt reach_skull_force is not 0, 1 or 2 (a plain digit alone on the line): treated as 0 (lock writes OFF)\n";
+		if (runsJunk) std::cout << "WARNING: haloap_config.txt reach_skull_runchecks is not 0 or 1 (a plain digit alone on the line): treated as 0 (run checks OFF)\n";
+		std::cout << "Halo: Reach skulls (read at launcher start; restart the launcher after editing haloap_config.txt): lock writes " << (force == 1 ? "on" : force == 2 ? "LOG ONLY (reach_skull_force=2)" : "OFF (reach_skull_force=0)")
 		          << ", run checks " << (runs ? "on" : "OFF (reach_skull_runchecks=0)") << "\n";
 		pipe.Send(haloap::ReachSkullSwitchMessage(force, runs));
 	}
