@@ -53,6 +53,7 @@ Gate 'hook-callers'      {
 Gate 'hardcoded-offsets' { python -I "$root\tools\shared\check_hardcoded_offsets.py" "$root\mcc-ap" "$root\data\hardcoded_offsets.json" $Mcc }
 Gate 'effect-commands'   { python -I "$root\tools\h1\check_effect_commands.py" "$root\mcc-ap\HaloAP_DLL\hooks\effect_table.h" "$Mcc\halo1\halo1.dll" "$root\data\h1\effect_commands.json" }
 Gate 'h2-effect-commands' { python -I "$root\tools\h2\check_effect_commands.py" "$root\mcc-ap\HaloAP_DLL\hooks\effect_table.h" "$Mcc\halo2\halo2.dll" "$root\data\halo2\effect_commands.json" }
+Gate 'reach-effect-commands' { python -I "$root\tools\reach\check_effect_commands.py" "$root\mcc-ap\HaloAP_DLL\hooks\effect_table.h" "$Mcc\haloreach\haloreach.dll" "$root\data\reach\effect_commands.json" }
 Gate 'deathlink-commands' { python -I "$root\tools\shared\check_deathlink_commands.py" "$root\mcc-ap\HaloAP_DLL\hooks\deathlink_logic.h" $Mcc "$root\data\deathlink_commands.json" }
 Gate 'effect-natives'   { python -I "$root\tools\h1\check_effect_natives.py" "$root\mcc-ap\HaloAP_DLL\hooks\effect_native.cpp" "$Mcc\halo1\halo1.dll" "$root\data\h1\effect_natives.json" }
 Gate 'h1-catalog'        { python -I "$root\tools\shared\check_catalog.py" "$root\tools\h1" "$root\data\h1\actors.json" "$root\data\h1\kill_catalog.json" }

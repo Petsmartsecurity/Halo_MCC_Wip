@@ -40,12 +40,12 @@ Version rules: launcher >= 1.2.11 for DeathLink, >= 1.2.12 if amnesty > 1, >= 1.
 Status: CE playtested PASS (send/receive/burst/amnesty/vehicle); H2/H3/ODST/Reach built + QA'd, NOT playtested.
 
 ## Effects: ADR-005 (items) / ADR-006 (framework: effect table, queue, native calls, cursor). Gates `effect-commands`,
-`h2-effect-commands`, `effect-natives`.
+`h2-effect-commands`, `reach-effect-commands`, `effect-natives`.
 
 ## Gates (`powershell -File tools/run-gates.ps1 [-Fast]`)
 unit-tests, build-fingerprint, hook-symbols, **hook-callers** (`tools/shared/check_hook_callers.py` + `x64_liveness.py`, ~31 s:
 no detour may clobber a volatile register a caller keeps live; walks callers/callees, covers MCC exe hooks too), hardcoded-offsets,
-effect-commands, h2-effect-commands, deathlink-commands, effect-natives, h1-catalog, generated, apworld-tests; full adds mod-build,
+effect-commands, h2-effect-commands, reach-effect-commands, deathlink-commands, effect-natives, h1-catalog, generated, apworld-tests; full adds mod-build,
 native-tests, release-package. `-Fast` per change; full before any push and after C++/packaging changes. Use
 `SKIP_REQUIREMENTS_UPDATE=1`.
 
