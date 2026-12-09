@@ -1,4 +1,5 @@
 # Halo: Reach (MCC) skulls: what exists, whether anything can be a check, how skulls are forced, and a design (PLAN 8.REACH.SK0)
+**Status 2026-12-08:** SK2 (observe fields + `skull_enable` hook), SK3 (apworld) and SK4 (DLL lock, run checks, launcher 1.2.16) are built: `docs/stage-reports/phase8-reach-SK.md`, QUESTIONS #35. Deviations from section 2.3: the lock covers the 9 pool missions only; the observe fields are separate `skullstart` / `skullwin` lines. The bit table (section 2.3, 6) is still H until the observe session.
 
 Binary: `haloreach/haloreach.dll` (build in `data/build_fingerprint.json`), image base 0x180000000, all addresses are RVAs. Maps: the 12 campaign
 `haloreach/maps/*.map` (`tools/reach/maplib.py`, `build_missions.Scenario`). Ghidra 12.2 `re-projects/reach` (`-noanalysis -readOnly`; own scratch scripts

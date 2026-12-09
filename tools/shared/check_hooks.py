@@ -36,7 +36,9 @@ REACH_BODY = [
     ('kActorSize', 'Died', 0x200, 'le'), ('kGWon', 'WonImpl', 0x100, 'le'), ('kGWinTime', 'WonImpl', 0x100, 'le'), ('kGMode', 'WonImpl', 0x40, 'cmp_r8'),
     ('kGActive', 'Globals', 0x40, 'le'), ('kTlsGlobals', 'Globals', 0x40, 'mov_r8d'), ('kGWonMark', 'Won', 0x60, 'le'),
     ('kChapterStore', 'Title', 0x100, 'le'), ('kTlsChapter', 'Title', 0x100, 'le'),
-    ('kGDifficulty', 'json:game_difficulty_get', 0x40, 'le'), ('kGType', 'json:game_type_reader', 0x80, 'le')]
+    ('kGDifficulty', 'json:game_difficulty_get', 0x40, 'le'), ('kGType', 'json:game_type_reader', 0x80, 'le'),
+    # skull lock (8.REACH.SK4): options + 0x1D8 -> G + 0x1EAC8 in skull_apply; G + 0x1EAC8 in skull_enable; the options game type is the one game_type_reader reads from G
+    ('kOptsSkull', 'SkullApply', 0x100, 'le'), ('kGSkull', 'SkullApply', 0x100, 'le'), ('kGSkull', 'SkullEnable', 0x60, 'le')]
 SPECS = {
     'kill_hook.cpp': dict(
         module='halo1', baseline='h1/ce_symbols.json',
@@ -117,10 +119,12 @@ SPECS = {
                ('P_SHELL', 'kShellPattern', 'shell_msg', 'DetourShell'), ('P_DIED', 'kDiedPattern', 'actor_died', 'DetourDied'),
                ('P_DELETE', 'kDeletePattern', 'actor_delete', 'DetourDelete'), ('P_SEGMENT', 'kSegmentPattern', 'segment', 'DetourSegment'),
                ('P_UNIT_DIE', 'kUnitDiePattern', 'unit_die', 'DetourUnitDie'),
+               ('P_SKULL_ENABLE', 'kSkullEnablePattern', 'skull_enable', 'DetourSkullEnable'),
                ('P_RESET_MAP', 'kResetMapPattern', 'reset_map', None), ('P_UPDATE', 'kUpdatePattern', 'change_update', None),
                ('P_CKPT', 'kCkptPattern', 'checkpoint_apply', None), ('P_MENU', 'kMenuPattern', 'return_to_menu', None),
                ('P_GLOBALS', 'kGlobalsPattern', 'globals_valid', None),
-               ('P_AI_KILL', 'kAiKillPattern', 'ai_kill', None), ('P_WON_IMPL', 'kWonImplPattern', 'won_impl', None)]),
+               ('P_AI_KILL', 'kAiKillPattern', 'ai_kill', None), ('P_WON_IMPL', 'kWonImplPattern', 'won_impl', None),
+               ('P_SKULL_APPLY', 'kSkullApplyPattern', 'skull_apply', None)]),
 }
 
 # ---- source parsing ----------------------------------------------------------------------------------------------

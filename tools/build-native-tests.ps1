@@ -30,6 +30,7 @@ $cmd2 += " && cl /nologo /std:c++20 /EHsc /W4 /WX /I`"$dll`" /Fe`"$out\test_play
 $cmd2 += " && cl /nologo /std:c++20 /EHsc /W4 /WX /I`"$dll`" /Fe`"$out\test_gen3_live.exe`" `"$root\mcc-ap\tests\test_gen3_live.cpp`" && `"$out\test_gen3_live.exe`""
 $cmd2 += " && cl /nologo /std:c++20 /EHsc /W4 /WX /I`"$dll`" /Fe`"$out\test_gen3_post.exe`" `"$root\mcc-ap\tests\test_gen3_post.cpp`" && `"$out\test_gen3_post.exe`""
 $cmd2 += " && cl /nologo /std:c++20 /EHsc /W4 /WX /I`"$dll`" /Fe`"$out\test_console_log.exe`" `"$root\mcc-ap\tests\test_console_log.cpp`" && `"$out\test_console_log.exe`""
+$cmd2 += " && cl /nologo /std:c++20 /EHsc /W4 /WX /I`"$dll`" /I`"$root\mcc-ap\HaloAP_Shared`" /Fe`"$out\test_reach_skull.exe`" `"$root\mcc-ap\tests\test_reach_skull.cpp`" && `"$out\test_reach_skull.exe`""
 $cmd2 += " && cl /nologo /std:c++20 /EHsc /W4 /WX /I`"$src`" /Fe`"$out\test_scoped_thread.exe`" `"$root\mcc-ap\tests\test_scoped_thread.cpp`" && `"$out\test_scoped_thread.exe`""
 Push-Location $out   # object files land in the cwd
 try { $log = cmd /c $cmd 2>&1; $code = $LASTEXITCODE; if ($code -eq 0) { $log = cmd /c $cmd2 2>&1; $code = $LASTEXITCODE } } finally { Pop-Location }

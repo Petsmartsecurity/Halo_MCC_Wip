@@ -291,8 +291,8 @@ class OdstFinalMission(Choice):
 
 
 class ReachEnabled(Toggle):
-    """EXPERIMENTAL, not available in release seeds: Halo: Reach has mission locking, mission and chapter checks, and DeathLink in the
-    game (launcher 1.2.15 or newer, required by the seed), but it is not playtested yet and has no kill, skull or effect checks, so generation refuses this option unless the environment variable HALOAP_EXPERIMENTAL=1 is set."""
+    """EXPERIMENTAL, not available in release seeds: Halo: Reach has mission locking, mission and chapter checks, skull items, skull-run checks and DeathLink in the
+    game (launcher 1.2.15 or newer, 1.2.16 with skull items or skull-run checks), but it is not playtested yet and has no kill or effect checks, so generation refuses this option unless the environment variable HALOAP_EXPERIMENTAL=1 is set."""
     display_name = "Enable Halo: Reach"
     visibility = _H2_VISIBILITY
     default = False
@@ -315,6 +315,63 @@ class ReachFinalMission(Choice):
     option_the_package = 9
     option_the_pillar_of_autumn = 10
     option_random_choice = 13
+
+
+class ReachSkullSanity(Choice):
+    """
+    EXPERIMENTAL (see reach_enabled). Halo: Reach skull items, mirroring skullsanity (Halo CE): 14 items "<Skull> Skull (Halo Reach)" (Boots Off The
+    Ground is never an item). Receiving one lifts the lock on that skull in Halo: Reach. Reach has no hidden skulls to find, so there are no pickup
+    checks; the skulls pay off through reach_skull_run_checks.
+
+    off:         No Halo: Reach skull items or lock.
+    non_scoring: the four non scoring skulls (Bandana, Cowbell, Grunt Birthday Party, IWHBYD) are locked off until their item arrives.
+    all:         scoring skulls are locked on, non scoring skulls are locked off; an item lifts that skull's lock (you may then toggle it in the MCC menu).
+    inverted:    all 14 skulls are locked off until their item arrives.
+
+    The lock writes the skull set of each Reach mission start (launcher setting reach_skull_force=0 in haloap_config.txt turns the writing off
+    if the skull bit table of the first release proves wrong).
+    """
+    display_name = "Halo: Reach Skull Sanity"
+    visibility = _H2_VISIBILITY
+    option_off = 0
+    option_non_scoring = 1
+    option_all = 2
+    option_inverted = 3
+    default = 0
+
+
+class ReachSkullsRequired(Range):
+    """
+    EXPERIMENTAL (see reach_enabled). With reach_skullsanity all: how many scoring Halo: Reach skull items are needed before a Reach mission's
+    completion is in logic (like skulls_required for Halo CE). There are ten scoring skulls.
+    """
+    display_name = "Required Halo: Reach Skull Items"
+    visibility = _H2_VISIBILITY
+    range_start = 0
+    range_end = 10
+    default = 5
+
+
+class ReachSkullRunChecks(Choice):
+    """
+    EXPERIMENTAL (see reach_enabled). Skull-run checks: finish a Reach mission with a given skull switched on from the start (it must still be on at
+    the win). Reach has no skull pickups, so these are the skull locations.
+
+    off:                 no skull-run checks.
+    any_mission:         14 checks, one per skull: the first time that skull is on in any won pool mission.
+    per_mission_scoring: 90 checks: each of the ten scoring skulls in each of the nine pool missions.
+    per_mission_all:     126 checks: each of the 14 skulls in each of the nine pool missions.
+
+    A skull's check needs that skull's item when reach_skullsanity locks the skull off (non_scoring: the four non scoring; inverted: all).
+    Lone Wolf, Credits and Noble Actual never count.
+    """
+    display_name = "Halo: Reach Skull-Run Checks"
+    visibility = _H2_VISIBILITY
+    option_off = 0
+    option_any_mission = 1
+    option_per_mission_scoring = 2
+    option_per_mission_all = 3
+    default = 1
 
 
 class OdstBeaconChecks(Toggle):
@@ -431,6 +488,9 @@ class MCCOptions(PerGameCommonOptions):
     # Halo: Reach (8.REACH.A): after every older game option (before death_link), so no older option's roll changes (QA m2)
     reach_enabled: ReachEnabled
     reach_final_mission: ReachFinalMission
+    reach_skullsanity: ReachSkullSanity
+    reach_skulls_required: ReachSkullsRequired
+    reach_skull_run_checks: ReachSkullRunChecks
     # AP's standard toggle (ADR-008): every supported game (CE, Halo 2, Halo 3, ODST, Reach), not in co-op. Needs a launcher >= 1.2.11, and >= 1.2.13
     # when Halo 2 / Halo 3 / ODST is enabled (the world requires it of the client; Reach joins the rule when it gets an enabled option)
     death_link: DeathLink

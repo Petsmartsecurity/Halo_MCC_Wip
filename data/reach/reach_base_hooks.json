@@ -127,6 +127,18 @@
    "rva": "0x3ac338",
    "tokens": 85,
    "sig": "48 89 5C 24 10 48 89 6C 24 18 48 89 74 24 20 57 48 83 EC 60 48 8B 05 ? ? ? ? 48 33 C4 48 89 44 24 50 48 8B F9 E8 ? ? ? ? 84 C0 0F 84 ? ? ? ? 8B 0D ? ? ? ? 65 48 8B 04 25 58 00 00 00 BE 48 00 00 00 48 8B 04 C8 48 8B 34 06 8B 9E E8 14 00 00"
+  },
+  {
+   "name": "skull_apply",
+   "rva": "0x57174",
+   "tokens": 59,
+   "sig": "48 8B C4 48 89 58 08 48 89 68 10 48 89 70 18 48 89 78 20 41 54 41 56 41 57 48 83 EC 20 8B 15 ? ? ? ? 48 8B E9 65 48 8B 04 25 58 00 00 00 41 B8 A0 EA 01 00 41 BF 48 00 00 00"
+  },
+  {
+   "name": "skull_enable",
+   "rva": "0x1b83a0",
+   "tokens": 58,
+   "sig": "40 53 48 83 EC 20 48 0F BF C1 8B DA 45 8A C8 48 8D 0D ? ? ? ? 48 8B 0C C1 0F B7 51 38 4C 8D 41 3A 8B CB E8 ? ? ? ? 4C 8B C0 48 85 C0 74 ? 83 38 28 41 BB C8 EA 01 00"
   }
  ],
  "anchors": [
@@ -208,5 +220,5 @@
   "packet": "0x3a4097",
   "game_ending": "0x7bad0"
  },
- "note": "Generated 2026-12-02 by step 8.REACH.O from docs/research/reach-base-hooks.md section 3.1 / 4 (+ three extra functions for the struct-constant byte checks and the script-path evaluate: won_evaluate, game_difficulty_get, game_type_reader). engine_slot2_start is info only (not scanned by the DLL). Signatures: sigscan-unique on the installed build (size above); anchors: RIP-relative operand of fn+off; callsites: direct call fn+call_off, return address ret. won_callers lists every direct caller of game_won_impl (return addresses; only 0x1b0851 is a mission completion). Since 2026-12-06 the HOOKED game_won is the evaluate won_evaluate (0x1b0810, indirect callers only); game_won_impl is an unhooked anchor (docs/stage-reports/reach-crash-audit.md F1/F2). Read by tests/test_reach_base_hooks.py."
+ "note": "Generated 2026-12-02 by step 8.REACH.O from docs/research/reach-base-hooks.md section 3.1 / 4 (+ three extra functions for the struct-constant byte checks and the script-path evaluate: won_evaluate, game_difficulty_get, game_type_reader). engine_slot2_start is info only (not scanned by the DLL). Signatures: sigscan-unique on the installed build (size above); anchors: RIP-relative operand of fn+off; callsites: direct call fn+call_off, return address ret. won_callers lists every direct caller of game_won_impl (return addresses; only 0x1b0851 is a mission completion). Since 2026-12-06 the HOOKED game_won is the evaluate won_evaluate (0x1b0810, indirect callers only); game_won_impl is an unhooked anchor (docs/stage-reports/reach-crash-audit.md F1/F2). Read by tests/test_reach_base_hooks.py. 8.REACH.SK2/SK4 added skull_apply (0x57174, unhooked anchor: its bytes pin the options+0x1D8 -> G+0x1EAC8 layout the skull lock writes, reach-skulls.md 2.1) and skull_enable (0x1b83a0, the hs evaluate, HOOKED log-only: ev=skull_enable); both sigscan-unique."
 }

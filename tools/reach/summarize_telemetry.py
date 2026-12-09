@@ -23,6 +23,14 @@ FIREFIGHT = 'firefight'   # the block of every non-campaign run
 CAMPAIGN_GTYPE = '3'
 
 
+def _hex(v):
+    """A hex u64 field of the skull lines ("-" or missing = unreadable) -> int or None."""
+    try:
+        return int(v, 16) if v not in (None, '-') else None
+    except ValueError:
+        return None
+
+
 def load_events(paths):
     for src, path in enumerate(paths):
         for line in pathlib.Path(path).read_text(encoding='utf-8', errors='replace').splitlines():
@@ -193,6 +201,32 @@ def summarize(events, tables=None):
     for b in res['missions'].values():
         for k in ('kills', 'script_kills', 'erases'):
             b[k] = dict(b[k].most_common())
+    sk = res['skulls'] = {'starts': [], 'enables': [], 'wins': [], 'single_bit': {}}
+    for e in events:
+        ev = e.get('ev')
+        if ev == 'skullstart':   # SK2 F1 / F2 / F2b and the SK4 lock outcome (one line per game_start)
+            opts, new, post, cp, pre = (_hex(e.get(k)) for k in ('skullopts', 'skull_new', 'gskull_post', 'gcopy', 'gskull_pre'))
+            sk['starts'].append({k: e.get(k) for k in ('kind', 'map', 'force', 'tier', 'items', 'layout', 'skullopts', 'skull_new', 'gskull_pre', 'gskull_post', 'gcopy')})
+            if opts and opts & (opts - 1) == 0:   # exactly one skull on in the menu: that bit is the MCC menu -> options layout of the skull being tested (R1 / R2)
+                sk['single_bit'].setdefault(str(opts.bit_length() - 1), []).append(e.get('map'))
+            want = new if new is not None else opts   # the apply is an assignment (R2): G holds what the options carried into the original
+            if post is not None and want is not None and post != want:
+                flag(f'skull start map={e.get("map")}: G+0x1EAC8 {e.get("gskull_post")} != the options we started with {want:x} (the apply is not a plain copy: R2)')
+            if post is not None and cp is not None and post != cp:
+                flag(f'skull start map={e.get("map")}: the second copy G+0x1E8 {e.get("gcopy")} != G+0x1EAC8 {e.get("gskull_post")} (QA SK0 m2)')
+            if e.get('force') not in (None, 'none', 'written', 'logonly'):
+                flag(f'skull lock map={e.get("map")}: nothing written, reason {e.get("force")}')
+            if e.get('force') == 'written' and new is not None and post is not None and post != new:
+                flag(f'skull lock map={e.get("map")}: wrote {e.get("skull_new")} but the game started with {e.get("gskull_post")}')
+        elif ev == 'skull_enable':   # SK2 F3: before ^ after is the bit that changed
+            b, a = _hex(e.get('before')), _hex(e.get('after'))
+            sk['enables'].append({'fn': e.get('fn'), 'map': e.get('map'), 'before': e.get('before'), 'after': e.get('after'),
+                                  'changed': f'{b ^ a:x}' if b is not None and a is not None else '-'})
+        elif ev == 'skullwin':   # SK2 F4b: the run-check rule S & W on a real win
+            s, w, a = (_hex(e.get(k)) for k in ('skull_start', 'skull_win', 'skull_and'))
+            sk['wins'].append({k: e.get(k) for k in ('map', 'counts', 'sent', 'run', 'runsent', 'on', 'skull_start', 'skull_win', 'skull_and', 'diffG', 'gtype')})
+            if None not in (s, w, a) and (s & w) != a:
+                flag(f'skullwin map={e.get("map")}: skull_and {e.get("skull_and")} != skull_start & skull_win')
     shell = collections.Counter(e.get('msg') for e in events if e.get('ev') == 'shell')
     res['shell'] = dict(sorted(shell.items(), key=lambda kv: (kv[0] is None, kv[0])))
     return res
@@ -221,6 +255,15 @@ def render(res):
                 L.append(f'  {k} (lines {sum(b[k].values())}{total}): ' + ', '.join(f'{n} x{c}' for n, c in b[k].items()))
         if b['unknown_deaths']:
             L.append(f"  unknown-kind deaths: {b['unknown_deaths']}")
+    sk = res.get('skulls', {})
+    for s in sk.get('starts', []):
+        L.append('skull start: ' + ' '.join(f'{k}={v}' for k, v in s.items()))
+    if sk.get('single_bit'):
+        L.append('single-skull starts (set bit of options+0x1D8 -> maps): ' + ', '.join(f'bit {b}: {m}' for b, m in sorted(sk['single_bit'].items(), key=lambda kv: int(kv[0]))))
+    for s in sk.get('enables', []):
+        L.append('skull_enable: ' + ' '.join(f'{k}={v}' for k, v in s.items()))
+    for s in sk.get('wins', []):
+        L.append('skull win: ' + ' '.join(f'{k}={v}' for k, v in s.items()))
     if res['shell']:
         L.append('shell message lines by id: ' + ', '.join(f'{k}x{v}' for k, v in res['shell'].items()))
     L.append('anomalies: ' + ('none' if not res['anomalies'] else ''))

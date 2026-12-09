@@ -100,6 +100,10 @@ class MCCWorld(World):
             # likewise only with Reach on (8.REACH.A); "" = its final is not the goal (one_final)
             data["reach_enabled"] = 1
             data["reach_final_mission"] = self.reach_final_mission
+            # skull items / skull-run checks (8.REACH.SK3): only with Reach on, so every other seed's slot_data is unchanged (the goldens)
+            data["reach_skullsanity"] = self.options.reach_skullsanity.value
+            data["reach_skulls_required"] = self.options.reach_skulls_required.value
+            data["reach_skull_run_checks"] = self.options.reach_skull_run_checks.value
         if self.options.death_link:
             # likewise only with DeathLink on (ADR-008), so every other seed's slot_data stays exactly what it was (the goldens)
             data["death_link"] = 1

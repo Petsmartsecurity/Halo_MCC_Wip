@@ -2,6 +2,8 @@
 #include "data/h2_map.h"
 #include "shared/h3_map.h"
 #include "shared/reach_map.h"
+#include "shared/reach_skull_map.h"
+#include "shared/reach_skull_wire.h"
 
 #include <algorithm>
 
@@ -162,6 +164,9 @@ namespace haloap {
         m_h2Final = Str(d, "h2_final_mission").value_or("");
         m_h3Final = Str(d, "h3_final_mission").value_or("");
         m_reachFinal = Str(d, "reach_final_mission").value_or("");
+        m_reachSkullKnown = d.is_object() && d.find("reach_skullsanity") != d.end();
+        m_reachSkullTier = static_cast<int>(std::clamp<int64_t>(Int(d, "reach_skullsanity", 0), 0, 3));
+        m_reachRunMode = static_cast<int>(std::clamp<int64_t>(Int(d, "reach_skull_run_checks", 0), 0, 3));
         // A missing goal_mode (a seed from before 6.G) is per_game. m_mode is set before FinalIndex is used below.
         const int64_t mode = Int(d, "goal_mode", 0);
         m_mode = mode == 0 ? GoalMode::PerGame : mode == 1 ? GoalMode::OneFinal : GoalMode::Unknown;
@@ -226,7 +231,28 @@ namespace haloap {
         if (!m_reach) return { "REACH_OFF:" };
         std::set<int> done;
         for (const auto& m : kReachMissions) if (!m.cutscene && checked.count(m.id)) done.insert(m.n);
-        return { "REACH_COMPLETED:" + Join(done), "REACH_FINAL:" + std::to_string(std::max(0, FinalIndex(Game::Reach))) };
+        std::vector<std::string> out;
+        if (m_reachSkullKnown) out.push_back(ReachSkullsMessage(m_reachSkullTier, m_reachRunMode));   // before the lock goes live
+        out.push_back("REACH_COMPLETED:" + Join(done));
+        out.push_back("REACH_FINAL:" + std::to_string(std::max(0, FinalIndex(Game::Reach))));
+        return out;
+    }
+
+    std::vector<int64_t> GameProgress::ReachSkullRunIds(const std::string& missionCode, const std::vector<int>& indices) const {
+        std::vector<int64_t> out;
+        if (!m_reach || m_reachRunMode < 1) return out;
+        const auto mission = ByCode(missionCode);
+        if (!mission || mission->game != Game::Reach) return out;
+        for (int i : indices) {
+            const ReachSkullRow* row = nullptr;
+            for (const auto& r : kReachSkulls) if (r.index == i) row = &r;
+            if (!row) continue;
+            int64_t id = 0;
+            if (m_reachRunMode == 1) id = row->runId;
+            else if (m_reachRunMode == 3 || row->scoring) id = mission->id + 100 + row->index;
+            if (id && std::find(out.begin(), out.end(), id) == out.end()) out.push_back(id);
+        }
+        return out;
     }
 
     std::vector<std::string> GameProgress::DllMessages(const std::set<int64_t>& checked) const {

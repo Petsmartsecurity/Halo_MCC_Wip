@@ -22,9 +22,9 @@ PATTERNS = {'kStartPattern': 'game_start', 'kChangePattern': 'change_immediate',
             'kDeletePattern': 'actor_delete', 'kSegmentPattern': 'segment_impl', 'kResetMapPattern': 'reset_map',
             'kUpdatePattern': 'change_update', 'kCkptPattern': 'checkpoint_apply', 'kMenuPattern': 'return_to_menu',
             'kGlobalsPattern': 'globals_valid', 'kUnitDiePattern': 'unit_die', 'kAiKillPattern': 'ai_kill_actor',
-            'kWonImplPattern': 'game_won_impl'}
+            'kWonImplPattern': 'game_won_impl', 'kSkullEnablePattern': 'skull_enable', 'kSkullApplyPattern': 'skull_apply'}
 HOOK_DETOURS = ['DetourStart', 'DetourChange', 'DetourRevert', 'DetourRestart', 'DetourWon', 'DetourTitle', 'DetourShell', 'DetourDied',
-                'DetourDelete', 'DetourSegment']
+                'DetourDelete', 'DetourSegment', 'DetourSkullEnable']
 
 
 def source_pattern(name):
@@ -35,12 +35,12 @@ def source_pattern(name):
 
 class Source(unittest.TestCase):
     def test_plan_counts(self):
-        # research section 9: 10 hooks (game_won = the script evaluate since 2026-12-06); 7 anchors + the unhooked game_won_impl anchor = 18 scanned patterns,
-        # under the caps of 16 hooks / 24 patterns. engine_slot2_start is info only (json, not in the source).
-        self.assertEqual(len(PATTERNS), 18)
-        self.assertEqual(len(HOOK_DETOURS), 10)
+        # research section 9: 10 hooks (game_won = the script evaluate since 2026-12-06) + unit_die (DL5d) + skull_enable (SK2) = 12; 7 anchors + the unhooked game_won_impl
+        # and skull_apply (SK4) anchors = 20 scanned patterns, under the caps of 16 hooks / 24 patterns. engine_slot2_start is info only (json, not in the source).
+        self.assertEqual(len(PATTERNS), 20)
+        self.assertEqual(len(HOOK_DETOURS), 11)   # + DetourUnitDie (checked in the DeathLink tests)
         self.assertIn('engine_slot2_start', FN)
-        self.assertEqual(len(DATA['functions']), 18 + 3)   # the 18 research lines + won_evaluate, game_difficulty_get, game_type_reader
+        self.assertEqual(len(DATA['functions']), 18 + 3 + 2)   # the 18 research lines + won_evaluate, game_difficulty_get, game_type_reader + skull_apply, skull_enable
         self.assertNotIn('engine_slot2_start', SRC)
         self.assertIn('static_assert(P_COUNT <= obs::kMaxPatterns && kHookCount <= obs::kMaxHooks', SRC)
 
@@ -78,6 +78,9 @@ class ObserveOnly(unittest.TestCase):
     def test_no_store_through_a_game_pointer(self):
         self.assertNotRegex(SRC, r'\*\s*reinterpret_cast<(?:int|uint|char|float)\w*\*>\([^)]*\)\s*=[^=]')
         self.assertNotRegex(SRC, r'\bmemcpy\(\s*(?:const_cast|reinterpret_cast)')
+        # the ONE write (8.REACH.SK4): a volatile u64 store inside WriteSkullMask, reached only from ForceSkulls (see SkullLock below)
+        self.assertEqual(len(re.findall(r'reinterpret_cast<volatile uint64_t\*>', SRC)), 1)
+        self.assertEqual(len(re.findall(r'\*p = ', SRC)), 2)   # the value, and the restore after a failed read-back
 
     def test_all_hooks_go_through_the_observer(self):
         self.assertNotIn('MH_CreateHook', SRC)
@@ -90,7 +93,7 @@ class ObserveOnly(unittest.TestCase):
         for needle in ('SeedOn()', 'g_gate.OnChange', 'g_gate.OnStart', 'g_gate.OnWon', 'g_gate.Suppressed()', 'GetMissionAccess()', 'gen3::FindByMap'):
             self.assertIn(needle, SRC, needle)
         # the three launcher checks are sent from one helper each, and each helper's caller is gated
-        self.assertEqual(SRC.count('g_obs.SendRaw('), 3)   # MISSION_LOAD, MISSION_COMPLETE, REACH_CHAPTER: one helper each
+        self.assertEqual(SRC.count('g_obs.SendRaw('), 4)   # MISSION_LOAD, MISSION_COMPLETE, REACH_CHAPTER, REACH_SKULL_RUN: one helper each
         self.assertIn('if (suppressed || !gateOk || !s.ok || s.camp != kTraits.campaign || !SeedOn()) return;', SRC)
         self.assertIn('const bool arm = wrow && gen3::IsPool(*wrow) && SeedOn() && c.counts;', SRC)
         self.assertIn('const bool send = due && gate.ok() && !suppressed && trow && gen3::IsPool(*trow) && SeedOn()', SRC)
@@ -100,7 +103,7 @@ class ObserveOnly(unittest.TestCase):
 
     def test_forwarding_detours_pass_all_four_registers_and_return_the_result(self):
         for d, pat in (('DetourRevert', 'P_REVERT'), ('DetourRestart', 'P_RESTART'), ('DetourWon', 'P_WON'), ('DetourTitle', 'P_TITLE'),
-                       ('DetourSegment', 'P_SEGMENT')):
+                       ('DetourSegment', 'P_SEGMENT'), ('DetourSkullEnable', 'P_SKULL_ENABLE')):
             self.assertRegex(SRC, r'uint64_t %s\(uint64_t a1, uint64_t a2, uint64_t a3, uint64_t a4\)' % d)
             self.assertRegex(self.body(d), r'return Orig<Fn4>\(%s\)\(a1, a2, a3, a4\);|const uint64_t r = Orig<Fn4>\(%s\)\(a1, a2, a3, a4\);' % (pat, pat))
         self.assertIn('return r;', self.body('DetourWon'))
@@ -112,7 +115,7 @@ class ObserveOnly(unittest.TestCase):
         for d, call in calls.items():
             self.assertEqual(self.body(d).count('Orig<'), 2 if d == 'DetourChange' else 1, d)   # change: the NULL refusal path and the normal path
             self.assertIn(call, self.body(d), d)
-        for d in ('DetourRevert', 'DetourRestart', 'DetourWon', 'DetourTitle', 'DetourSegment'):
+        for d in ('DetourRevert', 'DetourRestart', 'DetourWon', 'DetourTitle', 'DetourSegment', 'DetourSkullEnable'):
             self.assertEqual(self.body(d).count('(a1, a2, a3, a4)'), 1, d)
         self.assertEqual(self.body('DetourDelete').count('(a1, a2, a3, a4)'), 3)   # one per path, never two on the same path
 
@@ -161,6 +164,88 @@ class ObserveOnly(unittest.TestCase):
             self.assertIn('NewMsg(%s)' % ev, SRC)
 
 
+class SkullLock(unittest.TestCase):
+    """8.REACH.SK4 (QA 8.REACH.SK0 M1/M2/M3): the skull lock is the only write to game memory; it is options-gated, fail-safe and switchable."""
+
+    def body(self, name):
+        m = re.search(r'\w+ %s\([^)]*\)\s*\{(.*?)\n        \}' % name, SRC, re.S)
+        self.assertTrue(m, name)
+        return m.group(1)
+
+    def test_write_is_before_the_original_and_from_the_options_only(self):
+        b = self.body('DetourStart')
+        self.assertLess(b.index('ForceSkulls(opts, s)'), b.index('Orig<StartFn>(P_START)(opts)'))   # skull_apply copies options+0x1D8 into G inside the original
+        self.assertEqual(SRC.count('WriteSkullMask('), 2)   # the definition and the one call
+        f = self.body('ForceSkulls')
+        self.assertIn('WriteSkullMask(opts, f.after)', f)
+        for needle in ('s.mode', 's.camp', 's.map', 's.gtype', 'gen3::IsPool', 'GetMissionAccess().Allowed', 'g_skullLayoutOk', 'GetReachSkulls()'):
+            self.assertIn(needle, f + SRC.split('SkullForce ForceSkulls')[0][-400:], needle)
+        self.assertNotIn('ReadGlobals', f)        # M1: never the globals (they hold the previous game before the original runs)
+        self.assertNotIn('GateOf', f)
+        w = self.body('WriteSkullMask')
+        self.assertIn('static_cast<uint8_t*>(opts) + kOptsSkull', w)
+        self.assertIn('if (*p == value) return true;', w)   # read back; restored when it differs
+        self.assertIn('__except', w)
+
+    def test_layout_is_verified_at_attach_and_fails_closed(self):
+        self.assertIn('d->skullLayoutOk = VerifySkullLayout(a[P_SKULL_APPLY])', SRC)
+        self.assertIn('g_skullLayoutOk = false', SRC.split('void ClearAnchors()')[1].split('\n        }')[0])
+        self.assertIn('0x48, 0x8B, 0x85, 0xD8, 0x01, 0x00, 0x00, 0x48, 0x89, 0x87, 0xC8, 0xEA, 0x01, 0x00', SRC)
+        self.assertIn('constexpr int kOptsSkull = 0x1D8, kOptsGType = 0x14D8, kGSkull = 0x1EAC8, kGSkullCopy = 0x1E8;', SRC)
+
+    def test_run_check_reads_and_sends(self):
+        b = self.body('DetourWon')
+        self.assertIn('reachskull::RunIndices(S, pre.skull, runIdx)', b)   # S & W: W read before the original, S taken after game_start
+        self.assertIn('if (sent && ok && runN > 0 && GetReachSkulls().RunChecksOn())', b)
+        self.assertIn('SendSkullRunCheck(*wrow, runIdx, runN)', b)   # only with a sent MISSION_COMPLETE (pool, unlocked, first, script)
+        self.assertIn('g_skullStart.store(g.skullOk ? g.skull : 0', self.body('DetourStart'))
+        self.assertGreater(self.body('DetourStart').index('g_skullStart.store'), self.body('DetourStart').index('Orig<StartFn>(P_START)(opts)'))
+
+    def test_observe_fields(self):
+        s = self.body('DetourStart')
+        for needle in ('"skullstart"', 'skullopts=%s', 'gskull_pre=%s', 'gskull_post=%s', 'gcopy=%s', 'skull_new=%s'):   # F1, F2, F2b
+            self.assertIn(needle, s)
+        for d in ('DetourChange', 'DetourRevert', 'DetourRestart', 'DetourWon'):
+            self.assertIn('AddSkull(', self.body(d), d)   # F4
+        w = self.body('DetourWon')
+        for needle in ('"skullwin"', 'skull_start=%s skull_win=%s skull_and=%s', 'diffG=%d'):   # F4b
+            self.assertIn(needle, w)
+        e = self.body('DetourSkullEnable')   # F3
+        for needle in ('"skull_enable"', 'before=%s after=%s'):
+            self.assertIn(needle, e)
+
+    def test_logic_and_wire_are_pure(self):
+        for f in ('reach_skull_logic.h',):
+            t = (HOOKS / f).read_text(encoding='utf-8')
+            for needle in ('windows.h', 'MH_', 'GetModuleHandle', '__try'):
+                self.assertNotIn(needle, t)
+        wire = (ROOT / 'mcc-ap' / 'HaloAP_Shared' / 'shared' / 'reach_skull_wire.h').read_text(encoding='utf-8')
+        self.assertNotIn('windows.h', wire)
+
+    def test_launcher_and_pipe_wiring(self):
+        pc = (ROOT / 'mcc-ap' / 'HaloAP_DLL' / 'pipe_client.cpp').read_text(encoding='utf-8')
+        self.assertIn('ParseReachSkulls(message.c_str(), &tier, &run)', pc)
+        self.assertIn('ParseReachSkullSwitch(message.c_str(), &force, &runs)', pc)
+        ih = (ROOT / 'mcc-ap' / 'HaloAP_DLL' / 'item_handler.cpp').read_text(encoding='utf-8')
+        self.assertIn('GetReachSkulls().AddItem(bit)', ih)
+        self.assertLess(ih.index('GetReachSkulls().AddItem(bit)'), ih.index('GetMissionAccess().AddItem(itemID)'))
+        main = (ROOT / 'mcc-ap' / 'HaloAP_launcher' / 'main.cpp').read_text(encoding='utf-8')
+        self.assertIn('haloap::kReachSkullForceKey', main)
+        self.assertIn('ReachSkullSwitchMessage(force, runs)', main)
+        br = (ROOT / 'mcc-ap' / 'HaloAP_launcher' / 'ap_bridge.cpp').read_text(encoding='utf-8')
+        self.assertIn('ReachSkullRunIds(run.code, run.indices)', br)
+        # 288c144: CE's MCC-wide mask writer stays skipped while Reach (or any non-CE game) is loaded; the Reach lock never goes through it
+        dm = (ROOT / 'mcc-ap' / 'HaloAP_DLL' / 'dllmain.cpp').read_text(encoding='utf-8')
+        self.assertIn('!GetModuleHandleA("haloreach.dll")', dm)
+
+    def test_skull_table_matches_the_json(self):
+        doc = json.loads((ROOT / 'data' / 'reach' / 'skulls.json').read_text())
+        hdr = (ROOT / 'mcc-ap' / 'HaloAP_Shared' / 'shared' / 'reach_skull_map.h').read_text(encoding='utf-8')
+        rows = re.findall(r'\{(\d+), (\d+), (\d+), (true|false), (\d+)LL, "([^"]+)"\}', hdr)
+        self.assertEqual([(int(i), int(b), int(e), s == 'true', int(r), n) for i, b, e, s, r, n in rows],
+                         [(s['i'], s['bit'], s['engine'], s['scoring'], s['run_id'], s['name']) for s in doc['skulls']])
+
+
 class Wiring(unittest.TestCase):
     def test_worker_ticks_and_uninstalls_it(self):
         main = (ROOT / 'mcc-ap' / 'HaloAP_DLL' / 'dllmain.cpp').read_text(encoding='utf-8')
@@ -207,6 +292,16 @@ class Installed(unittest.TestCase):
 
     def test_binary_is_the_researched_build(self):
         self.assertEqual(len(self.d), DATA['size'])
+
+    def test_skull_layout_bytes_and_bounds(self):
+        # the skull lock's whole layout assumption, from the file bytes: skull_apply+0xBD = mov rax,[rbp+0x1D8]; mov [rdi+0x1EAC8],rax; the hs evaluate bounds the id at 0x28
+        o = rva2off(self.d, I(FN['skull_apply']['rva']) + 0xBD)
+        self.assertEqual(self.d[o:o + 14].hex(), '488b85d801000048898 7c8ea0100'.replace(' ', ''))
+        e = rva2off(self.d, I(FN['skull_enable']['rva']))
+        self.assertIn(bytes.fromhex('83 38 28 41 BB C8 EA 01 00'.replace(' ', '')), self.d[e:e + 0x60])
+        import check_hooks
+        img = check_hooks.Image(self.d)
+        self.assertEqual(img.callers_of(I(FN['skull_enable']['rva'])), [])   # HS function table only: the full ABI holds for the detour
 
     def test_signatures_unique_at_rva(self):
         for f in DATA['functions']:

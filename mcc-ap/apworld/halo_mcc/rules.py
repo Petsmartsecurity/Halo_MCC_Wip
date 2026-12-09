@@ -1,7 +1,10 @@
 from .data.levels import LEVEL_DATA
 from rule_builder.rules import *
 from .data.skulls import GAME_SKULLS
-from .items import H2_SKULL_SCORING
+from .items import H2_SKULL_SCORING, REACH_SKULL_SCORING
+from .locations import REACH_MISSION_SKULL_RUNS
+from .data.reach_skull_data import REACH_SKULL_RUNS
+from .data.skulls import NON_SCORING
 from .games import ODST_HUB
 from .data.halo3odst_location_data import ODST_BEACONS, ODST_AUDIO_LOGS
 from .mcc_options import SkullSanity
@@ -55,8 +58,52 @@ def set_rules(world):
                 world.set_rule(world.get_location(f"{level} Complete"),
                                HasFromListUnique(*H2_SKULL_SCORING, count=world.options.h2_skulls_required.value))
 
+    if world.options.reach_enabled:
+        set_reach_rules(world)
+
     if world.options.odst_enabled:
         set_odst_rules(world)
+
+
+def set_reach_rules(world):
+    """Halo: Reach skull logic (QUESTIONS #23, #28 B, #30). With reach_skullsanity all, a Reach mission's completion needs reach_skulls_required of the
+    scoring skull items (the final mission included only through its entrance, like CE / H2). A skull-run check needs the skull's item iff the tier locks
+    the skull off (non_scoring / all: the four 1.00x skulls; inverted: all 14), the Access of its mission (per-mission modes: the mission's region) or of
+    any non-final Reach mission (any_mission: placed in Menu), and, under tier all, the same required-skulls count as the completion it rides on."""
+    tier = world.options.reach_skullsanity.value
+    required = world.options.reach_skulls_required.value
+    count_rule = HasFromListUnique(*REACH_SKULL_SCORING, count=required) if tier == SkullSanity.option_all and required else None
+    if tier == SkullSanity.option_all:
+        for level, data in LEVEL_DATA.items():
+            if data.game == "REACH" and level != world.finals["REACH"]:
+                world.set_rule(world.get_location(f"{level} Complete"), HasFromListUnique(*REACH_SKULL_SCORING, count=required))
+
+    def locked_off(skull):
+        return tier == SkullSanity.option_inverted or (tier >= SkullSanity.option_non_scoring and skull in NON_SCORING)
+
+    def rule_for(skull, base):
+        rule = base
+        if locked_off(skull):
+            rule = Has(f"{skull} Skull (Halo Reach)") if rule is None else rule & Has(f"{skull} Skull (Halo Reach)")
+        if count_rule is not None:
+            rule = count_rule if rule is None else rule & count_rule
+        return rule
+
+    runs = world.options.reach_skull_run_checks.value
+    if runs == 1:
+        access = HasAny(*[f"{m} Access" for m in world.pools["REACH"]])
+        for name, (_i, _id, skull) in REACH_SKULL_RUNS.items():
+            world.set_rule(world.get_location(name), rule_for(skull, access))
+    elif runs in (2, 3):
+        for name, (level, _id, skull, scoring) in REACH_MISSION_SKULL_RUNS.items():
+            if runs == 3 or scoring:
+                # the final mission's own win is gated by its entrance; only the other missions carry the required-skulls count
+                if level == world.finals["REACH"]:
+                    loc_rule = Has(f"{skull} Skull (Halo Reach)") if locked_off(skull) else None
+                else:
+                    loc_rule = rule_for(skull, None)
+                if loc_rule is not None:
+                    world.set_rule(world.get_location(name), loc_rule)
 
 
 def _gate(world, level):

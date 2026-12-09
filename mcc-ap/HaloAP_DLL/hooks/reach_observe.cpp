@@ -1,5 +1,6 @@
 #include "reach_observe.h"
 #include "reach_observe_logic.h"
+#include "reach_skull_logic.h"
 #include "gen3_lock_logic.h"
 #include "module_observer.h"
 #include "gen3_post.h"
@@ -58,7 +59,16 @@ namespace haloap {
         // data_mine_set_mission_segment impl(const char* name).
         const char* kSegmentPattern =
             "4C 8B DC 49 89 5B 10 49 89 6B 18 49 89 73 20 57 41 54 41 55 41 56 41 57 48 83 EC 70 48 8B 05 ? ? ? ? 48 33 C4 48 89 44 24 68 4C";
+        // hs `skull_enable(skull, bool)` EVALUATE (short fn CX, u32 args EDX, bool R8B): HOOKED log-only (SK2 F3: before / after of the skull mask). Reached only
+        // through the HS function table, so the full x64 ABI holds for the detour.
+        const char* kSkullEnablePattern =
+            "40 53 48 83 EC 20 48 0F BF C1 8B DA 45 8A C8 48 8D 0D ? ? ? ? 48 8B 0C C1 0F B7 51 38 4C 8D 41 3A 8B CB E8 ? ? ? ? 4C 8B C0 48 85 C0 74 ? "
+            "83 38 28 41 BB C8 EA 01 00";
         // ---- not hooked: anchors only ----
+        // skull_apply(game_options*) (anchor, SK4): its bytes at +0xBD (`mov rax,[rbp+0x1D8]; mov [rdi+0x1EAC8],rax`) pin the options -> globals skull layout the lock writes.
+        const char* kSkullApplyPattern =
+            "48 8B C4 48 89 58 08 48 89 68 10 48 89 70 18 48 89 78 20 41 54 41 56 41 57 48 83 EC 20 8B 15 ? ? ? ? 48 8B E9 65 48 8B 04 25 58 00 00 00 "
+            "41 B8 A0 EA 01 00 41 BF 48 00 00 00";
         // reset_map(char, char): its call to game_start is the map-reset return address; also holds the scenario tag pointer load.
         const char* kResetMapPattern =
             "40 55 41 56 41 57 48 8D AC 24 F0 15 FE FF B8 10 EB 01 00 E8 ? ? ? ? 48 2B E0 48 C7 44 24 60 FE FF FF FF 48 89 9C 24 30 EB 01 00";
@@ -106,6 +116,11 @@ namespace haloap {
                       kOptsZoneSet = 0x148, kOptsRawA = 0x14C, kOptsRawB = 0x1D0, kOptsDifficulty = 0x1D4;
         constexpr int kRawADwords = 2, kRawBDwords = 7;  // opts +0x14C..+0x150 and +0x1D0..+0x1E8, logged raw (insertion point / difficulty layout is R)
         constexpr int kTlsGlobals = 0x48, kTlsActors = 0x08, kDataArrayElems = 0x50, kTlsChapter = 0x5B0, kChapterStore = 0x16C;
+        // Skull mask (reach-skulls.md 2.1 / 2.3): options + 0x1D8 is assigned into G + 0x1EAC8 by skull_apply (the memcpy also leaves a copy at G + 0x1E8); the options
+        // game type at +0x14D8 becomes G + 0x14E8 through the same memcpy. kSkullApplyStoreOff = the `48 8B 85 D8 01 00 00 48 89 87 C8 EA 01 00` load / store inside skull_apply.
+        constexpr int kOptsSkull = 0x1D8, kOptsGType = 0x14D8, kGSkull = 0x1EAC8, kGSkullCopy = 0x1E8;
+        constexpr size_t kSkullApplyStoreOff = 0xBD;
+        constexpr uint8_t kSkullApplyStore[] = { 0x48, 0x8B, 0x85, 0xD8, 0x01, 0x00, 0x00, 0x48, 0x89, 0x87, 0xC8, 0xEA, 0x01, 0x00 };
         constexpr int kGMode = 0x10, kGMode2 = 0x11, kGType = 0x14E8, kGOpts = 0x10, kGDifficulty = 0x1E4, kGActive = 0x1EAB0, kGWon = 0x1EAB8,
                       kGLost = 0x1EAB9, kGWinTime = 0x1EABC, kGWonMark = 0x1EAC0;
         constexpr int kScnCampaign = 0x0C, kScnMapId = 0x10;
@@ -116,17 +131,17 @@ namespace haloap {
         constexpr uint32_t kWonRepeatLogCap = 4;
 
         // ---- hook table (order of enum, kPatName, kPatText and kDetours must agree: the hook-symbols gate and tests/test_reach_base_hooks.py check the source) ----
-        enum Pat { P_START, P_CHANGE, P_REVERT, P_RESTART, P_WON, P_TITLE, P_SHELL, P_DIED, P_DELETE, P_SEGMENT, P_UNIT_DIE,
-                   P_RESET_MAP, P_UPDATE, P_CKPT, P_MENU, P_GLOBALS, P_AI_KILL, P_WON_IMPL, P_COUNT };
-        constexpr int kHookCount = P_RESET_MAP;  // the first eleven patterns are hook targets (unit_die since DL5d: the player's death)
+        enum Pat { P_START, P_CHANGE, P_REVERT, P_RESTART, P_WON, P_TITLE, P_SHELL, P_DIED, P_DELETE, P_SEGMENT, P_UNIT_DIE, P_SKULL_ENABLE,
+                   P_RESET_MAP, P_UPDATE, P_CKPT, P_MENU, P_GLOBALS, P_AI_KILL, P_WON_IMPL, P_SKULL_APPLY, P_COUNT };
+        constexpr int kHookCount = P_RESET_MAP;  // the first twelve patterns are hook targets (unit_die since DL5d: the player's death; skull_enable since SK2)
         const char* const kPatName[P_COUNT] = { "game_start", "change_immediate", "revert", "restart", "game_won", "title",
-                                                "shell_msg", "actor_died", "actor_delete", "segment", "unit_die", "reset_map", "change_update",
+                                                "shell_msg", "actor_died", "actor_delete", "segment", "unit_die", "skull_enable", "reset_map", "change_update",
                                                 "checkpoint_apply", "return_to_menu", "globals_valid", "ai_kill",
-                                                "won_impl" };
+                                                "won_impl", "skull_apply" };
         const char** const kPatText[P_COUNT] = { &kStartPattern, &kChangePattern, &kRevertPattern, &kRestartPattern, &kWonPattern,
                                                  &kTitlePattern, &kShellPattern, &kDiedPattern, &kDeletePattern, &kSegmentPattern, &kUnitDiePattern,
-                                                 &kResetMapPattern, &kUpdatePattern, &kCkptPattern, &kMenuPattern, &kGlobalsPattern,
-                                                 &kAiKillPattern, &kWonImplPattern };
+                                                 &kSkullEnablePattern, &kResetMapPattern, &kUpdatePattern, &kCkptPattern, &kMenuPattern, &kGlobalsPattern,
+                                                 &kAiKillPattern, &kWonImplPattern, &kSkullApplyPattern };
         static_assert(P_COUNT <= obs::kMaxPatterns && kHookCount <= obs::kMaxHooks, "observer caps");
 
         // ---- state ---------------------------------------------------------------------------------------------
@@ -152,6 +167,10 @@ namespace haloap {
         gen3::LoadGate g_gate;
         std::atomic<void*> g_engine{ nullptr };   // the engine object, from the first slot-3 message (kept for diagnostics; no quit is injected)
         std::atomic<int> g_sentMap{ -1 };         // map id whose MISSION_LOAD was sent
+        // Skulls (SK4): S = the skull mask G+0x1EAC8 read right after the original game_start of the running start (any kind, re-taken on a map reset),
+        // for the run-check rule S & W; and whether the skull_apply bytes pinned the options -> globals layout at attach (the lock never writes without it).
+        std::atomic<uint64_t> g_skullStart{ 0 };
+        std::atomic<bool> g_skullStartOk{ false }, g_skullLayoutOk{ false };
 
         // The shared lifecycle (module watch, scan, install, retries, integrity, reattach, uninstall, line numbering, send).
         extern obs::ModuleObserver g_obs;
@@ -197,7 +216,7 @@ namespace haloap {
 
         struct StartInfo {
             bool ok = false;
-            int mode = -1, camp = -1, map = -1, zs = -1, diff = -1;
+            int mode = -1, camp = -1, map = -1, zs = -1, diff = -1, gtype = -1;   // gtype = options +0x14D8 (becomes G + 0x14E8): the lock's own gate (QA M1)
             char path[40] = {};
             uint32_t rawA[kRawADwords] = {}, rawB[kRawBDwords] = {};
         };
@@ -209,6 +228,7 @@ namespace haloap {
                 out->map = *reinterpret_cast<const int32_t*>(opts + kOptsMapId);
                 out->zs = *reinterpret_cast<const int32_t*>(opts + kOptsZoneSet);
                 out->diff = *reinterpret_cast<const int8_t*>(opts + kOptsDifficulty);
+                out->gtype = *reinterpret_cast<const int32_t*>(opts + kOptsGType);
                 char p[kOptsPathChars + 1];
                 int n = 0;
                 for (; n < kOptsPathChars; n++) {
@@ -230,6 +250,8 @@ namespace haloap {
             bool ok = false;
             int mode = -1, g11 = -1, gtype = -1, diff = -1, active = -1, won = -1, lost = -1, optsMap = -1;
             uint32_t winTime = 0;
+            bool skullOk = false;
+            uint64_t skull = 0, gcopy = 0;   // G+0x1EAC8 (the engine's active skulls) and the memcpy's second copy G+0x1E8 (QA SK0 m2)
         };
         void ReadGlobals(GInfo* out) {
             const uint8_t* block;
@@ -246,6 +268,9 @@ namespace haloap {
                 out->lost = *(g + kGLost);
                 out->winTime = *reinterpret_cast<const uint32_t*>(g + kGWinTime);
                 out->optsMap = *reinterpret_cast<const int32_t*>(g + kGOpts + kOptsMapId);
+                out->skull = *reinterpret_cast<const uint64_t*>(g + kGSkull);
+                out->gcopy = *reinterpret_cast<const uint64_t*>(g + kGSkullCopy);
+                out->skullOk = true;
                 out->ok = true;
             }
             __except (EXCEPTION_EXECUTE_HANDLER) {
@@ -327,6 +352,54 @@ namespace haloap {
             }
         }
 
+        // ---- the skull lock (SK4; the ONLY write to game memory in this file) -------------------------------------------------
+        // The write: one aligned u64 into the options block the load is about to start with (`options + 0x1D8`, the value skull_apply assigns to the engine's
+        // active skulls), BEFORE the original game_start runs, read back, restored if the read-back differs. Never a write to G, never an engine call.
+        bool WriteSkullMask(void* opts, uint64_t value) {
+            if (!opts) return false;
+            __try {
+                volatile uint64_t* p = reinterpret_cast<volatile uint64_t*>(static_cast<uint8_t*>(opts) + kOptsSkull);
+                const uint64_t before = *p;
+                *p = value;
+                if (*p == value) return true;
+                *p = before;
+                return false;
+            }
+            __except (EXCEPTION_EXECUTE_HANDLER) {
+                return false;
+            }
+        }
+
+        // The bytes of skull_apply at +0xBD must be the `mov rax,[rbp+0x1D8]; mov [rdi+0x1EAC8],rax` of the researched build (reach-skulls.md 2.1).
+        bool VerifySkullLayout(const uint8_t* applyFn) {
+            if (!applyFn) return false;
+            __try {
+                return memcmp(applyFn + kSkullApplyStoreOff, kSkullApplyStore, sizeof(kSkullApplyStore)) == 0;
+            }
+            __except (EXCEPTION_EXECUTE_HANDLER) {
+                return false;
+            }
+        }
+
+        struct SkullForce {
+            reachskull::ForceStatus status = reachskull::ForceStatus::NotAttempted;
+            uint64_t before = 0, after = 0;   // the menu's set and the set the load starts with
+        };
+        uint64_t SkullOpts(const StartInfo& s) { return static_cast<uint64_t>(s.rawB[2]) | (static_cast<uint64_t>(s.rawB[3]) << 32); }   // options +0x1D8 = rawB dwords 2, 3
+
+        // Decided from the OPTIONS only (QA M1: G still holds the previous game before the original runs), for pool missions the player may play;
+        // fail-safe: every doubt leaves the options untouched and is logged (status).
+        SkullForce ForceSkulls(void* opts, const StartInfo& s) {
+            SkullForce f;
+            const Gen3MissionRow* row = s.ok ? gen3::FindByMap(kTraits, s.map) : nullptr;
+            const bool pool = row && gen3::IsPool(*row) && GetMissionAccess().Allowed(kTraits, row->n);
+            const reachskull::OptsGate gate = { s.ok, s.mode, s.camp, pool, s.gtype };
+            f.before = s.ok ? SkullOpts(s) : 0;
+            f.status = reachskull::Decide(GetReachSkulls(), g_skullLayoutOk.load(std::memory_order_relaxed), gate, s.ok, f.before, &f.after);
+            if (f.status == reachskull::ForceStatus::Written && !WriteSkullMask(opts, f.after)) f.status = reachskull::ForceStatus::WriteFailed;
+            return f;
+        }
+
         // ---- message plumbing (a bounded snprintf and SendAsync, nothing else) -------------------------------------
         obs::Msg NewMsg(const char* ev) { return g_obs.NewMsg(ev); }
         void Send(obs::Msg& m) { g_obs.Send(m); }
@@ -342,6 +415,13 @@ namespace haloap {
         void AddCommon(obs::Msg& m, const GInfo& g) {
             m.Add("gtype=%d mode=%d g11=%d gmap=%d", g.ok ? g.gtype : -1, g.ok ? g.mode : -1, g.ok ? g.g11 : -1, g.ok ? g.optsMap : -1);
             AddScenario(m);
+        }
+
+        // F4: the engine's active skull mask G+0x1EAC8 on a line (hex, or "-" when G is unreadable).
+        void AddSkull(obs::Msg& m, const GInfo& g) {
+            char b[20];
+            reach::FormatU64(g.skullOk, g.skull, b, sizeof(b));
+            m.Add("gskull=%s", b);
         }
 
         // The map-id gate (primary) and the game type / mode (secondary): the verdict a later check would use.
@@ -387,6 +467,12 @@ namespace haloap {
             return g_obs.SendRaw(buf);
         }
 
+        // REACH_SKULL_RUN:<map code>:<indices>: the skulls on at the start and still on at a pool win (SK4); the launcher maps them to the seed's run-check locations.
+        bool SendSkullRunCheck(const Gen3MissionRow& row, const int* idx, int n) {
+            char line[96];
+            return ReachSkullRunLine(line, sizeof(line), row.code, idx, n) && g_obs.SendRaw(line);
+        }
+
         // ---- detours -------------------------------------------------------------------------------------------
         typedef bool (*StartFn)(void*);
         typedef bool (*ChangeFn)(void*);
@@ -402,6 +488,10 @@ namespace haloap {
             const uintptr_t ret = reinterpret_cast<uintptr_t>(_ReturnAddress());
             StartInfo s;
             ReadStart(static_cast<const uint8_t*>(opts), &s);  // before: the original must not be able to change what we report
+            // The skull lock (SK4, QA M1): decided from the options and written BEFORE the original (skull_apply copies options+0x1D8 into G+0x1EAC8). Fail-safe.
+            const SkullForce sf = ForceSkulls(opts, s);
+            GInfo gpre;
+            ReadGlobals(&gpre);  // F2: G still holds the previous game here (a load) or this game's own state (a reset)
             const bool r = Orig<StartFn>(P_START)(opts);
             // Note (QA m8): the per-load counters below reset after the original returned; harmless unless a title or won fires inside game_start.
             reach::StartKind kind = reach::ClassifyStart(ret, g_loadRet.load(std::memory_order_relaxed), g_resetRet.load(std::memory_order_relaxed));
@@ -418,6 +508,8 @@ namespace haloap {
             }
             GInfo g;
             ReadGlobals(&g);
+            g_skullStart.store(g.skullOk ? g.skull : 0, std::memory_order_relaxed);   // S of the run-check rule: re-taken on every start, a map reset included
+            g_skullStartOk.store(g.skullOk, std::memory_order_relaxed);
             if (kind != reach::StartKind::Other) {   // DeathLink live state: a Load decides it (the run gate: campaign map, game type, mode), a Reset keeps it
                 DlLive(g_dl.OnStart(kind == reach::StartKind::Load, GateOf(g).ok()) && !suppressed);
             }
@@ -438,6 +530,19 @@ namespace haloap {
                 m.Add("rawA=%s rawB=%s", a, b);
             }
             Send(m);
+            {   // SK2 F1 / F2 / F2b and the lock outcome, on a line of their own (the start line is near the message cap)
+                char o[20], n[20], pre[20], post[20], cp[20];
+                reach::FormatU64(s.ok, SkullOpts(s), o, sizeof(o));
+                reach::FormatU64(s.ok && (sf.status == reachskull::ForceStatus::Written || sf.status == reachskull::ForceStatus::LogOnly), sf.after, n, sizeof(n));
+                reach::FormatU64(gpre.skullOk, gpre.skull, pre, sizeof(pre));
+                reach::FormatU64(g.skullOk, g.skull, post, sizeof(post));
+                reach::FormatU64(g.skullOk, g.gcopy, cp, sizeof(cp));
+                obs::Msg k = NewMsg("skullstart");
+                k.Add("kind=%s map=%d force=%s tier=%d items=%llx layout=%d", reach::StartKindName(kind), s.ok ? s.map : -1, reachskull::ForceStatusName(sf.status),
+                      GetReachSkulls().Tier(), static_cast<unsigned long long>(GetReachSkulls().Items()), g_skullLayoutOk.load() ? 1 : 0);
+                k.Add("skullopts=%s skull_new=%s gskull_pre=%s gskull_post=%s gcopy=%s", o, n, pre, post, cp);
+                Send(k);
+            }
             return r;
         }
 
@@ -456,8 +561,11 @@ namespace haloap {
             in.src = src;
             const gen3::ChangeOut out = g_gate.OnChange(in, kTraits, GetMissionAccess());
             DlLive(g_dl.OnChange());   // every load request ends the running mission for DeathLink (the Start that follows decides the next)
+            GInfo gc;
+            ReadGlobals(&gc);   // F4: does the skull mask survive the load / quit (G is only valid on a game thread: "-" otherwise)
             obs::Msg m = NewMsg("change");
             m.Add("src=%s", reach::ChangeSrcName(src));
+            AddSkull(m, gc);
             AddRet(m, "ret", ret);
             if (!opts) m.Add("null=1 quit=1");
             else if (s.ok) {
@@ -484,6 +592,7 @@ namespace haloap {
             obs::Msg m = NewMsg("revert");
             AddRet(m, "ret", ret);
             m.Add("flags=%x diffG=%d", static_cast<uint32_t>(a1), g.ok ? g.diff : -1);
+            AddSkull(m, g);
             AddCommon(m, g);
             Send(m);
             return Orig<Fn4>(P_REVERT)(a1, a2, a3, a4);
@@ -497,6 +606,7 @@ namespace haloap {
             obs::Msg m = NewMsg("restart");
             AddRet(m, "ret", ret);
             m.Add("diffG=%d", g.ok ? g.diff : -1);
+            AddSkull(m, g);
             AddCommon(m, g);
             Send(m);
             return Orig<Fn4>(P_RESTART)(a1, a2, a3, a4);
@@ -536,6 +646,28 @@ namespace haloap {
                 sent = true;
                 printf("[reach] mission complete: %s\n", wrow->code);
             }
+            // Skull-run checks (QUESTIONS #28 B / #30, QA M3): with the MISSION_COMPLETE of a pool win, the skulls on at the start AND still on now.
+            int runIdx[reachskull::kMaxRunIndices];
+            int runN = 0;
+            bool runSent = false;
+            if (c.first) {
+                const uint64_t S = g_skullStart.load(std::memory_order_relaxed);
+                const bool ok = g_skullStartOk.load(std::memory_order_relaxed) && pre.skullOk;
+                if (ok) runN = reachskull::RunIndices(S, pre.skull, runIdx);
+                if (sent && ok && runN > 0 && GetReachSkulls().RunChecksOn()) {
+                    runSent = SendSkullRunCheck(*wrow, runIdx, runN);
+                }
+                char sb[20], wb[20], ab[20], rb[64] = "-";
+                reach::FormatU64(g_skullStartOk.load(), S, sb, sizeof(sb));   // F4b
+                reach::FormatU64(pre.skullOk, pre.skull, wb, sizeof(wb));
+                reach::FormatU64(ok, S & pre.skull, ab, sizeof(ab));
+                for (int i = 0, len = 0; i < runN && len < 56; i++) len += snprintf(rb + len, sizeof(rb) - len, i ? ",%d" : "%d", runIdx[i]);
+                obs::Msg k = NewMsg("skullwin");
+                k.Add("map=%d counts=%d sent=%d run=%s runsent=%d on=%d", wmap, c.counts ? 1 : 0, sent ? 1 : 0, rb, runSent ? 1 : 0,
+                      GetReachSkulls().RunChecksOn() ? 1 : 0);
+                k.Add("skull_start=%s skull_win=%s skull_and=%s diffG=%d gtype=%d", sb, wb, ab, pre.ok ? pre.diff : -1, pre.ok ? pre.gtype : -1);
+                Send(k);
+            }
             if (!d.log) return r;
             obs::Msg m = NewMsg("won");
             m.Add("first=%d was=%d lost=%d src=%s counts=%d", c.first ? 1 : 0, pre.ok ? pre.won : -1, pre.ok ? pre.lost : -1,
@@ -544,6 +676,7 @@ namespace haloap {
             if (!d.first) m.Add("rep=%u", rep + 1);
             AddRet(m, "ret", ret);
             m.Add("after=%d lostA=%d time=%u", post.ok ? post.won : -1, post.ok ? post.lost : -1, post.ok ? post.winTime : 0);
+            AddSkull(m, pre);
             m.Add("n=%u mapgate=%d gtype3=%d mode1=%d map=%d diffG=%d", n, gate.map ? 1 : 0, gate.gtype ? 1 : 0, gate.mode ? 1 : 0,
                   CurrentMap(), pre.ok ? pre.diff : -1);
             AddCommon(m, pre);
@@ -704,12 +837,29 @@ namespace haloap {
             return Orig<UnitDieFn>(P_UNIT_DIE)(unit, a2, a3, a4, a5);
         }
 
+        // hs skull_enable(skull, bool) evaluate (SK2 F3, log only): the mask before and after, so `before ^ after` is the bit that changed. Every register is forwarded.
+        uint64_t DetourSkullEnable(uint64_t a1, uint64_t a2, uint64_t a3, uint64_t a4) {
+            GInfo pre;
+            ReadGlobals(&pre);
+            const uint64_t r = Orig<Fn4>(P_SKULL_ENABLE)(a1, a2, a3, a4);
+            GInfo post;
+            ReadGlobals(&post);
+            char bb[20], ab[20];
+            reach::FormatU64(pre.skullOk, pre.skull, bb, sizeof(bb));
+            reach::FormatU64(post.skullOk, post.skull, ab, sizeof(ab));
+            obs::Msg m = NewMsg("skull_enable");
+            m.Add("fn=%u before=%s after=%s map=%d", static_cast<unsigned>(static_cast<uint16_t>(a1)), bb, ab, CurrentMap());
+            AddCommon(m, post.ok ? post : pre);
+            Send(m);
+            return r;
+        }
+
         void* const kDetours[kHookCount] = { reinterpret_cast<void*>(DetourStart), reinterpret_cast<void*>(DetourChange),
                                              reinterpret_cast<void*>(DetourRevert), reinterpret_cast<void*>(DetourRestart),
                                              reinterpret_cast<void*>(DetourWon), reinterpret_cast<void*>(DetourTitle),
                                              reinterpret_cast<void*>(DetourShell), reinterpret_cast<void*>(DetourDied),
                                              reinterpret_cast<void*>(DetourDelete), reinterpret_cast<void*>(DetourSegment),
-                                             reinterpret_cast<void*>(DetourUnitDie) };
+                                             reinterpret_cast<void*>(DetourUnitDie), reinterpret_cast<void*>(DetourSkullEnable) };
 
         // ---- anchors and the observer description (worker thread only) -------------------------------------------
         // Derived anchors are computed into a pending copy (seeded from the published ones) and published by Commit,
@@ -717,6 +867,7 @@ namespace haloap {
         struct Derived {
             uintptr_t tlsVar = 0, scnVar = 0, base = 0, loadRet = 0, resetRet = 0, queueRet = 0, ckptRet = 0, menuRet = 0, killRet = 0,
                       aiKillRet = 0, wonScriptRet = 0;
+            bool skullLayoutOk = false;
         };
 
         void ComputeDerived(HMODULE h, const obs::ModId& id, const uint8_t* const* a, Derived* d, char* notes, size_t noteCap) {
@@ -729,6 +880,7 @@ namespace haloap {
             if (!d->ckptRet) d->ckptRet = VerifiedRet(a[P_CKPT], kChangeFromCkptCall, a[P_CHANGE]);
             if (!d->menuRet) d->menuRet = VerifiedRet(a[P_MENU], kChangeFromMenuCall, a[P_CHANGE]);
             if (!d->wonScriptRet) d->wonScriptRet = VerifiedRet(a[P_WON], kWonFromEvalCall, a[P_WON_IMPL]);
+            if (!d->skullLayoutOk) d->skullLayoutOk = VerifySkullLayout(a[P_SKULL_APPLY]);
             // game_start has exactly two direct callers: change_immediate (load) and reset_map (reset), both at the stated offsets.
             if (!d->loadRet && a[P_CHANGE] && a[P_RESET_MAP] && a[P_START]) {
                 const uint8_t* sites[4] = {};
@@ -746,6 +898,7 @@ namespace haloap {
             Derived& d = g_pending;
             d.tlsVar = g_tlsVar; d.scnVar = g_scnVar; d.base = g_base; d.loadRet = g_loadRet; d.resetRet = g_resetRet; d.queueRet = g_queueRet;
             d.ckptRet = g_ckptRet; d.menuRet = g_menuRet; d.killRet = g_killRet; d.aiKillRet = g_aiKillRet; d.wonScriptRet = g_wonScriptRet;
+            d.skullLayoutOk = g_skullLayoutOk;
             ComputeDerived(c.h, c.id, c.addr, &d, c.notes, c.noteCap);
         }
 
@@ -753,6 +906,7 @@ namespace haloap {
             const Derived& d = g_pending;
             g_tlsVar = d.tlsVar; g_scnVar = d.scnVar; g_base = d.base; g_loadRet = d.loadRet; g_resetRet = d.resetRet; g_queueRet = d.queueRet;
             g_ckptRet = d.ckptRet; g_menuRet = d.menuRet; g_killRet = d.killRet; g_aiKillRet = d.aiKillRet; g_wonScriptRet = d.wonScriptRet;
+            g_skullLayoutOk = d.skullLayoutOk;
         }
 
         // Every per-load flag and counter, at attach and at detach: a value left over from the previous haloreach.dll must not leak into the
@@ -764,6 +918,7 @@ namespace haloap {
             Gen3ClearEngine(gen3post::Game::Reach);
             DlLive(g_dl.Reset());
             g_wonRep = 0; g_lastShell = INT32_MIN; g_shellRep = 0;
+            g_skullStart = 0; g_skullStartOk = false; g_skullLayoutOk = false;   // the lock and the run checks fail closed until the next attach verifies the layout
             g_tlsVar = 0; g_scnVar = 0; g_base = 0;
             g_loadRet = 0; g_resetRet = 0; g_queueRet = 0; g_ckptRet = 0; g_menuRet = 0; g_killRet = 0; g_aiKillRet = 0; g_wonScriptRet = 0;
         }
@@ -781,6 +936,7 @@ namespace haloap {
             if (!g_ckptRet.load()) printf("[reach] change_immediate checkpoint caller (0x16c6c) not verified: a resume is reported as src=other\n");
             if (!g_menuRet.load()) printf("[reach] change_immediate menu caller (0xa406b) not verified: a return to the menu is reported as src=other\n");
             if (!g_wonScriptRet.load()) printf("[reach] game_won evaluate -> game_won_impl link not verified: no won line is claimed as src=script\n");
+            if (!g_skullLayoutOk.load()) printf("[reach] skull_apply layout (options+0x1D8 -> G+0x1EAC8) not verified: the skull lock writes nothing\n");
         }
 
         // The module can attach (100 ms poll) after a mission already started: the scenario tag then says which map is running.
@@ -802,6 +958,7 @@ namespace haloap {
                     g_scnVar.load() ? 1 : 0, g_loadRet.load() ? 1 : 0, g_resetRet.load() ? 1 : 0, g_queueRet.load() ? 1 : 0,
                     g_ckptRet.load() ? 1 : 0, g_menuRet.load() ? 1 : 0, g_killRet.load() ? 1 : 0, g_aiKillRet.load() ? 1 : 0,
                     g_wonScriptRet.load() ? 1 : 0);
+            ins.Add("skulllayout=%d skullforce=%d", g_skullLayoutOk.load() ? 1 : 0, GetReachSkulls().Force());
             const bool tlsOk = g_tlsVar.load() != 0;   // DEATHLINK_CAPS for Reach (flushed by the next tick)
             DeathLinkReportCaps(nullptr, dl::LiveGame::Reach, tlsOk, tlsOk, tlsOk ? "ok" : "no_tls_index");
         }

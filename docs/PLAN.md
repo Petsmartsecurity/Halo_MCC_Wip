@@ -51,6 +51,11 @@ Review tiers: T1 = gates + orchestrator diff read; T2 = T1 + Opus QA (rules in t
       **8.REACH.B built 2026-12-08 (local commit, unpushed, launcher 1.2.15, experimental): Reach locking + completion + chapter checks +
       goal (CE+Reach per_game test); report `docs/stage-reports/phase8-reach-B.md`; needs Opus QA (T2) and the Reach lock playtest. The
       ODST half of the goal criterion is still open (8.ODST.B).**
+      **8.REACH.SK2-SK4 built 2026-12-08 (local commit, unpushed, launcher 1.2.16, experimental): Reach skull items (96000 + MCC bit), skull-run checks
+      (any_mission 600101..14 by default; per-mission modes B + 100 + i), the skull lock in the game_start detour (options-gated, validated, read back,
+      switchable with `reach_skull_force=0|1|2` in haloap_config.txt), start-and-win capture S & W -> REACH_SKULL_RUN -> locations, observe fields F1-F4 /
+      F2b / F4b + the skull_enable hook (12 hooks, 20 patterns). Report `docs/stage-reports/phase8-reach-SK.md` (playtest steps for the Thursday session);
+      QUESTIONS #35; the bit table stays H until that session; needs Opus QA (T2/T3: the first game-memory write on Reach).**
 - [x] (audit: `docs/research/experimental-audit.md`) Find out what is still "experimental" about Halo 2, Halo 3 and ODST (the `HALOAP_EXPERIMENTAL=1` gate in
       `generate_early.py`; its messages look stale, e.g. H3 "no launcher or DLL side yet" after the locking playtest passed)
       and list what each needs to leave the gate. Result: H3 closest (D9-with-unlocked-next + final/goal run, gate text);

@@ -108,6 +108,13 @@ namespace reach {
     constexpr int kModeMenu = 4;
     inline bool IsQuit(bool optsNull, int mode) { return optsNull || mode == kModeMenu; }
 
+    // Same for a u64 skull mask (SK2 telemetry): the hex value, or "-" when unreadable.
+    inline void FormatU64(bool ok, uint64_t v, char* out, size_t cap) {
+        if (!cap) return;
+        if (ok) snprintf(out, cap, "%llx", static_cast<unsigned long long>(v));
+        else snprintf(out, cap, "-");
+    }
+
     // "k=v" helper for a u32 that may be unreadable: prints the hex value, or "-".
     inline void FormatU32(bool ok, uint32_t v, char* out, size_t cap) {
         if (!cap) return;

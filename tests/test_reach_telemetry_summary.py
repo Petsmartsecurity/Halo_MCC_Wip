@@ -48,7 +48,37 @@ def session():
     ]
 
 
+SKULL_SESSION = [
+    line('ev=start n=1 tid=5 kind=load ok=1 ret=a315a mode=1 camp=1 map=5010 zs=0 diffO=2 diffG=2 gtype=3 mode=1 g11=0 gmap=5010 scn=1/5010 path=m10'),
+    line('ev=skullstart n=2 tid=5 kind=load map=5010 force=written tier=2 items=40000 layout=1 skullopts=40000 skull_new=4000f gskull_pre=0 gskull_post=4000f gcopy=4000f'),
+    line('ev=skullstart n=3 tid=5 kind=load map=5020 force=none tier=0 items=0 layout=1 skullopts=40000 skull_new=- gskull_pre=4000f gskull_post=40000 gcopy=40000'),
+    line('ev=skullstart n=4 tid=5 kind=reset map=5020 force=none tier=0 items=0 layout=1 skullopts=0 skull_new=- gskull_pre=40000 gskull_post=40000 gcopy=0'),   # not an assignment + copies differ
+    line('ev=skullstart n=5 tid=5 kind=load map=5030 force=layout tier=2 items=0 layout=0 skullopts=800 skull_new=- gskull_pre=- gskull_post=800 gcopy=800'),
+    line('ev=skull_enable n=6 tid=5 fn=3 before=40000 after=40001 map=5010 gtype=3 mode=1'),
+    line('ev=skullwin n=7 tid=5 map=5010 counts=1 sent=1 run=9 runsent=1 on=1 skull_start=40001 skull_win=40000 skull_and=40000 diffG=2 gtype=3'),
+    line('ev=skullwin n=8 tid=5 map=5010 counts=1 sent=1 run=9 runsent=1 on=1 skull_start=40001 skull_win=40000 skull_and=1 diffG=2 gtype=3'),   # inconsistent
+]
+
+
 class Summary(unittest.TestCase):
+    def test_skull_lines(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = pathlib.Path(d) / 't.jsonl'
+            p.write_text(chr(10).join(SKULL_SESSION) + chr(10), encoding='utf-8')
+            res = S.summarize(S.load_events([p]))
+        sk = res['skulls']
+        self.assertEqual((len(sk['starts']), len(sk['enables']), len(sk['wins'])), (4, 1, 2))
+        self.assertEqual(sk['single_bit'], {'18': ['5010', '5020'], '11': ['5030']})   # 0x40000 = bit 18, 0x800 = bit 11
+        self.assertEqual(sk['enables'][0]['changed'], '1')
+        a = ' | '.join(res['anomalies'])
+        self.assertIn('the second copy G+0x1E8', a)
+        self.assertIn('nothing written, reason layout', a)
+        self.assertIn('skullwin map=5010: skull_and 1 != skull_start & skull_win', a)
+        self.assertNotIn('skull start map=5010: G+0x1EAC8', a)
+        out = S.render(res)
+        self.assertIn('single-skull starts', out)
+        self.assertIn('skull win:', out)
+
     def run_session(self):
         with tempfile.TemporaryDirectory() as d:
             p = pathlib.Path(d) / 't.jsonl'

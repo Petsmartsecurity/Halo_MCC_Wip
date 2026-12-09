@@ -149,8 +149,9 @@ _H4: list[str] = [
     "Tough Luck",
 ]
 
+# Halo: Reach (MCC careerdb <HaloReach><Skulls>, reach-skulls.md 1.1): no Acrophobia; Boots Off The Ground is never an item (QUESTIONS #28 b).
+# The generated data/reach_skull_data.py holds the ids; tests/test_reach_skulls.py ties the two together.
 _REACH: list[str] = [
-    "Acrophobia",
     "Bandana",
     "Black Eye",
     "Blind",
@@ -196,7 +197,7 @@ _ODSTNS: list[str] = []
 
 _H4NS: list[str] = []
 
-_REACHNS: list[str] = []
+_REACHNS: list[str] = ["Bandana", "Cowbell", "Grunt Birthday Party", "IWHBYD"]   # the 1.00x / 0.00x ones (NON_SCORING below)
 
 NON_SCORING_SKULLS: dict[str, list[str]] = {
     "ce": _CENS,

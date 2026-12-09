@@ -1,6 +1,7 @@
 ﻿#include "item_handler.h"
 #include "hooks/skull_hook.h"
 #include "hooks/gen3_lock_logic.h"
+#include "hooks/reach_skull_logic.h"
 #include <cstdio>
 
 namespace haloap {
@@ -50,6 +51,17 @@ namespace haloap {
             return;
         }
         
+        // Halo: Reach skull item (96000 + MCC bit): its own mask, recorded in any loaded game (QA 8.REACH.SK0 M2)
+        {
+            const int bit = reachskull::ItemToMccBit(itemID);
+            if (bit >= 0)
+            {
+                GetReachSkulls().AddItem(bit);
+                printf("[items] Reach skull item received: MCC bit %d (AP item %d)\n", bit, itemID);
+                return;
+            }
+        }
+
         // Access item of a Halo 2..Reach campaign mission (Halo 3: 302000..310000): kept for the lock (ADR-007), not a CE item.
         if (GetMissionAccess().AddItem(itemID))
         {
@@ -109,6 +121,11 @@ namespace haloap {
 
     gen3::MissionAccess& GetMissionAccess() {
         static gen3::MissionAccess instance;
+        return instance;
+    }
+
+    reachskull::ReachSkulls& GetReachSkulls() {
+        static reachskull::ReachSkulls instance;
         return instance;
     }
     

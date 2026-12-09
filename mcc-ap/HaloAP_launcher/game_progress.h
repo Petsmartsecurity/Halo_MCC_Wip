@@ -106,7 +106,14 @@ namespace haloap {
         // Kept apart from DllMessages so every CE / H2 seed's lines stay byte-identical.
         std::vector<std::string> H3DllMessages(const std::set<int64_t>& checked) const;
         // The same for Halo: Reach (digit 6): REACH_COMPLETED:<ns> then REACH_FINAL:<n or 0> when Reach is on, REACH_OFF: when the config is known and it is off.
+        // A seed made by an apworld with Reach skulls (slot_data has reach_skullsanity) also gets REACH_SKULLS:<tier>,<run mode> first (8.REACH.SK4): the DLL's
+        // skull lock tier and the run-check mode; an older Reach seed gets exactly the two lines above.
         std::vector<std::string> ReachDllMessages(const std::set<int64_t>& checked) const;
+        // Location ids to send for a won Reach pool mission with these skulls on at the start and still on at the win (run-check indices 1..14, DLL line
+        // REACH_SKULL_RUN): any_mission (1) = 600100 + i; per_mission_scoring (2) = scoring skulls only, per_mission_all (3) = every skull, both at
+        // mission id + 100 + i (QUESTIONS #30, reach-skulls.md 3b). Empty when Reach is off, the mode is off, or the code is not a Reach pool mission.
+        std::vector<int64_t> ReachSkullRunIds(const std::string& missionCode, const std::vector<int>& indices) const;
+        int ReachSkullRunMode() const { return m_reach ? m_reachRunMode : 0; }
 
     private:
         int FinalIndex(Game g) const;  // CE index / H2 n / H3 n, or -1 = none (also -1 for a game whose final is not the goal, one_final)
@@ -123,6 +130,9 @@ namespace haloap {
         std::string m_h2Final;
         std::string m_h3Final;
         std::string m_reachFinal;
+        bool m_reachSkullKnown{ false };  // slot_data has reach_skullsanity (an apworld with Reach skulls)
+        int m_reachSkullTier{ 0 };        // 0 off, 1 non_scoring, 2 all, 3 inverted
+        int m_reachRunMode{ 0 };          // 0 off, 1 any_mission, 2 per_mission_scoring, 3 per_mission_all
         std::set<int64_t> m_early;  // completions before Configure
     };
 

@@ -10,6 +10,8 @@
 #include "data/mission_map.h"
 #include "shared/h3_map.h"
 #include "shared/reach_map.h"
+#include "shared/reach_skull_map.h"
+#include "shared/reach_skull_wire.h"
 
 #include <cstdio>
 
@@ -586,7 +588,59 @@ static void TestReach() {
     CHECK(!t.GoalReached({ "CE", "H3" }) && !t.GoalReached({ "CE", "REACH" }) && t.GoalReached({ "CE", "H3", "REACH" }));
 }
 
+// 8.REACH.SK4: REACH_SKULLS before the lock lines only for a seed that carries the keys; run-check ids per mode (QUESTIONS #28 B / #30).
+static void TestReachSkulls() {
+    json base = { {"ce_enabled", 0}, {"reach_enabled", 1}, {"final_mission", ""}, {"reach_final_mission", "The Pillar of Autumn (Reach)"} };
+    // an older Reach seed (no skull keys): exactly the two lines of before, no run checks
+    GameProgress old;
+    old.Configure(base);
+    CHECK(old.ReachDllMessages({ 602000 }) == (Msgs{ "REACH_COMPLETED:2", "REACH_FINAL:10" }) && old.ReachSkullRunMode() == 0);
+    CHECK(old.ReachSkullRunIds("m10", { 9 }).empty());
+    // a seed with the keys: the tier line comes first (the DLL knows the tier before the lock goes live)
+    json k = base; k["reach_skullsanity"] = 2; k["reach_skull_run_checks"] = 1;
+    GameProgress a;
+    a.Configure(k);
+    CHECK(a.ReachDllMessages({ 602000 }) == (Msgs{ "REACH_SKULLS:2,1", "REACH_COMPLETED:2", "REACH_FINAL:10" }));
+    k["reach_skullsanity"] = 0; k["reach_skull_run_checks"] = 0;
+    GameProgress z;
+    z.Configure(k);
+    CHECK(z.ReachDllMessages({})[0] == "REACH_SKULLS:0,0" && z.ReachSkullRunIds("m10", { 9 }).empty());   // off seeds still reset a DLL that held an older tier
+    // junk values clamp (a newer apworld cannot push the DLL out of range)
+    k["reach_skullsanity"] = 9; k["reach_skull_run_checks"] = -3;
+    GameProgress j;
+    j.Configure(k);
+    CHECK(j.ReachDllMessages({})[0] == "REACH_SKULLS:3,0");
+    // CE-only seed: Reach off, no run ids, REACH_OFF
+    GameProgress ce;
+    ce.Configure(json{ {"ce_enabled", 1}, {"final_mission", "The Maw"}, {"reach_skullsanity", 2}, {"reach_skull_run_checks", 1} });
+    CHECK(ce.ReachDllMessages({}) == (Msgs{ "REACH_OFF:" }) && ce.ReachSkullRunMode() == 0 && ce.ReachSkullRunIds("m10", { 9 }).empty());
+    // any_mission: 600100 + i, the same id whichever pool mission was won; duplicates collapse
+    json m1 = base; m1["reach_skullsanity"] = 0; m1["reach_skull_run_checks"] = 1;
+    GameProgress p1;
+    p1.Configure(m1);
+    CHECK(p1.ReachSkullRunIds("m10", { 9, 5 }) == (std::vector<int64_t>{ 600109, 600105 }));
+    CHECK(p1.ReachSkullRunIds("m70", { 9, 9 }) == (std::vector<int64_t>{ 600109 }));
+    // never from an always-open or unknown map, never an index outside 1..14
+    for (const char* code : { "m05", "m70_a", "m70_bonus", "a10", "03a_oldmombasa", "" }) CHECK(p1.ReachSkullRunIds(code, { 9 }).empty());
+    CHECK(p1.ReachSkullRunIds("m10", { 0, 15, -1, 99 }).empty());
+    // per_mission_scoring: scoring skulls only (Iron index 9, Cowbell index 5 is not), id = mission id + 100 + i
+    json m2 = base; m2["reach_skull_run_checks"] = 2; m2["reach_skullsanity"] = 1;
+    GameProgress p2;
+    p2.Configure(m2);
+    CHECK(p2.ReachSkullRunIds("m20", { 9, 5, 2 }) == (std::vector<int64_t>{ 603109, 603102 }));
+    // per_mission_all: every skull
+    json m3 = base; m3["reach_skull_run_checks"] = 3; m3["reach_skullsanity"] = 3;
+    GameProgress p3;
+    p3.Configure(m3);
+    CHECK(p3.ReachSkullRunIds("m20", { 9, 5, 2 }) == (std::vector<int64_t>{ 603109, 603105, 603102 }));
+    CHECK(p3.ReachSkullRunIds("m70", { 14 }) == (std::vector<int64_t>{ 610114 }));
+    // the generated table agrees with the launcher's owner-of-id rule: every run id belongs to Reach
+    for (const auto& r : kReachSkulls) CHECK(GameProgress::GameOfLocation(r.runId) == Game::Reach);
+    CHECK(GameProgress::GameOfLocation(610114) == Game::Reach && GameProgress::GameOfLocation(603109) == Game::Reach);
+}
+
 int main() {
+    TestReachSkulls();
     TestReach();
     TestH2Skulls();
     TestTables();

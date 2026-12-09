@@ -137,6 +137,9 @@
     <ClInclude Include="hooks\reach_observe_logic.h">
       <Filter>hooks</Filter>
     </ClInclude>
+    <ClInclude Include="hooks\reach_skull_logic.h">
+      <Filter>hooks</Filter>
+    </ClInclude>
     <ClCompile Include="hooks\mission_complete.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

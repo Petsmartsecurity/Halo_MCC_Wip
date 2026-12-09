@@ -5,6 +5,7 @@
 #include "hooks/deathlink.h"
 #include "hooks/module_observer.h"
 #include "hooks/gen3_lock_logic.h"
+#include "hooks/reach_skull_logic.h"
 #include "shared/observe_setting.h"
 #include "shared/common.h"
 #include <cstdio>
@@ -333,7 +334,39 @@ void PipeClient::HandleMessage(const std::string& message)
     if (message.rfind("REACH_OFF:", 0) == 0)
     {
         haloap::GetMissionAccess().SetOff(6);
+        haloap::GetReachSkulls().Clear();   // no Reach skull lock or run checks until a Reach seed reports again
         printf("[pipe] Reach is not in this seed: no Reach lock, no Reach checks\n");
+        return;
+    }
+
+    // Halo: Reach skulls (8.REACH.SK4): the seed's tier / run-check mode, and the launcher's kill switch (haloap_config.txt reach_skull_force / reach_skull_runchecks)
+    if (message.rfind(haloap::kReachSkullsPrefix, 0) == 0)
+    {
+        int tier = 0, run = 0;
+        if (haloap::ParseReachSkulls(message.c_str(), &tier, &run))
+        {
+            haloap::GetReachSkulls().SetSeed(tier, run);
+            printf("[pipe] Reach skulls: tier %d, run checks %d\n", tier, run);
+        }
+        else
+        {
+            printf("[pipe] bad REACH_SKULLS message ignored: %s\n", message.c_str());
+        }
+        return;
+    }
+
+    if (message.rfind(haloap::kReachSkullSwitchPrefix, 0) == 0)
+    {
+        int force = 1, runs = 1;
+        if (haloap::ParseReachSkullSwitch(message.c_str(), &force, &runs))
+        {
+            haloap::GetReachSkulls().SetSwitch(force, runs);
+            printf("[pipe] Reach skull switch: force %d (0 off, 1 on, 2 log only), run checks %d\n", force, runs);
+        }
+        else
+        {
+            printf("[pipe] bad REACH_SKULL_SWITCH message ignored: %s\n", message.c_str());
+        }
         return;
     }
 

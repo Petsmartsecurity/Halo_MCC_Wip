@@ -17,6 +17,7 @@ PASSTHROUGH_OPTIONS = {
     "goal_mode": "goal_mode", "effect_items": "effect_items", "trap_percentage": "trap_percentage",
     "h3_enabled": "h3_enabled", "odst_enabled": "odst_enabled", "reach_enabled": "reach_enabled",
     "odst_beacon_checks": "odst_beacon_checks", "odst_audio_log_checks": "odst_audio_log_checks", "h2_skullsanity": "h2_skullsanity", "h2_legendary_skulls": "h2_legendary_skulls", "h2_skulls_required": "h2_skulls_required",
+    "reach_skullsanity": "reach_skullsanity", "reach_skulls_required": "reach_skulls_required", "reach_skull_run_checks": "reach_skull_run_checks",
     "death_link": "death_link", "death_link_amnesty": "death_link_amnesty",
 }
 
@@ -25,6 +26,7 @@ DEATHLINK_CLIENT_VERSION = (1, 2, 11)   # first launcher with DeathLink (HaloAP_
 AMNESTY_CLIENT_VERSION = (1, 2, 12)     # first launcher that counts DeathLink amnesty (older ones would send every death)
 ALLGAMES_DL_CLIENT_VERSION = (1, 2, 13)  # first launcher whose pipe accepts DeathLink reports from Halo 2 / 3 / ODST / Reach (ADR-008 DL5)
 H3_KILLS_CLIENT_VERSION = (1, 2, 14)     # first launcher that tracks Halo 3 kill checks (game-keyed KILL lines, ADR-010); older ones connect and never send one
+REACH_SKULLS_CLIENT_VERSION = (1, 2, 16)  # first launcher that forwards Reach skull items, the skull set, and sends skull-run checks (8.REACH.SK4); only with reach_skullsanity or reach_skull_run_checks on
 REACH_CLIENT_VERSION = (1, 2, 15)        # first launcher that locks / checks Halo: Reach (REACH_* lines, REACH_CHAPTER, goal counts the Reach final; ADR-007 Reach addendum)
 
 
@@ -41,6 +43,10 @@ def generate_early(world):
         for key, name in PASSTHROUGH_OPTIONS.items():
             if key in slot:
                 getattr(world.options, name).value = int(slot[key])
+        if slot.get("reach_enabled") and "reach_skull_run_checks" not in slot:
+            # a Reach seed from before the skull options: its locations had no skull-run checks, whatever the option default is now
+            world.options.reach_skullsanity.value = 0
+            world.options.reach_skull_run_checks.value = 0
     on = {g.code: bool(getattr(world.options, g.enabled).value) for g in GAMES}
     if world.options.death_link:
         # ADR-008: only DeathLink seeds need a launcher that sends the tag and kills the player; every other seed keeps the class value
@@ -56,12 +62,14 @@ def generate_early(world):
         world.required_client_version = max(world.required_client_version, H3_KILLS_CLIENT_VERSION)
     if on["REACH"]:
         world.required_client_version = max(world.required_client_version, REACH_CLIENT_VERSION)
+        if world.options.reach_skullsanity.value or world.options.reach_skull_run_checks.value:
+            world.required_client_version = max(world.required_client_version, REACH_SKULLS_CLIENT_VERSION)
     for g in GAMES:
         if g.experimental and on[g.code] and not slot and os.environ.get(EXPERIMENTAL_ENV) != "1":
             what = {"H2": "Halo 2 only observes in the game for now",
                     "H3": "Halo 3 has mission locking, completion and chapter checks, but its final-mission goal is not playtested yet",
                     "ODST": "Halo 3: ODST only observes in the game: no mission locking and no checks are sent yet",
-                    "REACH": "Reach has mission locking, completion and chapter checks and DeathLink, but it is not playtested yet; no kill, skull or effect checks"}[g.code]
+                    "REACH": "Reach has mission locking, completion and chapter checks, skull items, skull-run checks and DeathLink, but it is not playtested yet and its skull bit table is unconfirmed; no kill or effect checks"}[g.code]
             raise OptionError(f"{world.player_name}: {g.enabled} is experimental ({what}) and "
                               f"is not available in release seeds; remove it, or set {EXPERIMENTAL_ENV}=1 to generate a test seed")
     if not any(on.values()):

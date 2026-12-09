@@ -50,4 +50,9 @@ namespace haloap {
     namespace gen3 { class MissionAccess; }
     gen3::MissionAccess& GetMissionAccess();
 
+    // Halo: Reach skull state (8.REACH.SK4): the launcher's tier / run mode / switch and the received Reach skull items (96000 + MCC bit), recorded
+    // whenever they arrive whatever game is loaded and never shared with CE's skull mask (QA 8.REACH.SK0 M2).
+    namespace reachskull { class ReachSkulls; }
+    reachskull::ReachSkulls& GetReachSkulls();
+
 }  // namespace haloap

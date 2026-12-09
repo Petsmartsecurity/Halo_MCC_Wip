@@ -4,7 +4,8 @@ from .data.halo_ce_location_data import CE_LOCATION_DATA
 from .data.halo2_location_data import H2_CHAPTERS
 from .data.halo3_location_data import H3_CHAPTERS
 from .data.halo3odst_location_data import ODST_BEACONS, ODST_AUDIO_LOGS, ODST_NO_COMPLETE
-from .data.haloreach_location_data import REACH_CHAPTERS
+from .data.haloreach_location_data import REACH_CHAPTERS, REACH_MISSIONS
+from .data.reach_skull_data import REACH_SKULL_RUNS, REACH_SKULL_ITEMS
 from .games import GAMES
 from .data.halo2_skull_data import H2_SKULLS
 from .data.halo_ce_kill_data import CE_KILL_DATA, CE_KILL_COUNTS, CE_KILL_BASIS, CE_KILL_BASIS_LEGENDARY
@@ -18,6 +19,18 @@ from .data.levels import LEVEL_DATA
 # no infection; 8.H3.K, ADR-010) have data. H3 locations exist only in a seed with h3_enabled, which needs HALOAP_EXPERIMENTAL=1.
 KILL_DATA = {"CE": (CE_KILL_DATA, CE_KILL_COUNTS, CE_KILL_BASIS, CE_KILL_BASIS_LEGENDARY),
              "H3": (H3_KILL_DATA, H3_KILL_COUNTS, H3_KILL_BASIS, H3_KILL_BASIS_LEGENDARY)}
+
+# Halo: Reach skull-run checks (QUESTIONS #28 B / #30): any_mission = REACH_SKULL_RUNS (ids 600101..600114); the per-mission modes (append-only, never
+# the default) get B + 100 + i in each pool mission's block, i = the skull's index 1..14.
+def _scoring_of(skull):
+    return REACH_SKULL_ITEMS[f"{skull} Skull (Halo Reach)"][3]
+
+
+REACH_MISSION_SKULL_RUNS: dict[str, tuple[str, int, str, bool]] = {
+    f"{mission} - Skull Run - {skull}": (mission, base + 100 + i, skull, _scoring_of(skull))
+    for mission, (_n, _code, base) in REACH_MISSIONS.items() for (_name, (i, _id, skull)) in REACH_SKULL_RUNS.items()
+}
+
 
 #create our own location object that gets everything from the base location object and change game
 class MCCLocation(Location):
@@ -35,6 +48,8 @@ def get_location_name_to_id():
         **{name: loc_id for name, (_, loc_id) in ODST_BEACONS.items()},
         **{name: loc_id for name, (_, loc_id) in ODST_AUDIO_LOGS.items()},
         **{name: loc_id for name, (_, loc_id) in REACH_CHAPTERS.items()},
+        **{name: loc_id for name, (_i, loc_id, _s) in REACH_SKULL_RUNS.items()},
+        **{name: loc_id for name, (_m, loc_id, _s, _sc) in REACH_MISSION_SKULL_RUNS.items()},
         # always present: the data package must not depend on options
         # species checks, and every milestone k = 1..max for every mission (the largest any option combination can ask for)
         **{name: kill_id for species, _, _, _ in KILL_DATA.values() for name, (_, _, kill_id) in species.items()},
@@ -80,10 +95,21 @@ def create_locations(world):
             region.locations.append(MCCLocation(world.player, name, loc_id, region))
 
     if gameSettings["REACH"]:
-        # chapter checks are always on (QUESTIONS #23); the final mission has chapters too. No skull or kill checks yet.
+        # chapter checks are always on (QUESTIONS #23); the final mission has chapters too. No kill checks yet.
         for name, (level, loc_id) in REACH_CHAPTERS.items():
             region = world.get_region(level)
             region.locations.append(MCCLocation(world.player, name, loc_id, region))
+        # skull-run checks (#28 B / #30): any_mission lives in Menu (rules.py: any pool mission's Access); per-mission modes in each mission's region
+        runs = world.options.reach_skull_run_checks.value
+        if runs == 1:
+            region = world.get_region("Menu")
+            for name, (_i, loc_id, _s) in REACH_SKULL_RUNS.items():
+                region.locations.append(MCCLocation(world.player, name, loc_id, region))
+        elif runs in (2, 3):
+            for name, (level, loc_id, _s, scoring) in REACH_MISSION_SKULL_RUNS.items():
+                if runs == 3 or scoring:
+                    region = world.get_region(level)
+                    region.locations.append(MCCLocation(world.player, name, loc_id, region))
 
     if gameSettings["ODST"]:
         # beacons and audio logs are YAML options (QUESTIONS #14, default off); no segment checks yet (QUESTIONS #20)

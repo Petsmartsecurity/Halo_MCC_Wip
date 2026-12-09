@@ -9,6 +9,8 @@
  "kDiedPattern": "0x6aa488",
  "kDeletePattern": "0x6a8828",
  "kSegmentPattern": "0xdb578",
+ "kSkullEnablePattern": "0x1b83a0",
+ "kSkullApplyPattern": "0x57174",
  "kResetMapPattern": "0xa2a80",
  "kUpdatePattern": "0xa2d50",
  "kCkptPattern": "0x16bd8",

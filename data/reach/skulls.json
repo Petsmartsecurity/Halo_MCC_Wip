@@ -1,0 +1,161 @@
+{
+ "rule": "item = 96000 + MCC bit; run-check location = 600100 + i (i = careerdb order 1..14); engine id = H until the observe session",
+ "item_base": 96000,
+ "run_base": 600100,
+ "skulls": [
+  {
+   "i": 1,
+   "name": "Bandana",
+   "bit": 2,
+   "engine": 18,
+   "scoring": false,
+   "item": "Bandana Skull (Halo Reach)",
+   "item_id": 96002,
+   "run_location": "Skull Run - Bandana (Halo Reach)",
+   "run_id": 600101
+  },
+  {
+   "i": 2,
+   "name": "Black Eye",
+   "bit": 3,
+   "engine": 1,
+   "scoring": true,
+   "item": "Black Eye Skull (Halo Reach)",
+   "item_id": 96003,
+   "run_location": "Skull Run - Black Eye (Halo Reach)",
+   "run_id": 600102
+  },
+  {
+   "i": 3,
+   "name": "Blind",
+   "bit": 4,
+   "engine": 10,
+   "scoring": true,
+   "item": "Blind Skull (Halo Reach)",
+   "item_id": 96004,
+   "run_location": "Skull Run - Blind (Halo Reach)",
+   "run_id": 600103
+  },
+  {
+   "i": 4,
+   "name": "Catch",
+   "bit": 7,
+   "engine": 3,
+   "scoring": true,
+   "item": "Catch Skull (Halo Reach)",
+   "item_id": 96007,
+   "run_location": "Skull Run - Catch (Halo Reach)",
+   "run_id": 600104
+  },
+  {
+   "i": 5,
+   "name": "Cowbell",
+   "bit": 8,
+   "engine": 11,
+   "scoring": false,
+   "item": "Cowbell Skull (Halo Reach)",
+   "item_id": 96008,
+   "run_location": "Skull Run - Cowbell (Halo Reach)",
+   "run_id": 600105
+  },
+  {
+   "i": 6,
+   "name": "Famine",
+   "bit": 11,
+   "engine": 5,
+   "scoring": true,
+   "item": "Famine Skull (Halo Reach)",
+   "item_id": 96011,
+   "run_location": "Skull Run - Famine (Halo Reach)",
+   "run_id": 600106
+  },
+  {
+   "i": 7,
+   "name": "Fog",
+   "bit": 13,
+   "engine": 4,
+   "scoring": true,
+   "item": "Fog Skull (Halo Reach)",
+   "item_id": 96013,
+   "run_location": "Skull Run - Fog (Halo Reach)",
+   "run_id": 600107
+  },
+  {
+   "i": 8,
+   "name": "Grunt Birthday Party",
+   "bit": 16,
+   "engine": 12,
+   "scoring": false,
+   "item": "Grunt Birthday Party Skull (Halo Reach)",
+   "item_id": 96016,
+   "run_location": "Skull Run - Grunt Birthday Party (Halo Reach)",
+   "run_id": 600108
+  },
+  {
+   "i": 9,
+   "name": "Iron",
+   "bit": 18,
+   "engine": 0,
+   "scoring": true,
+   "item": "Iron Skull (Halo Reach)",
+   "item_id": 96018,
+   "run_location": "Skull Run - Iron (Halo Reach)",
+   "run_id": 600109
+  },
+  {
+   "i": 10,
+   "name": "IWHBYD",
+   "bit": 19,
+   "engine": 13,
+   "scoring": false,
+   "item": "IWHBYD Skull (Halo Reach)",
+   "item_id": 96019,
+   "run_location": "Skull Run - IWHBYD (Halo Reach)",
+   "run_id": 600110
+  },
+  {
+   "i": 11,
+   "name": "Mythic",
+   "bit": 23,
+   "engine": 8,
+   "scoring": true,
+   "item": "Mythic Skull (Halo Reach)",
+   "item_id": 96023,
+   "run_location": "Skull Run - Mythic (Halo Reach)",
+   "run_id": 600111
+  },
+  {
+   "i": 12,
+   "name": "Thunderstorm",
+   "bit": 34,
+   "engine": 6,
+   "scoring": true,
+   "item": "Thunderstorm Skull (Halo Reach)",
+   "item_id": 96034,
+   "run_location": "Skull Run - Thunderstorm (Halo Reach)",
+   "run_id": 600112
+  },
+  {
+   "i": 13,
+   "name": "Tilt",
+   "bit": 35,
+   "engine": 7,
+   "scoring": true,
+   "item": "Tilt Skull (Halo Reach)",
+   "item_id": 96035,
+   "run_location": "Skull Run - Tilt (Halo Reach)",
+   "run_id": 600113
+  },
+  {
+   "i": 14,
+   "name": "Tough Luck",
+   "bit": 36,
+   "engine": 2,
+   "scoring": true,
+   "item": "Tough Luck Skull (Halo Reach)",
+   "item_id": 96036,
+   "run_location": "Skull Run - Tough Luck (Halo Reach)",
+   "run_id": 600114
+  }
+ ]
+}

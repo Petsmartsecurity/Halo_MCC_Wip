@@ -13,6 +13,7 @@
 #include <fstream>
 #include <sstream>
 #include "shared/observe_setting.h"
+#include "shared/reach_skull_wire.h"
 
 namespace {
 	std::string GetConfigPath() {
@@ -300,6 +301,14 @@ int main() {
 		const bool observe = haloap::ParseObserveLogging(ReadConfigText());
 		std::cout << "Halo 2 / Halo 3 observe logging: " << (observe ? "on" : "off (observe_logging=0 in haloap_config.txt)") << "\n";
 		pipe.Send(haloap::ObserveMessage(observe));
+		// Halo: Reach skull kill switch (no regenerate needed if the first release's skull bit table proves wrong): haloap_config.txt reach_skull_force
+		// (0 off, 1 on = default, 2 log only) and reach_skull_runchecks (0 / 1, default 1). Sent before any Reach session.
+		const std::string cfg = ReadConfigText();
+		const int force = haloap::ParseConfigInt(cfg, haloap::kReachSkullForceKey, 1, 0, 2);
+		const int runs = haloap::ParseConfigInt(cfg, haloap::kReachSkullRunKey, 1, 0, 1);
+		std::cout << "Halo: Reach skulls: lock writes " << (force == 1 ? "on" : force == 2 ? "LOG ONLY (reach_skull_force=2)" : "OFF (reach_skull_force=0)")
+		          << ", run checks " << (runs ? "on" : "OFF (reach_skull_runchecks=0)") << "\n";
+		pipe.Send(haloap::ReachSkullSwitchMessage(force, runs));
 	}
 	apBridge.ReplayBufferedItems();
 

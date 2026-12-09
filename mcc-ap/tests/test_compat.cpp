@@ -33,7 +33,7 @@ int main() {
     CHECK(CheckSeedCompat(kKillsanityVersion + 1) == SeedCompat::Newer);
     CHECK(CheckSeedCompat(0) == SeedCompat::Ok);
     // the version sent in Connect must be at least the apworld's required_client_version (tests/test_compat_versions.py)
-    static_assert(kClientVersionMajor == 1 && kClientVersionMinor == 2 && kClientVersionBuild == 15, "REACH_CLIENT_VERSION (apworld generate_early.py)");
+    static_assert(kClientVersionMajor == 1 && kClientVersionMinor == 2 && kClientVersionBuild == 16, "REACH_SKULLS_CLIENT_VERSION (apworld generate_early.py)");
 
     std::printf("compat tests: %d checks, %d failed\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;

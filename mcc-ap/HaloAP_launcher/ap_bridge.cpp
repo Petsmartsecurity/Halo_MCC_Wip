@@ -5,6 +5,7 @@
 #include "shared/difficulty.h"
 #include "kill_tables.h"
 #include "pipe_protocol.h"
+#include "shared/reach_skull_wire.h"
 #include <atomic>
 #include <chrono>
 #include <random>
@@ -519,6 +520,23 @@ namespace haloap {
             } else {
                 std::cout << "[ap] Reach title " << m_mission << ":" << *sid << " is not a chapter check\n";
             }
+            return true;
+        }
+        if (message.rfind(kReachSkullRunPrefix, 0) == 0)
+        {
+            // Skull-run checks (8.REACH.SK4): the skulls on at the start and still on at a pool win (the DLL decides; QUESTIONS #28 B / #30).
+            ReachSkullRun run;
+            if (!ParseReachSkullRun(message, &run)) {
+                std::cerr << "[ap] malformed REACH_SKULL_RUN message ignored\n";
+                return true;
+            }
+            std::vector<int64_t> ids;
+            {
+                std::lock_guard<std::mutex> lock(m_progressMutex);
+                if (m_progress.Wants(Game::Reach)) ids = m_progress.ReachSkullRunIds(run.code, run.indices);
+            }
+            std::cout << "[ap] Reach skull run " << run.code << ": " << ids.size() << " of " << run.indices.size() << " skull(s) are checks in this seed\n";
+            for (int64_t id : ids) SendLocation(id);
             return true;
         }
         const std::string chapterPrefix = "CHAPTER:";

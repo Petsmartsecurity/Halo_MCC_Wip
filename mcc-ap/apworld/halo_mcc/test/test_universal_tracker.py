@@ -41,6 +41,12 @@ COMBOS = [
                             "h3_final_mission": "random_choice", "odst_beacon_checks": True}),
     ("ce_deathlink", {"death_link": True}),
     ("all_three_one_final", {**BOTH, "h3_enabled": True, "goal_mode": "one_final", "h3_final_mission": "random_choice"}),
+    ("reach_skulls_inverted_any", {"ce_enabled": False, "reach_enabled": True, "reach_final_mission": "random_choice", "reach_skullsanity": "inverted",
+                                   "reach_skull_run_checks": "any_mission"}),
+    ("reach_skulls_all_per_mission", {**BOTH, "reach_enabled": True, "reach_skullsanity": "all", "reach_skulls_required": 3,
+                                      "reach_skull_run_checks": "per_mission_all", "skullsanity": "non_scoring"}),
+    ("reach_skulls_nonscoring_scoring_runs", {"ce_enabled": False, "reach_enabled": True, "reach_skullsanity": "non_scoring",
+                                              "reach_skull_run_checks": "per_mission_scoring"}),
 ]
 
 

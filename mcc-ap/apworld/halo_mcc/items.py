@@ -3,6 +3,7 @@ from .data.constants import *
 from .data.levels import LEVEL_DATA, LevelData
 from .data.skulls import GAME_SKULLS, NON_SCORING, NON_SCORING_SKULLS
 from .data.halo2_skull_data import H2_SKULL_ITEMS, H2_SKULL_NAMES
+from .data.reach_skull_data import REACH_SKULL_ITEMS, REACH_SKULL_NAMES
 from .mcc_options import SkullSanity
 
 # Ordered list of CE skull disabler items (non-PERM_DISABLED CE skulls, alphabetical)
@@ -13,6 +14,12 @@ CE_SKULL_DISABLERS: list[str] = [*GAME_SKULLS["ce"], *NON_SCORING_SKULLS["ce"]]
 # scoring skulls (not in NON_SCORING) come with "all"/"inverted", 1.00x skulls with every tier above off.
 H2_SKULL_SCORING: list[str] = [f"{n} Skull (Halo 2)" for n in H2_SKULL_NAMES if n not in NON_SCORING]
 H2_SKULL_NONSCORING: list[str] = [f"{n} Skull (Halo 2)" for n in H2_SKULL_NAMES if n in NON_SCORING]
+
+# Halo: Reach skull items (QUESTIONS #23, #28): one per pool skull, id 96000 + MCC bit, "<Skull> Skull (Halo Reach)". Same tiers as CE / H2.
+# Scoring skulls are always progression (they gate completion with reach_skullsanity all, and the run checks with inverted); the four 1.00x skulls are
+# progression only while skull-run checks exist and the tier locks them (they then gate those locations), else useful.
+REACH_SKULL_SCORING: list[str] = [f"{n} Skull (Halo Reach)" for n in REACH_SKULL_NAMES if n not in NON_SCORING]
+REACH_SKULL_NONSCORING: list[str] = [f"{n} Skull (Halo Reach)" for n in REACH_SKULL_NAMES if n in NON_SCORING]
 
 # Classification: good effects are `filler`, not `useful`: kill locations above kill_milestone_progression_percent are EXCLUDED and
 # only accept filler/trap, so a pool of `useful` effects made generation fail ("Not enough filler items for excluded locations").
@@ -106,6 +113,7 @@ def get_item_name_to_id():
         **{f"{skull} Skull": SKULL_OFFSET + i + 1 for i, skull in enumerate(CE_SKULL_DISABLERS)},
         **{name: item_id for name, (item_id, _) in EFFECT_BY_NAME.items()},
         **{name: item_id for name, (item_id, _b, _n) in H2_SKULL_ITEMS.items()},
+        **{name: item_id for name, (item_id, _b, _e, _s) in REACH_SKULL_ITEMS.items()},
     }
     return item_table
 
@@ -166,6 +174,14 @@ def create_items(world):
         for name in H2_SKULL_NONSCORING:
             itempool.append(create_item_with_data(world, name))
 
+    # Halo: Reach skull items (separate from CE's and Halo 2's)
+    if world.options.reach_enabled and world.options.reach_skullsanity >= 2:
+        for name in REACH_SKULL_SCORING:
+            itempool.append(create_item_with_data(world, name))
+    if world.options.reach_enabled and world.options.reach_skullsanity >= 1:
+        for name in REACH_SKULL_NONSCORING:
+            itempool.append(create_item_with_data(world, name))
+
     itempool.extend(create_filler(world, len(itempool)))
 
     world.multiworld.itempool += itempool
@@ -180,6 +196,11 @@ def create_item_with_data(world, name):
         item_id = H2_SKULL_ITEMS[name][0]
         scoring = name in H2_SKULL_SCORING
         return MCCItem(name, ItemClassification.progression if scoring else ItemClassification.useful, item_id, world.player)
+    if name in REACH_SKULL_ITEMS:
+        item_id = REACH_SKULL_ITEMS[name][0]
+        gates_runs = world.options.reach_skull_run_checks.value != 0 and world.options.reach_skullsanity.value >= 1
+        progression = name in REACH_SKULL_SCORING or gates_runs
+        return MCCItem(name, ItemClassification.progression if progression else ItemClassification.useful, item_id, world.player)
     if "Access" in name:
         classification = ItemClassification.progression
         real_name = name.replace(" Access", "")

@@ -12,6 +12,7 @@ from .test_halo2 import gen, Common
 from .test_halo3 import playthrough_reaches_all
 from ..data.haloreach_location_data import REACH_CHAPTERS, REACH_MISSIONS
 from ..data.levels import LEVEL_DATA
+from ..data.reach_skull_data import REACH_SKULL_RUNS
 from ..games import GAMES
 from ..mcc_options import EXPERIMENTAL_ENV, ReachFinalMission
 
@@ -91,6 +92,8 @@ class TestFrozenIds(MCCTestBase):
         mine = set(FROZEN_MISSIONS.values()) | set(FROZEN_CHAPTERS.values())
         self.assertEqual(len(mine), 9 + 27)
         self.assertTrue(all(600000 < i < 611000 for i in mine))
+        # 8.REACH.SK3: the 14 any_mission skull-run ids (600101..600114) and the per-mission B + 100 + i ids belong to Reach too (test_reach_skulls pins them)
+        mine |= {v for _i, v, _s in REACH_SKULL_RUNS.values()} | {b + 100 + i for b in FROZEN_MISSIONS.values() for i in range(1, 15)}
         others = [v for v in (*items.values(), *locs.values()) if v not in mine]
         self.assertFalse([v for v in others if 600000 <= v < 612000])
 
@@ -118,7 +121,8 @@ class TestReachOnlyDefaults(Common, MCCTestBase):
     def test_content(self):
         pillar = "The Pillar of Autumn (Reach)"
         self.assertEqual(set(self.locs()), {f"{m} Complete" for m in REACH_NAMES if m != pillar}
-                         | {c for c, (m, _) in REACH_CHAPTERS.items()})      # the final's chapters stay, like H3
+                         | {c for c, (m, _) in REACH_CHAPTERS.items()}      # the final's chapters stay, like H3
+                         | set(REACH_SKULL_RUNS))                                # reach_skull_run_checks defaults to any_mission (QUESTIONS #30)
         self.assertEqual({r.name for r in self.multiworld.get_regions(self.player)}, {"Menu", *REACH_NAMES})
         for n in self.pool():
             self.assertTrue(n == "filler" or n.endswith(" Access"), n)      # no Reach skulls, kills or effects yet
@@ -244,7 +248,7 @@ class TestGate(unittest.TestCase):
         try:
             with self.assertRaises(OptionError) as cm:
                 gen(REACH_ONLY, 1, fill=False)
-            self.assertIn("Reach has mission locking, completion and chapter checks and DeathLink, but it is not playtested yet", str(cm.exception))
+            self.assertIn("Reach has mission locking, completion and chapter checks, skull items, skull-run checks and DeathLink, but it is not playtested yet", str(cm.exception))
             gen({}, 1, fill=False)
         finally:
             if saved is not None:
@@ -254,8 +258,9 @@ class TestGate(unittest.TestCase):
         """8.REACH.B: a seed that plays Reach needs launcher 1.2.15 (REACH_* lines, goal counts the Reach final); every other seed keeps its rule."""
         from ..generate_early import REACH_CLIENT_VERSION
         self.assertEqual(REACH_CLIENT_VERSION, (1, 2, 15))
-        self.assertEqual(gen(REACH_ONLY, 1, fill=False).worlds[1].required_client_version, REACH_CLIENT_VERSION)
-        self.assertEqual(gen({**REACH_ONLY, "death_link": True}, 1, fill=False).worlds[1].required_client_version, REACH_CLIENT_VERSION)
+        off = {**REACH_ONLY, "reach_skull_run_checks": "off"}   # the default has skull-run checks on, which need 1.2.16 (test_reach_skulls)
+        self.assertEqual(gen(off, 1, fill=False).worlds[1].required_client_version, REACH_CLIENT_VERSION)
+        self.assertEqual(gen({**off, "death_link": True}, 1, fill=False).worlds[1].required_client_version, REACH_CLIENT_VERSION)
         for opts in ({}, {"h3_enabled": True}, {"odst_enabled": True}, {"h2_enabled": True, "death_link": True}):
             self.assertLess(gen(opts, 1, fill=False).worlds[1].required_client_version, REACH_CLIENT_VERSION, opts)
 
