@@ -32,6 +32,7 @@ namespace haloap {
         char g_reachMap[16] = {};     // mission code of the live Reach mission (GroupBlockedOnMap: m45 sets gravity itself)
         bool g_reachDead = false;     // the local player died (unit_die hook): applies wait for the revert / restart / next load, or kReachDeadMaxMs
         uint64_t g_reachDeadMs = 0;
+        bool g_reachReassertLogged = false;  // Reach re-asserts are logged once per mission (m5: console noise every 10 s after one Moon Gravity)
         bool g_reachHoldLogged = false;  // the "held: ..." line was printed for the current hold reason
         std::atomic<bool> g_reachRevert{ false };  // the pump's revert / restart ran (set lock-free by the observer's detours)
         constexpr uint64_t kReachDeadMaxMs = 15000;
@@ -132,6 +133,7 @@ namespace haloap {
         g_reachRevert.store(false, std::memory_order_relaxed);
         g_reachDead = false;
         g_reachHoldLogged = false;
+        g_reachReassertLogged = false;
         // A new Reach start (game_start re-applies the options mask) or the end of the mission: a timed skull cannot outlive it, so the records are DROPPED without a
         // write. A restore post from inside a load / quit detour would be racy (it could reach the pump after the next game_start and switch off a skull of the new
         // start); the timer's own `:off` still restores while the mission runs.
@@ -282,6 +284,7 @@ namespace haloap {
             if (a.kind != fx::Action::Apply) {  // expiry, or the deferred next-mission undo: restores only what we set, else nothing
                 const auto u = book.Undo(mem, c.index);
                 if (u != fx::SkullUndo::NoRecord) printf("[effects] undo %d: skull %s (%s)\n", a.id, a.command.c_str(), u == fx::SkullUndo::Restored ? "restored" : u == fx::SkullUndo::WriteFailed ? "WRITE FAILED (skull may stay on)" : "dropped");
+                if (u == fx::SkullUndo::WriteFailed && game == fx::SkullGame::Reach) g_queue.Failed(a, now);   // m3: the post failed, the record is kept: retry
                 return;
             }
             switch (book.Apply(mem, c.index)) {
@@ -299,7 +302,7 @@ namespace haloap {
                     printf("[effects] %d (%s) waits for the game-start skull apply\n", a.id, a.command.c_str());
                     g_lastDeferLogMs = now;
                 }
-                g_queue.Failed(a, now);
+                g_queue.Failed(a, now, game == fx::SkullGame::Reach);   // Reach: hold without blocking the other effects (QA m1)
                 break;
             case fx::SkullApply::Unsupported:
                 Skipped(pipe, a.id, a.index, "this MCC build has no timed-skull support (signature missing)");
@@ -314,6 +317,7 @@ namespace haloap {
     }
 
     namespace {
+        constexpr int kReachPostsPerTick = 3;
         // Reach: every statement of a cell, one post each, in order (all must go; a partial post is retried whole: the lines are idempotent). The caller holds
         // g_mutex and has checked that a Reach mission is live. Gen3PostHaloScript re-checks module identity, the unique anchor and vtable[9] on every call.
         bool PostReach(const std::string& command) {
@@ -395,7 +399,7 @@ namespace haloap {
         // DeathLink (ADR-008): own state, own gates; never goes through the effect queue or its gap. Same lock as the post.
         DeathLinkTick(pipe, now, g_game == fx::Game::Ce ? dl::LiveGame::Ce : g_game == fx::Game::H2 ? dl::LiveGame::H2 : dl::LiveGame::None,
                       g_queue.GroupActive("deathless"), gate.coopHold);
-        int h2Posts = 0;
+        int h2Posts = 0, reachPosts = 0;
         for (const auto& a : g_queue.Tick(now, gate)) {
             if (a.kind != fx::Action::Apply && a.game != gate.game) {  // an undo of the other game: waits for its game (QA F1 M1)
                 if (a.kind != fx::Action::Reassert) g_queue.Failed(a, now);
@@ -419,6 +423,9 @@ namespace haloap {
             if (a.game == fx::Game::Reach) {
                 // Never outside a live Reach campaign mission: the queue only produces Reach actions while the gate says Reach, this is the second lock on that door.
                 if (g_game != fx::Game::Reach) { g_queue.Failed(a, now); continue; }
+                // Per-tick post cap (QA m4: slot 9 drops a post silently when its free list is empty): the rest waits for a later tick (a reassert is re-issued anyway).
+                if (reachPosts >= kReachPostsPerTick) { if (a.kind != fx::Action::Reassert) g_queue.Failed(a, now); continue; }
+                reachPosts++;
                 if (fx::IsNativeCommand(a.command)) { Skipped(pipe, a.id, a.index, "no Reach native support yet"); continue; }
                 // A skull cell is a mask change by HaloScript post (the book decides: owned = left alone, ours = restored by the timer's `:off`); it posts at most one
                 // line per tick, only with a verified channel (the queue's gate), and logs it (reach_skull_live.cpp).
@@ -443,7 +450,9 @@ namespace haloap {
                 g_queue.Failed(a, now);
                 continue;
             }
-            if (a.kind != fx::Action::Reassert || a.game == fx::Game::Reach) {   // every Reach post is logged (the first gen3 effect posts: the playtest reads them)
+            const bool logIt = a.kind != fx::Action::Reassert || (a.game == fx::Game::Reach && !g_reachReassertLogged);
+            if (a.kind == fx::Action::Reassert && a.game == fx::Game::Reach) g_reachReassertLogged = true;
+            if (logIt) {   // every Reach post is logged (the first gen3 effect posts: the playtest reads them), re-asserts once per mission
                 const char* what = a.kind == fx::Action::Apply ? "applied" : a.kind == fx::Action::Undo ? "undo" : a.kind == fx::Action::Reassert ? "reassert" : "cleanup";
                 printf("[effects] %s %d: HS: %s\n", what, a.id, a.command.c_str());
             }

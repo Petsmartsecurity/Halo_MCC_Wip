@@ -651,6 +651,17 @@ namespace haloap {
             return Orig<ChangeFn>(P_CHANGE)(opts);
         }
 
+        // After the original revert / restart returned (QA 8.REACH.FX M1): the mask may have been restored from a checkpoint. Refresh the timed skulls' live copy
+        // and log it, so the playtest answers "is G checkpointed" (R4) directly. The queue's undo of this mission's timed skulls follows kRevertSettleMs later.
+        void AfterRevertSkulls(const char* what) {
+            GInfo g;
+            ReadGlobals(&g);
+            ReachSkullNoteEnable(g.skullOk, g.skull);
+            obs::Msg m = NewMsg(what);
+            AddSkull(m, g);
+            Send(m);
+        }
+
         // revert(uint flags ECX): ret 0x33b51 = the pump's real revert, 0x35587 = the game-end handler (flags 0). All registers forwarded.
         uint64_t DetourRevert(uint64_t a1, uint64_t a2, uint64_t a3, uint64_t a4) {
             const uintptr_t ret = reinterpret_cast<uintptr_t>(_ReturnAddress());
@@ -663,7 +674,9 @@ namespace haloap {
             AddSkull(m, g);
             AddCommon(m, g);
             Send(m);
-            return Orig<Fn4>(P_REVERT)(a1, a2, a3, a4);
+            const uint64_t r = Orig<Fn4>(P_REVERT)(a1, a2, a3, a4);
+            AfterRevertSkulls("revert-after");
+            return r;
         }
 
         // restart(): a failed revert sets the restart flags and restart runs in the same pump tick (revert -> restart -> start kind=reset).
@@ -678,7 +691,9 @@ namespace haloap {
             AddSkull(m, g);
             AddCommon(m, g);
             Send(m);
-            return Orig<Fn4>(P_RESTART)(a1, a2, a3, a4);
+            const uint64_t r = Orig<Fn4>(P_RESTART)(a1, a2, a3, a4);
+            AfterRevertSkulls("restart-after");
+            return r;
         }
 
         // game_won script EVALUATE (hooked since 2026-12-06; was the impl 0x59330, whose direct callers keep live values in R10: crash audit F1/F2).

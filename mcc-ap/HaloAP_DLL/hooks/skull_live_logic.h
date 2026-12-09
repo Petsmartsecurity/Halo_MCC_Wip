@@ -159,7 +159,7 @@ namespace fx {
         Unsupported,  // this build cannot do skulls (array not resolved): skip the item
         Failed,       // the store failed: retried
     };
-    enum class SkullUndo { NoRecord, Restored, Dropped, WriteFailed };
+    enum class SkullUndo { NoRecord, Restored, Dropped, WriteFailed, Cleared };  // Cleared: a record-less off posted (post-channel games only)
 
     // Mem: Avail() -> SkullAvail, Instance() -> uint64_t (0 = none; changes whenever the module changes), StartSeen() -> bool,
     // Read(int index, uint8_t* out) -> bool, Write(int index, uint8_t value) -> bool (the real one re-checks the module identity).
@@ -193,15 +193,31 @@ namespace fx {
             return SkullApply::Applied;
         }
 
-        // `skull:<name>:off`: restore our own change; nothing when we did not make one (M3).
+        // Optional Mem::kPostChannel (Reach): the skull is changed by a post, and a checkpoint revert / Resume can bring a skull back that our
+        // timer already switched off (QA 8.REACH.FX M1; the mask is in checkpointed game globals). So there a record-less `:off` posts `false`
+        // for a skull that is not the player's own (idempotent), and a failed post keeps the record (m3: the caller retries).
+        template <class Mem> static constexpr bool PostChannel() {
+            if constexpr (requires { Mem::kPostChannel; }) return Mem::kPostChannel;
+            else return false;
+        }
+
+        // `skull:<name>:off`: restore our own change; nothing when we did not make one (M3), except on a post channel (see above).
         template <class Mem> SkullUndo Undo(Mem& m, int index) {
             if (index < 0 || index >= N) return SkullUndo::NoRecord;
             Rec r = m_rec[index];
             m_rec[index] = Rec{};
-            if (!r.weSet) return SkullUndo::NoRecord;
+            if (!r.weSet) {
+                if constexpr (PostChannel<Mem>()) {
+                    if (m.Avail() == SkullAvail::Ready && m.Instance() != 0 && m.StartSeen() && !MaskOwns(m, index))
+                        return m.Write(index, 0) ? SkullUndo::Cleared : SkullUndo::WriteFailed;
+                }
+                return SkullUndo::NoRecord;
+            }
             if (m.Avail() != SkullAvail::Ready || r.instance != m.Instance()) return SkullUndo::Dropped;
             if (MaskOwns(m, index)) return SkullUndo::Dropped;  // it turned out to be the player's own: never switch it off
-            return m.Write(index, r.prior) ? SkullUndo::Restored : SkullUndo::WriteFailed;
+            if (m.Write(index, r.prior)) return SkullUndo::Restored;
+            if constexpr (PostChannel<Mem>()) m_rec[index] = r;   // m3: a failed post keeps the record, the retry finds it
+            return SkullUndo::WriteFailed;
         }
 
         // Mission teardown / complete / quit / the next mission load: put every changed skull back (records of another module

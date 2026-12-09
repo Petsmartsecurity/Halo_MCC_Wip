@@ -447,6 +447,7 @@ int main() {
         struct ReachFake {
             uint64_t start = 0, live = 0;
             bool startOk = true, liveOk = true, postOk = true;
+            static constexpr bool kPostChannel = true;
             SkullAvail avail = SkullAvail::Ready;
             uint64_t instance = 1;
             std::vector<std::pair<int, int>> pending;     // posted, not yet evaluated
@@ -523,7 +524,11 @@ int main() {
             const int posts = m.posts;
             k.DropAll();
             CHECK(k.Records() == 0 && m.posts == posts);
-            CHECK(k.Undo(m, fam) == SkullUndo::NoRecord && m.posts == posts);
+            CHECK(k.Undo(m, fam) == SkullUndo::Cleared && m.posts == posts + 1);   // no record, not owned: a record-less off posts false (QA M1)
+            CHECK(k.Undo(m, band) == SkullUndo::Cleared && m.posts == posts + 2);
+            m.start = 1ull << band;
+            CHECK(k.Undo(m, band) == SkullUndo::NoRecord && m.posts == posts + 2);  // owned: never touched
+            m.start = 0;
             // RestoreAll (the CE / H2 teardown) would restore both: used only when the module is still the same
             m.live = 0;                                                             // (the next start reset the mask)
             CHECK(k.Apply(m, fam) == SkullApply::Applied && k.Apply(m, band) == SkullApply::Applied);
@@ -537,6 +542,48 @@ int main() {
             CHECK(k.Undo(m, fam) == SkullUndo::Dropped && m.posts == posts);
             m.avail = SkullAvail::NotYet;                                           // unload: also nothing
             CHECK(k.Apply(m, band) == SkullApply::NotReady);
+        }
+        {   // QA M1: a checkpoint revert brought a skull back after our timer switched it off: the record-less :off posts false; an owned skull is left alone
+            ReachFake m; ReachSkullBook k;
+            CHECK(k.Apply(m, blind) == SkullApply::Applied);
+            m.Pump();
+            CHECK(k.Undo(m, blind) == SkullUndo::Restored);          // the timer's :off
+            m.Pump();
+            CHECK(m.live == 0 && !k.Has(blind));
+            m.live = 1ull << blind;                                  // the revert restored the mask of the checkpoint
+            const int posts = m.posts;
+            CHECK(k.Undo(m, blind) == SkullUndo::Cleared && m.posts == posts + 1);   // the queue's revert undo
+            m.Pump();
+            CHECK(m.live == 0);
+            ReachFake o; ReachSkullBook j;
+            o.start = 1ull << blind; o.live = o.start;
+            CHECK(j.Undo(o, blind) == SkullUndo::NoRecord && o.posts == 0);
+            ReachFake n; ReachSkullBook i;                           // fail closed: no start / module / a failing channel
+            n.startOk = false;
+            CHECK(i.Undo(n, blind) == SkullUndo::NoRecord && n.posts == 0);
+            n.startOk = true; n.postOk = false;
+            CHECK(i.Undo(n, blind) == SkullUndo::WriteFailed);       // the caller retries through the queue
+        }
+        {   // QA m3: a failed post of a record-based :off keeps the record, the retry restores
+            ReachFake m; ReachSkullBook k;
+            CHECK(k.Apply(m, fam) == SkullApply::Applied);
+            m.Pump();
+            m.postOk = false;
+            CHECK(k.Undo(m, fam) == SkullUndo::WriteFailed && k.Has(fam));
+            m.postOk = true;
+            CHECK(k.Undo(m, fam) == SkullUndo::Restored && !k.Has(fam));
+        }
+        {   // QA m1: a held (not ready) item goes to the back and does not pause the queue: another effect behind it can apply on the next tick
+            EffectQueue q;
+            Gate g; g.inMission = true; g.engineReady = true; g.game = Game::Reach; g.map = "m10";
+            q.Tick(0, g);
+            q.Add(81108, 1);   // Famine (skull)
+            q.Add(81001, 2);   // a plain Reach cell
+            auto a = q.Tick(kTrapSettleMs, g);
+            CHECK(a.size() == 1 && a[0].command == "skull:famine");
+            q.Failed(a[0], kTrapSettleMs, true);                     // NotReady: held
+            auto b = q.Tick(kTrapSettleMs + 100, g);                 // no 2 s pause
+            CHECK(b.size() == 1 && b[0].id == 81001);
         }
         // queue: a Reach skull slot is timed (group skull_<name>), its undo is the `:off` of the same skull, a second same-slot item merges, m45 does not block it
         {

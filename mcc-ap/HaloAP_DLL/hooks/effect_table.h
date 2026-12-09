@@ -149,9 +149,10 @@ namespace fx {
         return false;
     }
     inline bool GroupBlockedOnMap(Game game, const char* group, const char* map) {
-        if ((game != Game::H2 && game != Game::Reach) || !group || !map || !map[0]) return false;
+        if ((game != Game::H2 && game != Game::Reach) || !group || !map) return false;
         const char* g = "gravity";
         for (size_t i = 0; group[i] || g[i]; i++) if (group[i] != g[i]) return false;
+        if (!map[0]) return game == Game::Reach;   // m7: Reach with an unknown map fails closed for gravity (m45 sets it itself); H2 unchanged
         return game == Game::H2 ? MapIn(kH2GravityConflictMaps, sizeof(kH2GravityConflictMaps) / sizeof(kH2GravityConflictMaps[0]), map)
                                 : MapIn(kReachGravityConflictMaps, sizeof(kReachGravityConflictMaps) / sizeof(kReachGravityConflictMaps[0]), map);
     }

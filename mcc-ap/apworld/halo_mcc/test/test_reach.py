@@ -210,7 +210,9 @@ class TestGenerationMatrix(unittest.TestCase):
                     self.assertEqual(playthrough_reaches_all(mw), (True, True), seed)
                 slot = w.fill_slot_data()
                 # effects are on only when EVERY enabled game has a cell (ADR-006 4): CE + Reach does, the mixes with Halo 3 / ODST do not
-                self.assertEqual((slot["reach_enabled"], slot["effect_items"]), (1, int(bool(seed % 2) and seed % 3 == 0)))
+                # derived from the enabled games, not from the seed arithmetic: no Halo 3 / ODST in the mix
+                every_game_has_cells = not (games.get("h3_enabled") or games.get("odst_enabled"))
+                self.assertEqual((slot["reach_enabled"], slot["effect_items"]), (1, int(bool(seed % 2) and every_game_has_cells)))
         self.assertEqual(starts, set(NAMES))
 
 

@@ -26,6 +26,7 @@ namespace haloap {
     // The effects.cpp side of fx::ReachSkullBook's `Mem`.
     class ReachSkullMem {
     public:
+        static constexpr bool kPostChannel = true;   // a record-less `:off` posts false for a non-owned skull; a failed post keeps the record (QA M1, m3)
         fx::SkullAvail Avail() const;       // Ready once Publish ran for the live module, else NotYet (never Unsupported: items are held, not skipped)
         uint64_t Instance() const;          // 0 = no module; a new value for every module
         bool StartSeen() const;             // a start of this module was observed and its mask read

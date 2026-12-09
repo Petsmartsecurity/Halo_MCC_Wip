@@ -161,8 +161,10 @@ namespace fx {
 
         // The post of `a` failed (engine/module not ready, free pool empty ...): nothing happened, so undo the bookkeeping and
         // try again after kRetryMs. An apply goes back to the FRONT of the queue; a failed undo/cleanup is kept (QA m1/m2).
-        void Failed(const Action& a, uint64_t nowMs) {
-            m_retryAtMs = nowMs + kRetryMs;
+        // hold = the item cannot go (not ready) but nothing was posted: no global retry pause and it goes to the BACK, so the items behind it are
+        // not blocked (QA 8.REACH.FX m1: a Reach skull can be NotReady for a whole mission).
+        void Failed(const Action& a, uint64_t nowMs, bool hold = false) {
+            if (!hold) m_retryAtMs = nowMs + kRetryMs;
             if (a.kind == Action::Apply) {
                 const SlotDef* d = FindSlot(a.id);
                 if (d && d->durationMs > 0) {
@@ -179,7 +181,8 @@ namespace fx {
                 }
                 if (!folded) {
                     m_applied.erase(a.index);
-                    m_pending.push_front({ a.id, a.index, a.durationMs });
+                    if (hold) m_pending.push_back({ a.id, a.index, a.durationMs });
+                    else m_pending.push_front({ a.id, a.index, a.durationMs });
                 }
                 m_hasApplied = m_hadApplied;
                 m_lastApplyMs = m_prevApplyMs;
