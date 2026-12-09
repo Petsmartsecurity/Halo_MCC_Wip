@@ -36,4 +36,15 @@ namespace haloap {
     void EffectsOnH2Revert();
     // halo2.dll is gone or replaced (the observer forgot it): the H2 mission flag and the revert / tick state are cleared. Posts nothing.
     void EffectsOnH2Gone();
+
+    // ---- Halo: Reach (8.REACH.FX FX.R1; docs/research/reach-effects.md; reach_observe.cpp calls these) -------------------------------
+    // A Reach CAMPAIGN mission is live (true; `mapCode` = its code, "m10" ...) or nothing is (false: won, change / quit, unload, Firefight, menu). Driven by the
+    // observer's DeathLink live state (the campaign RunGate: campaign map, game type, mode), so an effect never posts in Firefight or a menu. Called from game /
+    // shell threads: takes the effects lock, like the H2 call. Starts the settle clock; drops the Reach skull records without a write (game_start re-applies the
+    // options mask, so a timed skull cannot outlive its start; a post from inside a load detour would be racy).
+    void EffectsSetReachInMission(bool inMission, const char* mapCode);
+    // The pump's real revert / restart ran: the undo of the Reach timed effects is re-posted once, and the dead-player hold ends. Lock-free.
+    void EffectsOnReachRevert();
+    // haloreach.dll is gone or replaced (the observer forgot it): the Reach mission flag, dead flag and skull records are cleared. Posts nothing.
+    void EffectsOnReachGone();
 }

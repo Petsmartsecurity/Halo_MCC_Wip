@@ -63,8 +63,10 @@ CE_EFFECT_ITEMS: list[tuple[str, int, ItemClassification, int]] = [
 # Which games can apply each effect slot (ADR-006 4): a Python mirror of the DLL's cell table (hooks/effect_table.h kCells), tied to it
 # cell by cell by tests/test_effect_ids_agree.py. One line per slot (the test reads it with a regex). 81104 / 81105 are retired but the
 # DLL still has their cells, so they are listed. Add "H2" here only together with the H2 cell in the DLL (F3a: 81001, 81011, 81013, 81101; F3b: the six timed-skull slots).
+# Same for "REACH" (8.REACH.FX FX.R1: the four HaloScript slots 81001, 81011, 81013, 81101; FX.R2: the six timed-skull slots). Completeness (ADR-006 4): a CE + Reach seed gets
+# exactly the slots both can apply, so CE's weapon drops, grenades, ammo, overshield and camo drop out of a seed that enables Reach.
 EFFECT_SUPPORT: dict[int, set[str]] = {
-    81001: {"CE", "H2"},
+    81001: {"CE", "H2", "REACH"},
     81003: {"CE"},
     81004: {"CE"},
     81005: {"CE"},
@@ -73,11 +75,11 @@ EFFECT_SUPPORT: dict[int, set[str]] = {
     81008: {"CE"},
     81009: {"CE"},
     81010: {"CE"},
-    81011: {"CE", "H2"},
+    81011: {"CE", "H2", "REACH"},
     81012: {"CE", "H2"},
-    81013: {"CE", "H2"},
+    81013: {"CE", "H2", "REACH"},
     81014: {"CE", "H2"},
-    81101: {"CE", "H2"},
+    81101: {"CE", "H2", "REACH"},
     81108: {"CE", "H2"},
     81109: {"CE", "H2"},
     81110: {"CE", "H2"},

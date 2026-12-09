@@ -36,6 +36,8 @@ int main() {
         const bool h2Slot = sl.id == 81001 || sl.id == 81011 || sl.id == 81013 || sl.id == 81101 ||   // F3a: the four HaloScript H2 cells
                             sl.id == 81012 || sl.id == 81014 || sl.id == 81108 || sl.id == 81109 || sl.id == 81110 || sl.id == 81112;  // F3b: the six skull cells
         CHECK((FindCell(sl.id, Game::H2) != nullptr) == h2Slot);
+        const bool reachSlot = sl.id == 81001 || sl.id == 81011 || sl.id == 81013 || sl.id == 81101;   // FX.R1: Tier A (HaloScript through the gen3 post channel)
+        CHECK((FindCell(sl.id, Game::Reach) != nullptr) == reachSlot);
     }
     for (size_t i = 0; i < kCellCount; i++) {
         const CellDef& c = kCells[i];
@@ -509,6 +511,159 @@ int main() {
         CHECK(std::string_view(FindCell(81001, Game::H2)->apply) == FindCell(81001, Game::Ce)->apply);
         CHECK(std::string_view(FindCell(81101, Game::H2)->apply).find("object_set_shield_stun") != std::string_view::npos);  // QA m9: the stun is part of it
         CHECK(std::string_view(FindCell(81101, Game::H2)->apply).find("object_set_shield (list_get (players) 0) 0") != std::string_view::npos);
+    }
+
+    // ---- 8.REACH.FX FX.R1: Reach cells (HaloScript through the gen3 post channel) ----------------------------------------------------
+    auto ReachPlaying = [](const char* map = "m10") { Gate g; g.inMission = true; g.engineReady = true; g.game = Game::Reach; g.map = map; return g; };
+    {
+        // every Reach cell: guarded (a co-op game does nothing, QUESTIONS #38 c), no `set`, no native, printable ASCII without ';', one statement per undo
+        const std::string_view guard = "(if (not (game_is_cooperative)) ";
+        int reachCells = 0;
+        for (size_t i = 0; i < kCellCount; i++) {
+            if (kCells[i].game != Game::Reach) continue;
+            reachCells++;
+            std::string_view parts[4];
+            const size_t n = SplitStatements(kCells[i].apply, parts, 4);
+            CHECK(n >= 1 && n <= 2);
+            for (size_t k = 0; k < n; k++) CHECK(parts[k].substr(0, guard.size()) == guard && parts[k].back() == ')' && parts[k].find("cheat_") == std::string_view::npos && parts[k].size() < 200);
+            if (kCells[i].undo[0]) CHECK(std::string_view(kCells[i].undo).find('|') == std::string_view::npos && std::string_view(kCells[i].undo).substr(0, guard.size()) == guard);
+            CHECK(std::string_view(kCells[i].apply).find(';') == std::string_view::npos);
+        }
+        CHECK(reachCells == 4);
+        CHECK(FindCell(81003, Game::Reach) == nullptr && FindCell(81007, Game::Reach) == nullptr && FindCell(81104, Game::Reach) == nullptr);  // weapon drops, overshield, retired slots: none
+        std::string_view out[3];
+        CHECK(SplitStatements("(a)|(b)", out, 3) == 2 && out[0] == "(a)" && out[1] == "(b)");
+        CHECK(SplitStatements("(a)", out, 3) == 1 && out[0] == "(a)");
+        CHECK(SplitStatements("", out, 3) == 0 && SplitStatements("(a)||(b)|", out, 3) == 2);
+        CHECK(SplitStatements("(a)|(b)|(c)", out, 2) == 0);                       // more pieces than room: nothing is posted
+    }
+    // dispatch: the Reach cell applies in a Reach mission (and only that text); a CE-only slot has no Reach cell and stays held
+    {
+        EffectQueue q;
+        q.Tick(0, ReachPlaying());
+        q.Add(81003, 1);                                                          // Sniper Rifle Drop: no Reach cell
+        q.Add(81001, 2);
+        auto a = q.Tick(kSettleMs, ReachPlaying());
+        CHECK(a.size() == 1 && a[0].id == 81001 && a[0].game == Game::Reach && a[0].command == FindCell(81001, Game::Reach)->apply);
+        CHECK(a[0].command != FindCell(81001, Game::Ce)->apply && a[0].command.find("game_is_cooperative") != std::string::npos);
+        CHECK(q.Pending() == 1);                                                  // the drop waits (held, never dropped)
+        CHECK(q.Tick(kSettleMs + kMinGapMs, ReachPlaying()).empty() && q.Pending() == 1);
+        CHECK(q.Tick(kSettleMs + kMinGapMs, Playing()).size() == 1);              // a CE mission applies it
+    }
+    // never outside a Reach campaign mission: no mission (Firefight / menu / after the win), no verified channel, or a dead player = nothing, and nothing is lost
+    {
+        EffectQueue q;
+        q.Add(81001, 1);
+        Gate off = ReachPlaying(); off.inMission = false; off.game = Game::None;
+        for (uint64_t t = 0; t < 60000; t += 500) CHECK(q.Tick(t, off).empty());
+        q.Tick(60000, ReachPlaying());                                            // the campaign mission starts
+        Gate noChannel = ReachPlaying(); noChannel.engineReady = false;
+        for (uint64_t t = 60000; t < 90000; t += 500) CHECK(q.Tick(t, noChannel).empty());   // fail closed: the post channel is not verified
+        Gate dead = ReachPlaying(); dead.alive = false;
+        for (uint64_t t = 90000; t < 100000; t += 500) CHECK(q.Tick(t, dead).empty());      // the alive gate (unit_die hook)
+        CHECK(q.Pending() == 1);
+        auto a = q.Tick(100000, ReachPlaying());
+        CHECK(a.size() == 1 && a[0].kind == Action::Apply && q.Pending() == 0);
+        // a Reach item is never applied while another game is live
+        EffectQueue r;
+        r.Add(81011, 1);
+        r.Tick(0, Playing());
+        CHECK(r.Tick(kSettleMs, Playing()).size() == 1 && r.Pending() == 0);     // CE applies it with the CE cell (cheat_deathless_player), not the Reach one
+        EffectQueue s;
+        s.Tick(0, ReachPlaying());
+        s.Add(81011, 1);
+        auto b = s.Tick(kSettleMs, ReachPlaying());
+        CHECK(b.size() == 1 && b[0].game == Game::Reach && b[0].command.find("object_cannot_take_damage") != std::string::npos && b[0].command.find("cheat_") == std::string::npos);
+    }
+    // Invulnerable: timed in Reach, undo at expiry, the group is "deathless" (DeathLink holds while it runs, the death ends it)
+    {
+        EffectQueue q;
+        q.Tick(0, ReachPlaying());
+        q.Add(81011, 1);
+        auto a = q.Tick(kSettleMs, ReachPlaying());
+        CHECK(a.size() == 1 && a[0].group == "deathless" && q.GroupActive("deathless"));
+        auto u = q.Tick(kSettleMs + 20000, ReachPlaying());
+        CHECK(u.size() == 1 && u[0].kind == Action::Undo && u[0].game == Game::Reach && u[0].command == "(if (not (game_is_cooperative)) (object_can_take_damage (players)))");
+    }
+    // Shields Down: one trap, two statements (the shield, then the stun), acked as a trap, 15 s settle
+    {
+        EffectQueue q;
+        q.Tick(0, ReachPlaying());
+        q.Add(81101, 1);
+        CHECK(q.Tick(kTrapSettleMs - 1, ReachPlaying()).empty());
+        auto a = q.Tick(kTrapSettleMs, ReachPlaying());
+        CHECK(a.size() == 1 && a[0].id == 81101);
+        std::string_view parts[4];
+        CHECK(SplitStatements(a[0].command, parts, 4) == 2);
+        CHECK(parts[0].find("object_set_shield (list_get (players) 0) 0") != std::string_view::npos && parts[1].find("object_set_shield_stun (list_get (players) 0) 5") != std::string_view::npos);
+        CHECK(FindSlot(81101)->trap && FindSlot(81101)->durationMs == 0);
+    }
+    // gravity: held in m45 (its scenario sets gravity: 7 calls), applies anywhere else; undo / re-assert / cleanup are blocked there too
+    {
+        CHECK(GroupBlockedOnMap(Game::Reach, "gravity", "m45") && !GroupBlockedOnMap(Game::Reach, "gravity", "m10") && !GroupBlockedOnMap(Game::Reach, "deathless", "m45"));
+        CHECK(!GroupBlockedOnMap(Game::Reach, "gravity", "") && !GroupBlockedOnMap(Game::Reach, "gravity", "m45_x") && !GroupBlockedOnMap(Game::Ce, "gravity", "m45"));
+        CHECK(!GroupBlockedOnMap(Game::H2, "gravity", "m45") && !GroupBlockedOnMap(Game::Reach, "gravity", "01b_spacestation"));   // each game has its own list
+        EffectQueue q;
+        q.Tick(0, ReachPlaying("m45"));
+        q.Add(81013, 1);
+        q.Add(81001, 2);
+        auto a = q.Tick(kSettleMs, ReachPlaying("m45"));                          // gravity skipped, the next item goes
+        CHECK(a.size() == 1 && a[0].id == 81001 && q.Pending() == 1);
+        CHECK(q.Tick(kSettleMs + 2 * kMinGapMs, ReachPlaying("m45")).empty() && q.Pending() == 1);   // still held there
+        auto b = q.Tick(kSettleMs + 3 * kMinGapMs, ReachPlaying("m50"));          // another mission: it applies
+        CHECK(b.size() >= 1 && b.back().id == 81013 && b.back().command == "(if (not (game_is_cooperative)) (physics_set_gravity 0.4))");
+    }
+    // a checkpoint revert / restart re-posts the undo of the Reach timed effects applied in this mission instance, once, after the settle
+    {
+        EffectQueue q;
+        q.Tick(0, ReachPlaying());
+        q.Add(81011, 1);
+        q.Add(81013, 2);
+        CHECK(q.Tick(kSettleMs, ReachPlaying()).size() == 1);
+        auto g = q.Tick(kSettleMs + kMinGapMs, ReachPlaying());
+        CHECK(g.size() == 1 && g[0].id == 81013);
+        const uint64_t tr = kSettleMs + kMinGapMs + 5000;                         // both effects still running: the player dies and the game reverts
+        q.OnRevert(tr, Game::Reach);
+        CHECK(q.ActiveTimers() == 0);
+        CHECK(q.Tick(tr + kRevertSettleMs - 1, ReachPlaying()).empty());
+        auto r = q.Tick(tr + kRevertSettleMs, ReachPlaying());
+        CHECK(r.size() == 2);
+        bool dmg = false, grav = false;
+        for (auto& x : r) {
+            CHECK(x.kind == Action::Cleanup && x.game == Game::Reach);
+            dmg = dmg || x.command == "(if (not (game_is_cooperative)) (object_can_take_damage (players)))";
+            grav = grav || x.command == "(if (not (game_is_cooperative)) (physics_constants_reset))";
+        }
+        CHECK(dmg && grav);
+        CHECK(q.Tick(tr + kRevertSettleMs + 100, ReachPlaying()).empty());       // once
+        q.OnRevert(tr + 9000, Game::H2);                                          // another game's revert touches nothing of Reach
+        CHECK(q.Tick(tr + 9000 + kRevertSettleMs, ReachPlaying()).empty());
+        // a mission change (win, quit, a new load) defers the undo to the next REACH mission: a CE mission never gets it
+        EffectQueue m;
+        m.Tick(0, ReachPlaying());
+        m.Add(81011, 1);
+        CHECK(m.Tick(kSettleMs, ReachPlaying()).size() == 1);
+        Gate none = ReachPlaying(); none.inMission = false; none.game = Game::None;
+        CHECK(m.Tick(kSettleMs + 3000, none).empty() && m.ActiveTimers() == 0 && m.DeferredUndos() == 1);
+        const uint64_t t0 = kSettleMs + 10000;
+        m.OnMissionLoad(t0);
+        CHECK(m.Tick(t0, Playing()).empty());                                     // a CE mission starts ...
+        CHECK(m.Tick(t0 + kSettleMs, Playing()).empty() && m.DeferredUndos() == 1);   // ... and does not get the Reach undo: it waits
+        m.Tick(t0 + kSettleMs + 100, none);
+        const uint64_t t1 = t0 + kSettleMs + 1000;
+        m.OnMissionLoad(t1);                                                      // the next Reach mission
+        CHECK(m.Tick(t1, ReachPlaying()).empty());
+        auto d = m.Tick(t1 + kSettleMs, ReachPlaying());
+        CHECK(d.size() == 1 && d[0].kind == Action::Cleanup && d[0].game == Game::Reach && m.DeferredUndos() == 0);
+        // a failed post is retried, and nothing is lost
+        EffectQueue f;
+        f.Tick(0, ReachPlaying());
+        f.Add(81001, 1);
+        auto p = f.Tick(kSettleMs, ReachPlaying());
+        CHECK(p.size() == 1);
+        f.Failed(p[0], kSettleMs + 10);                                            // the channel dropped between the probe and the post
+        CHECK(f.Pending() == 1 && f.Tick(kSettleMs + 10 + kRetryMs - 1, ReachPlaying()).empty());
+        CHECK(f.Tick(kSettleMs + 10 + kRetryMs, ReachPlaying()).size() == 1);
     }
 
     // DeathLink (ADR-008): GroupActive / EndGroup

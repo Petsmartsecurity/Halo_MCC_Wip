@@ -7,6 +7,7 @@
 #include "h2_observe.h"
 #include "h2_observe_logic.h"
 #include "deathlink.h"
+#include "gen3_post.h"
 #include <windows.h>
 #include <cstdio>
 #include <atomic>
@@ -26,6 +27,18 @@ namespace haloap {
         fx::Game g_game = fx::Game::None;
         std::atomic<bool> g_h2Live{ false };  // g_game == H2, readable without the lock
         std::atomic<bool> g_ceLive{ false };  // g_game == Ce, readable without the lock (the unit_death detour, DeathLink)
+        std::atomic<bool> g_reachLive{ false };  // g_game == Reach, readable without the lock (the post-channel probe runs before the lock is taken)
+        char g_reachMap[16] = {};     // mission code of the live Reach mission (GroupBlockedOnMap: m45 sets gravity itself)
+        bool g_reachDead = false;     // the local player died (unit_die hook): applies wait for the revert / restart / next load, or kReachDeadMaxMs
+        uint64_t g_reachDeadMs = 0;
+        bool g_reachHoldLogged = false;  // the "held: ..." line was printed for the current hold reason
+        std::atomic<bool> g_reachRevert{ false };  // the pump's revert / restart ran (set lock-free by the observer's detours)
+        constexpr uint64_t kReachDeadMaxMs = 15000;
+        void PublishLive() {   // g_mutex held (or the lone caller): the lock-free mirrors of g_game
+            g_ceLive.store(g_game == fx::Game::Ce);
+            g_h2Live.store(g_game == fx::Game::H2);
+            g_reachLive.store(g_game == fx::Game::Reach);
+        }
         uint32_t g_seenDeathSeq = 0;          // DeathLinkPlayerDeathSeq() as of the last tick
         bool g_loadPending = false;  // a mission load happened since the last tick: restart the queue's settle clock
         char g_h2Map[32] = {};       // mission code of the live H2 mission (GroupBlockedOnMap)
@@ -83,8 +96,7 @@ namespace haloap {
         } else if (g_game == fx::Game::Ce) {
             g_game = fx::Game::None;
         }
-        g_ceLive.store(g_game == fx::Game::Ce);
-        g_h2Live.store(g_game == fx::Game::H2);
+        PublishLive();
     }
 
     bool EffectsCeLive() { return g_ceLive.load(); }
@@ -105,12 +117,42 @@ namespace haloap {
             g_game = fx::Game::None;
             g_h2Map[0] = 0;
         }
-        g_ceLive.store(g_game == fx::Game::Ce);
-        g_h2Live.store(g_game == fx::Game::H2);
+        PublishLive();
     }
 
     void EffectsOnH2Revert() {
         g_h2Revert.store(true, std::memory_order_relaxed);
+    }
+
+    void EffectsSetReachInMission(bool inMission, const char* mapCode) {
+        std::lock_guard<std::mutex> lock(g_mutex);
+        g_reachRevert.store(false, std::memory_order_relaxed);
+        g_reachDead = false;
+        g_reachHoldLogged = false;
+        if (inMission) {
+            g_loadPending = true;
+            g_game = fx::Game::Reach;
+            snprintf(g_reachMap, sizeof(g_reachMap), "%s", mapCode ? mapCode : "");
+            printf("[effects] Reach mission live: %s\n", g_reachMap[0] ? g_reachMap : "?");
+        } else if (g_game == fx::Game::Reach) {
+            g_game = fx::Game::None;
+            g_reachMap[0] = 0;
+            printf("[effects] Reach mission over: no Reach effect posts until the next campaign mission\n");
+        }
+        PublishLive();
+    }
+
+    void EffectsOnReachRevert() {
+        g_reachRevert.store(true, std::memory_order_relaxed);
+    }
+
+    void EffectsOnReachGone() {
+        std::lock_guard<std::mutex> lock(g_mutex);
+        g_reachRevert.store(false, std::memory_order_relaxed);
+        g_reachDead = false;
+        if (g_game == fx::Game::Reach) g_game = fx::Game::None;
+        g_reachMap[0] = 0;
+        PublishLive();
     }
 
     void EffectsOnH2Gone() {
@@ -262,14 +304,37 @@ namespace haloap {
         }
     }
 
+    namespace {
+        // Reach: every statement of a cell, one post each, in order (all must go; a partial post is retried whole: the lines are idempotent). The caller holds
+        // g_mutex and has checked that a Reach mission is live. Gen3PostHaloScript re-checks module identity, the unique anchor and vtable[9] on every call.
+        bool PostReach(const std::string& command) {
+            std::string_view parts[4];
+            const size_t n = fx::SplitStatements(command, parts, 4);
+            if (n == 0) return false;
+            for (size_t i = 0; i < n; i++) {
+                const std::string one(parts[i]);
+                if (!Gen3PostHaloScript(gen3post::Game::Reach, one.c_str())) return false;
+            }
+            return true;
+        }
+    }
+
     void EffectsTick(PipeClient* pipe) {
         const uint64_t now = GetTickCount64();
+        // The Reach post channel is probed BEFORE the effects lock: its first call scans haloreach.dll for the slot-9 anchor, and a game-thread detour
+        // (EffectsSetReachInMission) must not wait for that. Fail closed: anything but a verified channel is "not ready" (nothing is posted or consumed).
+        const bool reachChannel = g_reachLive.load() && Gen3CanPost(gen3post::Game::Reach);
         std::lock_guard<std::mutex> lock(g_mutex);
         if (g_loadPending) { g_queue.OnMissionLoad(now); DeathLinkOnMissionLoad(now); g_loadPending = false; }
         // The player died (the unit_death detour bumped the counter): an Invulnerable timer is over with the death (effects are lost on
         // death, QUESTIONS #15). Without this a stale timer would hold DeathLink for up to its remaining 20 s after the revert.
         if (const uint32_t ds = DeathLinkPlayerDeathSeq(); ds != g_seenDeathSeq) {
             g_seenDeathSeq = ds;
+            if (g_game == fx::Game::Reach) {   // the unit_die hook saw the player die: nothing is applied (or consumed) until the revert / restart / next load
+                g_reachDead = true;
+                g_reachDeadMs = now;
+                g_reachHoldLogged = false;
+            }
             if (g_queue.GroupActive("deathless")) {
                 g_queue.EndGroup("deathless");
                 printf("[effects] the player died: the Invulnerable timer ends\n");
@@ -294,6 +359,26 @@ namespace haloap {
             if (backwards || g_h2Revert.exchange(false, std::memory_order_relaxed)) {
                 printf("[effects] Halo 2 checkpoint revert seen (%s): undo of this mission's timed effects follows\n", backwards ? "tick went back" : "shell message");
                 g_queue.OnRevert(now, fx::Game::H2);
+            }
+        } else if (g_game == fx::Game::Reach) {
+            gate.engineReady = reachChannel;
+            gate.map = g_reachMap;
+            if (g_reachRevert.exchange(false, std::memory_order_relaxed)) {   // the pump's revert / restart: the undo of this mission's timed effects follows
+                printf("[effects] Reach revert / restart seen: undo of this mission's timed effects follows\n");
+                g_queue.OnRevert(now, fx::Game::Reach);
+                g_reachDead = false;
+                g_reachHoldLogged = false;
+            }
+            if (g_reachDead && now - g_reachDeadMs >= kReachDeadMaxMs) {
+                printf("[effects] Reach: the dead-player hold ends (%d s without a revert)\n", static_cast<int>(kReachDeadMaxMs / 1000));
+                g_reachDead = false;
+                g_reachHoldLogged = false;
+            }
+            gate.alive = !g_reachDead;
+            // say once per reason why items wait (the playtest reads this): the post channel is not verified, or the player is dead
+            if ((!gate.engineReady || !gate.alive) && !g_reachHoldLogged && g_queue.Pending() > 0) {
+                g_reachHoldLogged = true;
+                printf("[effects] held: Reach %s; %zu item(s) wait\n", !gate.engineReady ? "post channel not verified" : "player is dead", g_queue.Pending());
             }
         } else {
             gate.engineReady = CanPostHaloScript();  // CE (or no mission: the queue holds anyway)
@@ -322,6 +407,12 @@ namespace haloap {
                 }
                 h2Posts++;
             }
+            if (a.game == fx::Game::Reach) {
+                // Never outside a live Reach campaign mission: the queue only produces Reach actions while the gate says Reach, this is the second lock on that door.
+                if (g_game != fx::Game::Reach) { g_queue.Failed(a, now); continue; }
+                if (fx::IsNativeCommand(a.command)) { Skipped(pipe, a.id, a.index, "no Reach native support yet"); continue; }
+                if (fx::IsSkullCommand(a.command)) { Skipped(pipe, a.id, a.index, "no Reach skull support yet"); continue; }
+            }
             if (a.kind == fx::Action::Apply && fx::IsNativeCommand(a.command)) {  // acked by PollNative once the op really ran
                 StartNative(pipe, a, now);
                 continue;
@@ -334,14 +425,15 @@ namespace haloap {
             // At most once for traps (QA M4): the launcher marks it applied before the post, so a lost ack or a restart can never
             // repeat a trap. Good effects are acked after a successful post (at least once).
             if (d && d->trap) Ack(pipe, a.id, a.index);
-            bool ok = a.game == fx::Game::H2 ? H2PostHaloScript(a.command.c_str()) : PostHaloScript(a.command.c_str());
+            bool ok = a.game == fx::Game::H2 ? H2PostHaloScript(a.command.c_str())
+                    : a.game == fx::Game::Reach ? PostReach(a.command) : PostHaloScript(a.command.c_str());
             if (!ok) {
                 printf("[effects] POST FAILED %d (retry in %d ms): HS: %s\n", a.id, static_cast<int>(fx::kRetryMs), a.command.c_str());
                 g_queue.Failed(a, now);
                 continue;
             }
-            if (a.kind != fx::Action::Reassert) {
-                const char* what = a.kind == fx::Action::Apply ? "applied" : a.kind == fx::Action::Undo ? "undo" : "cleanup";
+            if (a.kind != fx::Action::Reassert || a.game == fx::Game::Reach) {   // every Reach post is logged (the first gen3 effect posts: the playtest reads them)
+                const char* what = a.kind == fx::Action::Apply ? "applied" : a.kind == fx::Action::Undo ? "undo" : a.kind == fx::Action::Reassert ? "reassert" : "cleanup";
                 printf("[effects] %s %d: HS: %s\n", what, a.id, a.command.c_str());
             }
             if (d && !d->trap) Ack(pipe, a.id, a.index);

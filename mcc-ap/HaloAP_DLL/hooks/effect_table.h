@@ -5,7 +5,7 @@
 // this same file. Keep every row on ONE line: the Python readers parse them with a regex.
 //
 // ADR-006: two tables. Slot row = { AP item id, name, trap, duration in ms (0 = one-shot), undo group }; cell row = { AP item id, game
-// (Game::Ce | Game::H2), apply command, undo command ("" = none) }. The queue picks the cell of the game in the mission.
+// (Game::Ce | Game::H2 | Game::Reach), apply command, undo command ("" = none) }. The queue picks the cell of the game in the mission.
 // Commands are HaloScript expressions without the "HS: " prefix (PostHaloScript adds it), or "skull:<name>" / "skull:<name>:off" (a
 // timed skull, ADR-006 6: a 1-byte write into the engine's active-skull array, hooks/skull_live*.h; the undo must be non-empty or
 // the queue arms no timer; <name> must be in kSkulls of skull_live_logic.h), or "native:<op>" (phase B, ADR-005: the op
@@ -18,12 +18,16 @@
 // health (research 3.1.6); phase A has no health read to guard it. Phase B built so far: 81003..81010 and 81101 (native, gateway).
 // 81111 Tilt is not built on purpose: the skull exists in neither CE nor H2 (research timed-skulls.md 2).
 // Next (not built): 81102 Plasma Pistol Swap, 81103 Live Grenade, 81106 Disarmed, 81107 Skull Trap.
+// Reach cells (8.REACH.FX, docs/research/reach-effects.md): HaloScript through the gen3 post channel (Gen3PostHaloScript), checked by the gate
+// reach-effect-commands (tools/reach/check_effect_commands.py). EVERY statement is `(if (not (game_is_cooperative)) <call>)`: a co-op game does
+// nothing (QUESTIONS #38 c; the item is consumed silently). A cell may hold several statements joined by '|', posted one after the other (Shields
+// Down: the shield, then the stun; QUESTIONS #38 b: two sequential lines instead of the unproven `begin`). The undo of a timed cell is one statement.
 #include <cstddef>
 
 namespace haloap {
 namespace fx {
 
-    enum class Game { None, Ce, H2 };  // None = no mission running (or a game with no effect hooks)
+    enum class Game { None, Ce, H2, Reach };  // None = no mission running (or a game with no effect hooks)
 
     // One game-neutral effect item (ADR-006 1): id, name, trap flag, duration in ms (0 = one-shot), undo group.
     struct SlotDef {
@@ -111,22 +115,36 @@ namespace fx {
         { 81109, Game::H2, "skull:black_eye", "skull:black_eye:off" },
         { 81110, Game::H2, "skull:catch", "skull:catch:off" },
         { 81112, Game::H2, "skull:blind", "skull:blind:off" },
+        // Reach cells, FX.R1 Tier A (reach-effects.md 4.1-4.6). Targets: player 0's unit / object for the vitality and shield natives, `(players)` where the command
+        // takes an object_list. Medkit: 9999 clamps to full health and shield (no overshield; a dead unit is untouched, V). Invulnerable: object damage flag bit 7
+        // (a map script that toggles it can end it early; accepted as in H2). Moon Gravity: held in m45 (7 scripted physics_set_gravity calls).
+        { 81001, Game::Reach, "(if (not (game_is_cooperative)) (unit_set_current_vitality (unit (list_get (players) 0)) 9999 9999))", "" },
+        { 81011, Game::Reach, "(if (not (game_is_cooperative)) (object_cannot_take_damage (players)))", "(if (not (game_is_cooperative)) (object_can_take_damage (players)))" },
+        { 81013, Game::Reach, "(if (not (game_is_cooperative)) (physics_set_gravity 0.4))", "(if (not (game_is_cooperative)) (physics_constants_reset))" },
+        { 81101, Game::Reach, "(if (not (game_is_cooperative)) (object_set_shield (list_get (players) 0) 0))|(if (not (game_is_cooperative)) (object_set_shield_stun (list_get (players) 0) 5))", "" },
     };
     constexpr size_t kCellCount = sizeof(kCells) / sizeof(kCells[0]);
 
     // Scenario scripts set gravity themselves in these two H2 maps (research 2.4), and physics_constants_reset would override it: no gravity
     // effect, undo, cleanup or re-assert there (QA m8). Codes are the cache-header names.
     constexpr const char* kH2GravityConflictMaps[] = { "01b_spacestation", "04b_floodlab" };
-    inline bool GroupBlockedOnMap(Game game, const char* group, const char* map) {
-        if (game != Game::H2 || !group || !map || !map[0]) return false;
-        const char* g = "gravity";
-        for (size_t i = 0; group[i] || g[i]; i++) if (group[i] != g[i]) return false;
-        for (const char* m : kH2GravityConflictMaps) {
+    // Reach: Long Night of Solace sets gravity itself (physics_set_gravity 7x in the m45 scripts, reach-effects.md 4.3). Codes are the campaign map codes (shared/reach_map.h).
+    constexpr const char* kReachGravityConflictMaps[] = { "m45" };
+    inline bool MapIn(const char* const* maps, size_t n, const char* map) {
+        for (size_t k = 0; k < n; k++) {
+            const char* m = maps[k];
             size_t i = 0;
             while (m[i] && map[i] == m[i]) i++;
             if (!m[i] && !map[i]) return true;
         }
         return false;
+    }
+    inline bool GroupBlockedOnMap(Game game, const char* group, const char* map) {
+        if ((game != Game::H2 && game != Game::Reach) || !group || !map || !map[0]) return false;
+        const char* g = "gravity";
+        for (size_t i = 0; group[i] || g[i]; i++) if (group[i] != g[i]) return false;
+        return game == Game::H2 ? MapIn(kH2GravityConflictMaps, sizeof(kH2GravityConflictMaps) / sizeof(kH2GravityConflictMaps[0]), map)
+                                : MapIn(kReachGravityConflictMaps, sizeof(kReachGravityConflictMaps) / sizeof(kReachGravityConflictMaps[0]), map);
     }
 
     inline const SlotDef* FindSlot(int id) {

@@ -22,6 +22,9 @@
 // `object_can_take_damage` that can clear a scenario's own protection at mission start. Gravity effects, their undo, cleanup
 // and re-assert never run in the two maps whose scenario sets gravity itself (GroupBlockedOnMap). A checkpoint revert (OnRevert) restores
 // state captured earlier, so every H2 timed effect applied in this mission instance gets its undo re-posted once after a short settle.
+// Reach (FX.R1) follows the H2 rules for the revert / mission-change undo and for gravity (m45 sets it itself); the Gate's alive flag is real
+// for Reach (a player death holds every apply until the revert / restart / next load, or 15 s). A Reach cell may hold several statements
+// joined by '|' (SplitStatements): the effects layer posts them one after the other.
 #include <algorithm>
 #include <cstdint>
 #include <cstdlib>
@@ -52,13 +55,13 @@ namespace fx {
     struct Gate {
         bool inMission = false;
         bool engineReady = false;   // engine object + original slot-9 function resolved
-        bool alive = true;          // phase A cannot read it (see header): callers leave it true
+        bool alive = true;          // CE / H2: phase A cannot read it, callers leave it true. Reach: false from a player death (unit_die hook) until the revert / restart / next load
         bool cutscene = false;      // phase A cannot read it: callers leave it false
         Game game = Game::None;     // the game whose hooks report "in mission" (ADR-006 3)
         bool coopHold = false;      // ADR-006 7 / QA E0 M3: holds everything while true. Set by the effects layer while the H2 game is co-op (or its state is
                                     // unreadable); CE co-op is unsupported by the mod and leaves it unset (QA F2a M4)
         bool noTick = false;        // H2: the game-tick anchor is missing, so a death revert cannot be seen: timed H2 cells are held (QA F3a m3)
-        const char* map = "";       // mission code of the live H2 mission ("" = unknown / CE): GroupBlockedOnMap
+        const char* map = "";       // mission code of the live H2 / Reach mission ("" = unknown / CE): GroupBlockedOnMap
     };
 
     struct Action {
@@ -95,6 +98,23 @@ namespace fx {
         return std::make_pair(static_cast<int>(id), static_cast<long>(idx));
     }
 
+    // A cell's text split at '|' into the statements to post, in order (Reach: Shields Down = the shield, then the stun; QUESTIONS #38 b). Empty pieces
+    // are skipped; returns how many were stored (at most `cap`), 0 for an empty text or when there are more than `cap` pieces (the caller posts nothing).
+    inline size_t SplitStatements(std::string_view cmd, std::string_view* out, size_t cap) {
+        size_t n = 0;
+        while (!cmd.empty()) {
+            const size_t bar = cmd.find('|');
+            const std::string_view piece = cmd.substr(0, bar);
+            if (!piece.empty()) {
+                if (n == cap) return 0;
+                out[n++] = piece;
+            }
+            if (bar == std::string_view::npos) break;
+            cmd.remove_prefix(bar + 1);
+        }
+        return n;
+    }
+
     class EffectQueue {
     public:
         // The launcher re-sends everything it has not seen applied after each (re)connect, so an index already queued or
@@ -126,7 +146,7 @@ namespace fx {
 
         // A checkpoint revert (or restart) was seen in `game`'s mission (QA E0 M1): the engine state is back to an earlier moment, which can
         // contain an effect whose window is over (or whose timer we hold). Every timed effect of that game applied in THIS mission instance
-        // gets its undo posted once, kRevertSettleMs from now; a still-running timer ends with it. Only H2 is wired (CE re-asserts).
+        // gets its undo posted once, kRevertSettleMs from now; a still-running timer ends with it. H2 and Reach are wired (CE re-asserts).
         void OnRevert(uint64_t nowMs, Game game) {
             for (const auto& [key, undo] : m_touched) {
                 if (key.first != game) continue;
@@ -221,7 +241,7 @@ namespace fx {
                 if (it->durationMs > 0 && c->undo[0]) {
                     // same group: the new effect replaces the old timer (its undo would end the new one early)
                     m_active[d->group] = { it->id, nowMs + static_cast<uint64_t>(it->durationMs), c->undo, g.game };
-                    if (g.game == Game::H2) m_touched[{ g.game, d->group }] = c->undo;  // revert rule: applied in this mission instance
+                    if (g.game == Game::H2 || g.game == Game::Reach) m_touched[{ g.game, d->group }] = c->undo;  // revert rule: applied in this mission instance
                 }
                 if (IsStateGroup(d->group)) {
                     auto& st = m_state[{ g.game, d->group }];
@@ -297,7 +317,7 @@ namespace fx {
         using Undo = std::tuple<Game, std::string, std::string>;  // (game, command, group)
         std::set<Undo> m_cleanup;
         std::set<Undo> m_revert;                                  // posted once at m_revertAtMs (OnRevert)
-        std::map<std::pair<Game, std::string>, std::string> m_touched;  // H2 timed groups applied in this mission instance -> their undo
+        std::map<std::pair<Game, std::string>, std::string> m_touched;  // H2 / Reach timed groups applied in this mission instance -> their undo
         uint64_t m_revertAtMs = 0;
         uint64_t m_enteredMs = 0;
         uint64_t m_lastApplyMs = 0;

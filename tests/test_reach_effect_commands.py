@@ -21,6 +21,23 @@ def rows():
 
 
 class TestTableTies(unittest.TestCase):
+    def test_the_reach_slots_are_the_tier_a_set(self):
+        # FX.R1: Medkit, Invulnerable, Moon Gravity, Shields Down (HaloScript); FX.R2 adds the six timed skulls. Not Reach: weapon drops, grenades, ammo,
+        # overshield, camo (no HaloScript route, QUESTIONS #38 f), the retired slots, Tilt.
+        self.assertEqual({r['id'] for r in rows()}, {81001, 81011, 81013, 81101})
+        by = {r['id']: r for r in rows()}
+        self.assertEqual(by[81011]['undo'], GUARD % '(object_can_take_damage (players))')
+        self.assertEqual(by[81013]['undo'], GUARD % '(physics_constants_reset)')
+        self.assertEqual(by[81101]['apply'].count('|'), 1)                  # Shields Down: the shield, then the stun, as two posts (QUESTIONS #38 b)
+        self.assertIn('object_set_shield_stun', by[81101]['apply'].split('|')[1])
+        self.assertTrue(by[81001]['apply'].endswith('9999 9999))'))
+
+    def test_apworld_support_mirror_has_reach_exactly_where_there_is_a_cell(self):
+        src = (ROOT / 'mcc-ap/apworld/halo_mcc/items.py').read_text(encoding='utf-8')
+        block = src[src.index('EFFECT_SUPPORT'):src.index('EFFECT_BY_NAME')]
+        support = {int(i): set(re.findall(r'"(\w+)"', g)) for i, g in re.findall(r'(\d+): \{([^}]*)\}', block)}
+        self.assertEqual({i for i, s in support.items() if 'REACH' in s}, {r['id'] for r in rows()})
+
     def test_reach_cells_are_guarded_haloscript_or_skull_cells(self):
         for r in rows():
             for c in (r['apply'], r['undo']):

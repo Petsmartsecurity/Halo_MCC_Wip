@@ -132,6 +132,9 @@ H2_SLOTS = {"Effect: Medkit", "Effect: Invulnerable (20 s)", "Effect: Moon Gravi
             "Trap: Catch (30 s)", "Trap: Blind (20 s)"}   # F3b: + the six timed-skull slots
 
 
+REACH_SLOTS = {"Effect: Medkit", "Effect: Invulnerable (20 s)", "Effect: Moon Gravity (30 s)", "Trap: Shields Down"}   # FX.R1: Tier A (HaloScript)
+
+
 class TestEffectPool(unittest.TestCase):
     def test_retired_is_never_generated(self):
         seen = set()
@@ -177,6 +180,32 @@ class TestEffectPool(unittest.TestCase):
         self.assertEqual(mw.worlds[1].fill_slot_data()["effect_items"], 1)
 
 
+class TestReachSeeds(unittest.TestCase):
+    """A real generation with Reach on (8.REACH.FX FX.R1): the effect pool is the intersection, nothing Reach cannot apply is placed."""
+
+    def effects(self, options, seeds=range(1, 7)):
+        seen, ids = set(), set()
+        for seed in seeds:
+            mw, got = pool({"effect_items": True, "kill_milestone_interval": 10, "trap_percentage": 50, **options}, seed=seed)
+            seen |= {i.name for i in got if i.name.startswith(("Effect:", "Trap:"))}
+            self.assertEqual(mw.worlds[1].fill_slot_data()["effect_items"], 1)
+        return seen
+
+    def test_ce_plus_reach_gets_only_what_both_can_apply(self):
+        seen = self.effects({"ce_enabled": True, "reach_enabled": True})
+        self.assertTrue(seen)
+        self.assertLessEqual(seen, REACH_SLOTS)                                    # no CE weapon drop / grenade / ammo / overshield / camo
+        self.assertEqual(seen & REACH_SLOTS, REACH_SLOTS)                          # and all four do show up over a few seeds
+
+    def test_reach_only_and_ce_h2_reach(self):
+        self.assertLessEqual(self.effects({"ce_enabled": False, "reach_enabled": True}), REACH_SLOTS)
+        self.assertLessEqual(self.effects({"ce_enabled": True, "h2_enabled": True, "reach_enabled": True}, seeds=range(1, 4)), REACH_SLOTS)
+
+    def test_effects_off_means_none_with_reach(self):
+        _, got = pool({"ce_enabled": True, "reach_enabled": True, "kill_milestone_interval": 10}, seed=1)
+        self.assertEqual({i.name for i in got if i.name.startswith(("Effect:", "Trap:"))}, set())
+
+
 class TestCompletenessRule(unittest.TestCase):
     """ADR-006 4: a slot is generated only if every enabled game supports it; effects are on only when that set is non-empty."""
 
@@ -208,6 +237,19 @@ class TestCompletenessRule(unittest.TestCase):
             w = self.FakeWorld(games)
             self.assertEqual({i[1] for i in items.effect_pool(w)}, {81001, 81011, 81013, 81101, 81012, 81014, 81108, 81109, 81110, 81112}, games)
             self.assertTrue(items.effects_enabled(w), games)
+        for games in (["H3"], ["ODST"], ["CE", "H3"], ["CE", "ODST"]):   # no effect cells for these games: the whole seed has none
+            self.assertEqual(items.effect_pool(self.FakeWorld(games)), [], games)
+            self.assertFalse(items.effects_enabled(self.FakeWorld(games)), games)
+
+    def test_reach_pool_is_the_intersection(self):
+        # 8.REACH.FX FX.R1 (ADR-006 4, QUESTIONS #38 d): Reach has cells for the four HaloScript slots only; every mix with Reach keeps exactly those
+        from .. import items
+        for games in (["REACH"], ["CE", "REACH"], ["CE", "H2", "REACH"], ["H2", "REACH"]):
+            w = self.FakeWorld(games)
+            self.assertEqual({i[1] for i in items.effect_pool(w)}, {81001, 81011, 81013, 81101}, games)
+            self.assertTrue(items.effects_enabled(w), games)
+        self.assertEqual(items.effect_pool(self.FakeWorld(["CE", "REACH", "H3"])), [])    # a game with no cells empties it, Reach or not
+        self.assertEqual({i[1] for i in items.effect_pool(self.FakeWorld(["CE"]))}, {i[1] for i in items.CE_EFFECT_ITEMS})   # CE alone: untouched
 
     def test_support_of_both_games_keeps_only_shared_slots(self):
         from .. import items

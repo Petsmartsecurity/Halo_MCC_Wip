@@ -34,6 +34,54 @@
   "ret": 5,
   "stub": false
  },
+ "object_can_take_damage": {
+  "args": [
+   32
+  ],
+  "flags": 0,
+  "ret": 4,
+  "stub": false
+ },
+ "object_cannot_take_damage": {
+  "args": [
+   32
+  ],
+  "flags": 0,
+  "ret": 4,
+  "stub": false
+ },
+ "object_set_shield": {
+  "args": [
+   71,
+   6
+  ],
+  "flags": 0,
+  "ret": 4,
+  "stub": false
+ },
+ "object_set_shield_stun": {
+  "args": [
+   71,
+   6
+  ],
+  "flags": 0,
+  "ret": 4,
+  "stub": false
+ },
+ "physics_constants_reset": {
+  "args": [],
+  "flags": 0,
+  "ret": 4,
+  "stub": false
+ },
+ "physics_set_gravity": {
+  "args": [
+   6
+  ],
+  "flags": 0,
+  "ret": 4,
+  "stub": false
+ },
  "players": {
   "args": [],
   "flags": 0,
@@ -53,6 +101,16 @@
   "args": [],
   "flags": 2,
   "ret": 72,
+  "stub": false
+ },
+ "unit_set_current_vitality": {
+  "args": [
+   72,
+   6,
+   6
+  ],
+  "flags": 0,
+  "ret": 4,
   "stub": false
  }
 }

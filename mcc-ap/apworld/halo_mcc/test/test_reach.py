@@ -14,10 +14,12 @@ from .test_reach_kills import reach_expected
 from ..data.haloreach_location_data import REACH_CHAPTERS, REACH_MISSIONS
 from ..data.levels import LEVEL_DATA
 from ..data.reach_skull_data import REACH_SKULL_RUNS
+from ..items import CE_EFFECT_ITEMS, EFFECT_SUPPORT
 from ..games import GAMES
 from ..mcc_options import EXPERIMENTAL_ENV, ReachFinalMission
 
 REACH_NAMES = list(REACH_MISSIONS)
+REACH_EFFECTS = {i[0] for i in CE_EFFECT_ITEMS if "REACH" in EFFECT_SUPPORT[i[1]]}   # 8.REACH.FX: the slots Reach has cells for (test_effects pins which)
 NAMES = {g: [n for n, d in LEVEL_DATA.items() if d.game == g] for g in ("CE", "H2", "H3", "ODST", "REACH")}
 REACH_ONLY = {"ce_enabled": False, "reach_enabled": True}
 CE_REACH = {"ce_enabled": True, "reach_enabled": True}
@@ -127,15 +129,16 @@ class TestReachOnlyDefaults(Common, MCCTestBase):
                          | set(reach_expected(25, 80)))                          # kill milestones (8.REACH.K, interval 25, default max percent 80); no species / infection
         self.assertEqual({r.name for r in self.multiworld.get_regions(self.player)}, {"Menu", *REACH_NAMES})
         for n in self.pool():
-            self.assertTrue(n == "filler" or n.endswith(" Access"), n)      # no Reach skulls or effects (kill milestones are locations, not items)
+            self.assertTrue(n == "filler" or n.endswith(" Access") or n in REACH_EFFECTS, n)   # no Reach skulls (kill milestones are locations, not items); effects only the Reach ones
         want = {f"{m} Access" for m in REACH_NAMES if m not in (pillar, self.world.starting_mission)}
-        self.assertEqual({n for n in self.pool() if n != "filler"}, want)
+        self.assertEqual({n for n in self.pool() if n != "filler" and n not in REACH_EFFECTS}, want)
+        self.assertTrue([n for n in self.pool() if n in REACH_EFFECTS])      # effect_items is on: the filler became Reach-capable effects (8.REACH.FX)
 
     def test_slot_data(self):
         slot = self.world.fill_slot_data()
         self.assertEqual((slot["ce_enabled"], slot["h2_enabled"], slot["reach_enabled"]), (0, 0, 1))
         self.assertEqual(slot["reach_final_mission"], "The Pillar of Autumn (Reach)")
-        self.assertEqual((slot["final_mission"], slot["effect_items"], slot["skullsanity"]), ("", 0, 0))
+        self.assertEqual((slot["final_mission"], slot["effect_items"], slot["skullsanity"]), ("", 1, 0))   # effect_items 1: Reach has effect cells since 8.REACH.FX
         self.assertFalse([k for k in slot if k.startswith(("h3", "odst"))])
         self.assertIn(self.world.starting_mission, REACH_NAMES[:-1])
 
@@ -206,7 +209,8 @@ class TestGenerationMatrix(unittest.TestCase):
                 if access == "full":
                     self.assertEqual(playthrough_reaches_all(mw), (True, True), seed)
                 slot = w.fill_slot_data()
-                self.assertEqual((slot["reach_enabled"], slot["effect_items"]), (1, 0))
+                # effects are on only when EVERY enabled game has a cell (ADR-006 4): CE + Reach does, the mixes with Halo 3 / ODST do not
+                self.assertEqual((slot["reach_enabled"], slot["effect_items"]), (1, int(bool(seed % 2) and seed % 3 == 0)))
         self.assertEqual(starts, set(NAMES))
 
 

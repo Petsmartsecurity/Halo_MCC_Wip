@@ -61,3 +61,14 @@ module pinned + SEH). H2 in-mission comes from the h2_observe detours (campaign 
 every H2 timed effect applied in this mission instance; gravity keeps CE's periodic re-assert and deferred reset, none of it in 01b / 04b;
 an H2 mission change defers the undo of every H2 timed effect applied in that instance to the next H2 mission (QA F3a M1: a save taken during the effect comes back on Resume). Residual: after an MCC restart with such a save nothing remembers the effect (both groups). Medkit and Shields Down hit player 0 only (their commands take one object).
 Shields Down includes the 5 s stun (`begin` form; runtime check 3).
+
+## Amendment 2026-12-09 (8.REACH.FX FX.R1, Reach HaloScript cells built; docs/research/reach-effects.md, QUESTIONS #38 / #40)
+Reach is the third game with cells (`Game::Reach`): 81001, 81011, 81013, 81101 as HaloScript posted through the shared gen3 post channel (`Gen3PostHaloScript`, ADR-008 DL5a; no
+new hook). Rules specific to Reach: (1) EVERY statement is `(if (not (game_is_cooperative)) <call>)` (co-op is unsupported: the item is consumed silently); (2) a cell may hold several
+statements joined by `|`, posted one after the other (Shields Down = the shield, then the stun; this replaces the unproven `begin` of the H2 cell, #38 b); (3) the live-mission signal is the
+observer's campaign run gate (the one DeathLink uses), so nothing is posted in Firefight, a menu or after the win; (4) the engine side is a fail-closed probe (`Gen3CanPost`: engine
+seen, module unchanged, unique anchor, `vtable[9] == anchor`) before every tick's applies; (5) a player death (the `unit_die` hook) holds every apply until the revert / restart /
+next load or 15 s, so a Medkit is not consumed on a dead unit; (6) the revert / restart detours re-post the undo of the timed effects applied in this mission instance (H2 rule);
+(7) gravity is held in m45 (`kReachGravityConflictMaps`). The apworld mirror gained `"REACH"` for the four slots; decision 4 (completeness) is unchanged, so a CE + Reach seed gets exactly
+those four slots until more cells exist. Gate: `reach-effect-commands` (`tools/reach/check_effect_commands.py`, types derived per game from the script table).
+

@@ -5,6 +5,7 @@
 #include "module_observer.h"
 #include "gen3_post.h"
 #include "deathlink.h"
+#include "effects.h"
 #include "gen3_live_logic.h"
 #include "gen3_kill_logic.h"
 #include "player_reads_logic.h"
@@ -167,10 +168,19 @@ namespace haloap {
         // Per-load counters (reset at a fresh load in DetourStart and at attach / detach in ClearAnchors).
         // DeathLink (DL5d): is the running load a campaign run (the RunGate), and was it won (deaths after game_won are ignored until the next load)
         dl::Gen3Live g_dl;
-        void DlLive(bool live) { DeathLinkSetLive(dl::LiveGame::Reach, live); }
         std::atomic<uint32_t> g_wonCalls{ 0 };    // game_won_impl calls since the load started
         std::atomic<uint32_t> g_titleCalls{ 0 };  // chapter-title evaluates since the load started
         std::atomic<int> g_curMap{ -1 };          // map id of the last load this module saw start; -1 = none
+        const char* MapCodeOf(int id) {
+            for (const auto& r : kReachMissions) if (r.mapId == id) return r.code;
+            return nullptr;
+        }
+        // The live state of a Reach CAMPAIGN mission (the run gate: campaign map, game type, mode; false after the win, a load request, a quit, a detach). DeathLink
+        // and the effects (8.REACH.FX) both follow it, so no effect is ever posted in Firefight or a menu. g_curMap is set before the first call of a load.
+        void DlLive(bool live) {
+            DeathLinkSetLive(dl::LiveGame::Reach, live);
+            EffectsSetReachInMission(live, live ? MapCodeOf(g_curMap.load(std::memory_order_relaxed)) : nullptr);
+        }
         reach::ChapterSet g_chapters;             // (map, sid) chapters already marked due in this load
 
         // Lock and checks (hooks/gen3_lock_logic.h, ADR-007 Reach addendum). Reset at attach and detach (ClearAnchors).
@@ -644,6 +654,7 @@ namespace haloap {
             const uintptr_t ret = reinterpret_cast<uintptr_t>(_ReturnAddress());
             GInfo g;
             ReadGlobals(&g);
+            EffectsOnReachRevert();   // the effects re-post the undo of this mission's timed effects (and the dead-player hold ends)
             obs::Msg m = NewMsg("revert");
             AddRet(m, "ret", ret);
             m.Add("flags=%x diffG=%d", static_cast<uint32_t>(a1), g.ok ? g.diff : -1);
@@ -658,6 +669,7 @@ namespace haloap {
             const uintptr_t ret = reinterpret_cast<uintptr_t>(_ReturnAddress());
             GInfo g;
             ReadGlobals(&g);
+            EffectsOnReachRevert();
             obs::Msg m = NewMsg("restart");
             AddRet(m, "ret", ret);
             m.Add("diffG=%d", g.ok ? g.diff : -1);
@@ -991,6 +1003,7 @@ namespace haloap {
             g_curMap = -1; g_wonCalls = 0; g_titleCalls = 0; g_eraseCount = 0; g_chapters.Clear();
             Gen3ClearEngine(gen3post::Game::Reach);
             DlLive(g_dl.Reset());
+            EffectsOnReachGone();   // the effects forget the module (mission flag, dead flag, skull records) and post nothing
             g_wonRep = 0; g_lastShell = INT32_MIN; g_shellRep = 0;
             g_skullStart = 0; g_skullStartOk = false; g_skullLayoutOk = false; g_lockWrote = false;   // the lock and the run checks fail closed until the next attach verifies the layout
             g_tlsVar = 0; g_scnVar = 0; g_base = 0;
