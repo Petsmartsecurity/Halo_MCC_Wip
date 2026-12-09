@@ -1,8 +1,8 @@
 #pragma once
-// Mission access, lock decision and per-load event gating for the Halo 3-engine games (ADR-007 d5/d6, QA 8.H3.B0 M2/M3, user D5/D7).
+// Mission access, lock decision and per-load event gating for the Halo 3-engine games: Halo 3, ODST and Reach (ADR-007 d5/d6, QA 8.H3.B0 M2/M3, user D5/D7).
 // Pure: no game memory, no MinHook, no Windows, so mcc-ap/tests/test_gen3_lock.cpp runs every rule on plain values. Written as data +
-// rules, not as Halo 3 code: a game is a Traits row (digit, campaign id, path prefix, mission table); Halo 3 is the first row,
-// ODST adds its own later (nothing ODST-specific is built here).
+// rules, not as Halo 3 code: a game is a Traits row (digit, campaign id, path prefix, mission table); Halo 3 is the first row, Reach
+// the second user (ODST still observe-only). Reach does not inject the quit sequence (QUESTIONS #33 c); see reach_observe.cpp.
 //
 // The rules, in the order the detours use them:
 //  1. MissionAccess keeps what the launcher reported (Access items, completed missions, the final, or "this seed has no Halo 3").

@@ -70,7 +70,7 @@ def generate_early(world):
     # "" = that game is off; slot_data and the rules use these (world.finals / world.pools, see games.py)
     world.finals = {g.code: "" for g in GAMES}
     world.pools = {g.code: [] for g in GAMES}
-    world.goal_game = ""   # "" = per_game; one_final: the game whose final mission is the only goal ("CE" / "H2" / "H3")
+    world.goal_game = ""   # "" = per_game; one_final: the game whose final mission is the only goal ("CE" / "H2" / "H3" / "ODST" / "Reach")
     every: dict[str, list[str]] = {}
 
     for g in GAMES:

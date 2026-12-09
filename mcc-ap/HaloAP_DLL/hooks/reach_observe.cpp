@@ -150,7 +150,7 @@ namespace haloap {
         // Lock and checks (hooks/gen3_lock_logic.h, ADR-007 Reach addendum). Reset at attach and detach (ClearAnchors).
         const gen3::Traits kTraits = { reach::kTag, 6, kCampaignIdLock, "levels\\solo\\", kReachMissions, sizeof(kReachMissions) / sizeof(kReachMissions[0]) };
         gen3::LoadGate g_gate;
-        std::atomic<void*> g_engine{ nullptr };   // the engine object, from the first slot-3 message (the quit sequence needs it)
+        std::atomic<void*> g_engine{ nullptr };   // the engine object, from the first slot-3 message (kept for diagnostics; no quit is injected)
         std::atomic<int> g_sentMap{ -1 };         // map id whose MISSION_LOAD was sent
 
         // The shared lifecycle (module watch, scan, install, retries, integrity, reattach, uninstall, line numbering, send).
@@ -387,20 +387,6 @@ namespace haloap {
             return g_obs.SendRaw(buf);
         }
 
-        // The CE-proven quit sequence (pause, teardown, resume) through engine slot 3's ORIGINAL (never our own detour). SEH: the engine
-        // object can be gone if the module is being unloaded; a fault just means "not injected". R: unproven on Reach (QUESTIONS #33).
-        bool CallQuitSequence(void (*fn)(void*, int, void*), void* engine) {
-            __try {
-                fn(engine, 0x0, nullptr);
-                fn(engine, 0xD, nullptr);
-                fn(engine, 0x1, nullptr);
-                return true;
-            }
-            __except (EXCEPTION_EXECUTE_HANDLER) {
-                return false;
-            }
-        }
-
         // ---- detours -------------------------------------------------------------------------------------------
         typedef bool (*StartFn)(void*);
         typedef bool (*ChangeFn)(void*);
@@ -486,7 +472,7 @@ namespace haloap {
                 return Orig<ChangeFn>(P_CHANGE)(nullptr);  // the engine's own return to the menu: native on the queued path
             }
             if (out.action == gen3::Action::QuitAfterLoad)
-                printf("[reach] locked mission %d (%s) on a path where NULL is not safe: the load finishes, then it quits to the menu\n", out.n, gen3::WhyName(out.why));
+                printf("[reach] locked mission %d (%s) on a path where NULL is not safe: the load finishes, no quit is injected (log only, #33 c), it sends no checks\n", out.n, gen3::WhyName(out.why));
             return Orig<ChangeFn>(P_CHANGE)(opts);
         }
 
@@ -612,18 +598,15 @@ namespace haloap {
             return Orig<Fn4>(P_SEGMENT)(a1, a2, a3, a4);
         }
 
-        // Quits a locked load that was let through: the sequence goes through engine slot 3's original, from the worker tick or, when the
-        // engine object is only known from the next MCC message, from that message.
+        // QA M1 / QUESTIONS #33 option (c): a locked load that was let through (checkpoint resume, late attach, launcher state not yet sent,
+        // queued anchor not verified) is NOT quit. The slot-3 ids 0 / 0xD / 1 were only statically read on haloreach.dll (pause/resume V, 0xD
+        // effect H: reach-base-hooks.md section 12), so nothing is injected; the load is marked locked (no checks leave it) and logged.
         void InjectQuit(const char* via) {
-            void* engine = g_engine.load(std::memory_order_acquire);
-            if (!engine) return;
-            ShellFn fn = Orig<ShellFn>(P_SHELL);
-            if (!fn || !g_gate.TakeQuit(GetTickCount64())) return;
-            const bool ok = CallQuitSequence(fn, engine);
+            if (!g_gate.TakeQuit(GetTickCount64())) return;
             obs::Msg m = NewMsg("lock_quit");
-            m.Add("via=%s ok=%d", via, ok ? 1 : 0);
+            m.Add("via=%s ok=0 injected=0", via);
             Send(m);
-            printf("[reach] locked mission: quit sequence sent (%s, %s)\n", via, ok ? "ok" : "failed");
+            printf("[reach] locked mission on a path where NULL is not safe (%s): nothing is injected; it plays but sends no checks. Quit to the menu by hand\n", via);
         }
 
         void SendShell(int msg, uintptr_t ret, uint32_t rep, bool flush) {
@@ -794,6 +777,9 @@ namespace haloap {
             if (!g_tlsVar.load()) printf("[reach] _tls_index not resolved: no game-globals / actor / chapter reads (gtype=-, unit=-, pre=-)\n");
             if (!g_loadRet.load()) printf("[reach] game_start callers not verified: starts are reported as kind=other\n");
             if (!g_killRet.load()) printf("[reach] unit_die -> actor_died link not verified: deaths are reported as kind=unknown\n");
+            if (!g_queueRet.load()) printf("[reach] change_immediate queued caller (0xa2e6a) not verified: every locked load takes the non-queued path (log only, not refused)\n");
+            if (!g_ckptRet.load()) printf("[reach] change_immediate checkpoint caller (0x16c6c) not verified: a resume is reported as src=other\n");
+            if (!g_menuRet.load()) printf("[reach] change_immediate menu caller (0xa406b) not verified: a return to the menu is reported as src=other\n");
             if (!g_wonScriptRet.load()) printf("[reach] game_won evaluate -> game_won_impl link not verified: no won line is claimed as src=script\n");
         }
 
@@ -804,7 +790,7 @@ namespace haloap {
                 g_curMap = id;
                 GInfo ag;   // attached after the mission started: the same run gate as a Load (QA m3)
                 ReadGlobals(&ag);
-                // attached after the mission started: the lock rule runs now. A locked pool map is marked locked and quits after the fact;
+                // attached after the mission started: the lock rule runs now. A locked pool map is marked locked (log only, no quit injected, #33 c);
                 // an allowed one sends no MISSION_LOAD, so no check leaves for it either.
                 const Gen3MissionRow* lrow = gen3::FindByMap(kTraits, id);
                 const bool locked = lrow && gen3::IsPool(*lrow) && !GetMissionAccess().Allowed(kTraits, lrow->n);
@@ -833,7 +819,7 @@ namespace haloap {
     void ReachTick(PipeClient* pipe) {
         HMODULE cur = GetModuleHandleA("haloreach.dll");  // no refcount: a compare only
         g_obs.Tick(pipe, cur);
-        if (cur && g_gate.QuitPending()) InjectQuit("tick");  // a locked load that was let through quits to the menu (worker thread)
+        if (cur && g_gate.QuitPending()) InjectQuit("tick");  // a locked load that was let through is only logged (worker thread, #33 c)
     }
 
     void UninstallReachObserve() {
