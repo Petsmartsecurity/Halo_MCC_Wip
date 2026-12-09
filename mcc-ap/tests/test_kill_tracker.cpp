@@ -375,7 +375,7 @@ static void TestReachTables() {
         CHECK(t.dllHostile && t.hostileVariants.empty() && t.species.empty() && t.variants.empty() && t.swarmMax == 0);
         CHECK(t.missionNo >= 1 && t.missionNo <= 12);
     }
-    CHECK(rc.at("m10").killBasis == 148 && rc.at("m30").killBasis == 294 && rc.at("m70").killBasis == 170);   // 70% of normal_hostile (212 / 420 / 244), crew-less excluded
+    CHECK(rc.at("m10").killBasis == 78 && rc.at("m30").killBasis == 156 && rc.at("m70").killBasis == 90);   // m30 = the measured Nightfall run; m10 / m70 = normal_hostile (212 / 244) * 156/420, provisional (QUESTIONS #39)
     for (const char* none : { "m05", "m70_a", "m70_bonus" }) CHECK(rc.at(none).killBasis == 0);   // Lone Wolf: no kill checks
     CHECK(MilestoneId(kGameReach, 2, 25) == 1061020025LL && MilestoneId(kGameReach, 12, 9999) == 1061129999LL && InfectionId(kGameReach, 12, 9999) == 1062129999LL);
     CHECK(InfectionId(kGameReach, 12, 9999) < 2147483647LL && MilestoneId(kGameH3, 11, 9999) < MilestoneId(kGameReach, 1, 1));

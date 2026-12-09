@@ -16,7 +16,7 @@ inline const KillTables& GetReachKillTables() {
             {},
             // hostile countable variant tag indices: only these deaths/erases count as kills
             {},
-            // Normal basis = 70% of the map scan (kill_ids.scan_basis; no measured run yet), no infection checks
+            // Normal basis = measured Nightfall run, else scan * the Nightfall counted/scan ratio (provisional; data/reach/kill_basis.json), no infection checks
             0, 0, true
         }},
         {"m10", {
@@ -29,8 +29,8 @@ inline const KillTables& GetReachKillTables() {
             {},
             // hostile countable variant tag indices: only these deaths/erases count as kills
             {},
-            // Normal basis = 70% of the map scan (kill_ids.scan_basis; no measured run yet), no infection checks
-            148, 0, true
+            // Normal basis = measured Nightfall run, else scan * the Nightfall counted/scan ratio (provisional; data/reach/kill_basis.json), no infection checks
+            78, 0, true
         }},
         {"m20", {
             3,  // mission_no (milestone IDs are a formula of it: kill_tracker.h)
@@ -42,8 +42,8 @@ inline const KillTables& GetReachKillTables() {
             {},
             // hostile countable variant tag indices: only these deaths/erases count as kills
             {},
-            // Normal basis = 70% of the map scan (kill_ids.scan_basis; no measured run yet), no infection checks
-            147, 0, true
+            // Normal basis = measured Nightfall run, else scan * the Nightfall counted/scan ratio (provisional; data/reach/kill_basis.json), no infection checks
+            78, 0, true
         }},
         {"m30", {
             4,  // mission_no (milestone IDs are a formula of it: kill_tracker.h)
@@ -55,8 +55,8 @@ inline const KillTables& GetReachKillTables() {
             {},
             // hostile countable variant tag indices: only these deaths/erases count as kills
             {},
-            // Normal basis = 70% of the map scan (kill_ids.scan_basis; no measured run yet), no infection checks
-            294, 0, true
+            // Normal basis = measured Nightfall run, else scan * the Nightfall counted/scan ratio (provisional; data/reach/kill_basis.json), no infection checks
+            156, 0, true
         }},
         {"m35", {
             5,  // mission_no (milestone IDs are a formula of it: kill_tracker.h)
@@ -68,8 +68,8 @@ inline const KillTables& GetReachKillTables() {
             {},
             // hostile countable variant tag indices: only these deaths/erases count as kills
             {},
-            // Normal basis = 70% of the map scan (kill_ids.scan_basis; no measured run yet), no infection checks
-            188, 0, true
+            // Normal basis = measured Nightfall run, else scan * the Nightfall counted/scan ratio (provisional; data/reach/kill_basis.json), no infection checks
+            99, 0, true
         }},
         {"m45", {
             6,  // mission_no (milestone IDs are a formula of it: kill_tracker.h)
@@ -81,8 +81,8 @@ inline const KillTables& GetReachKillTables() {
             {},
             // hostile countable variant tag indices: only these deaths/erases count as kills
             {},
-            // Normal basis = 70% of the map scan (kill_ids.scan_basis; no measured run yet), no infection checks
-            128, 0, true
+            // Normal basis = measured Nightfall run, else scan * the Nightfall counted/scan ratio (provisional; data/reach/kill_basis.json), no infection checks
+            68, 0, true
         }},
         {"m50", {
             7,  // mission_no (milestone IDs are a formula of it: kill_tracker.h)
@@ -94,8 +94,8 @@ inline const KillTables& GetReachKillTables() {
             {},
             // hostile countable variant tag indices: only these deaths/erases count as kills
             {},
-            // Normal basis = 70% of the map scan (kill_ids.scan_basis; no measured run yet), no infection checks
-            188, 0, true
+            // Normal basis = measured Nightfall run, else scan * the Nightfall counted/scan ratio (provisional; data/reach/kill_basis.json), no infection checks
+            99, 0, true
         }},
         {"m52", {
             8,  // mission_no (milestone IDs are a formula of it: kill_tracker.h)
@@ -107,8 +107,8 @@ inline const KillTables& GetReachKillTables() {
             {},
             // hostile countable variant tag indices: only these deaths/erases count as kills
             {},
-            // Normal basis = 70% of the map scan (kill_ids.scan_basis; no measured run yet), no infection checks
-            137, 0, true
+            // Normal basis = measured Nightfall run, else scan * the Nightfall counted/scan ratio (provisional; data/reach/kill_basis.json), no infection checks
+            72, 0, true
         }},
         {"m60", {
             9,  // mission_no (milestone IDs are a formula of it: kill_tracker.h)
@@ -120,8 +120,8 @@ inline const KillTables& GetReachKillTables() {
             {},
             // hostile countable variant tag indices: only these deaths/erases count as kills
             {},
-            // Normal basis = 70% of the map scan (kill_ids.scan_basis; no measured run yet), no infection checks
-            315, 0, true
+            // Normal basis = measured Nightfall run, else scan * the Nightfall counted/scan ratio (provisional; data/reach/kill_basis.json), no infection checks
+            167, 0, true
         }},
         {"m70", {
             10,  // mission_no (milestone IDs are a formula of it: kill_tracker.h)
@@ -133,8 +133,8 @@ inline const KillTables& GetReachKillTables() {
             {},
             // hostile countable variant tag indices: only these deaths/erases count as kills
             {},
-            // Normal basis = 70% of the map scan (kill_ids.scan_basis; no measured run yet), no infection checks
-            170, 0, true
+            // Normal basis = measured Nightfall run, else scan * the Nightfall counted/scan ratio (provisional; data/reach/kill_basis.json), no infection checks
+            90, 0, true
         }},
         {"m70_a", {
             11,  // mission_no (milestone IDs are a formula of it: kill_tracker.h)
@@ -146,7 +146,7 @@ inline const KillTables& GetReachKillTables() {
             {},
             // hostile countable variant tag indices: only these deaths/erases count as kills
             {},
-            // Normal basis = 70% of the map scan (kill_ids.scan_basis; no measured run yet), no infection checks
+            // Normal basis = measured Nightfall run, else scan * the Nightfall counted/scan ratio (provisional; data/reach/kill_basis.json), no infection checks
             0, 0, true
         }},
         {"m70_bonus", {
@@ -159,7 +159,7 @@ inline const KillTables& GetReachKillTables() {
             {},
             // hostile countable variant tag indices: only these deaths/erases count as kills
             {},
-            // Normal basis = 70% of the map scan (kill_ids.scan_basis; no measured run yet), no infection checks
+            // Normal basis = measured Nightfall run, else scan * the Nightfall counted/scan ratio (provisional; data/reach/kill_basis.json), no infection checks
             0, 0, true
         }},
     };

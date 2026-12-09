@@ -517,7 +517,7 @@ static void TestH3() {
 }
 
 // 8.REACH.K: a synthetic Reach pipe log with the REAL DLL line shapes (MISSION_LOAD from gen3_lock_logic.h:54, KILL / ERASE from gen3_kill_logic.h FormatLine
-// with game=6, fl 0 and var 0 because Reach has no readable team / character) replayed through the launcher's real path.
+// with game=6, fl 0xff and var 0 because Reach has no readable team / character) replayed through the launcher's real path.
 static void TestReachLogReplay() {
     KillTracker k(AllKillTables());
     std::vector<int64_t> got;
@@ -531,9 +531,9 @@ static void TestReachLogReplay() {
         CHECK(ev.has_value());
         if (ev) for (int64_t id : k.OnEvent(*ev)) got.push_back(id);
     };
-    auto line = [](const char* word, uint32_t ah, int sq) {   // exactly what gen3kill::FormatLine writes for a Reach actor (team -1 -> fl 0x00, ch 0)
+    auto line = [](const char* word, uint32_t ah, int sq) {   // exactly what gen3kill::FormatLine writes for a Reach actor (team -1 -> fl 0xff, ch 0)
         char buf[256];
-        snprintf(buf, sizeof(buf), "%s: game=6 ah=0x%08x unit=0xe302008e enc=-1 sq=%d pl=-1 var=0x00000000 fl=0x00 ekf=0x00 living=-1 total=-1 el=-1 et=-1 tid=15556", word, ah, sq);
+        snprintf(buf, sizeof(buf), "%s: game=6 ah=0x%08x unit=0xe302008e enc=-1 sq=%d pl=-1 var=0x00000000 fl=0xff ekf=0x00 living=-1 total=-1 el=-1 et=-1 tid=15556", word, ah, sq);
         return std::string(buf);
     };
     k.SetConfig(10, true, 5);
@@ -548,6 +548,9 @@ static void TestReachLogReplay() {
     // Lone Wolf: the DLL never sends there; if a line did arrive, the table has basis 0 and the location does not exist in any seed, so nothing is emitted
     load("MISSION_LOAD: path='levels\\solo\\m70_bonus\\m70_bonus' diff=2");
     CHECK(k.Count() == 0);
+    got.clear();
+    feed(line("KILL", 0xE3000A01u, 62));   // a stray Lone Wolf line: nothing is emitted (basis 0, no location)
+    CHECK(got.empty());
     // a second Reach mission: its own peak; every emitted id is a Reach location the launcher routes to Reach
     load("MISSION_LOAD: path='levels\\solo\\m10\\m10' diff=2");
     for (uint32_t i = 1; i <= 10; ++i) feed(line("KILL", 0xE3000700u | i, 5));

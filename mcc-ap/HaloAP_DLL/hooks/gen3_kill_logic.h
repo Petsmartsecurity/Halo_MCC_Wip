@@ -101,7 +101,7 @@ namespace gen3kill {
     inline int FormatLine(char* buf, size_t cap, bool kill, int game, uint32_t handle, const Actor& a, unsigned long tid) {
         const int sq = a.squad == kNoHandle ? -1 : static_cast<int>(a.squad & 0xFFFF);
         return snprintf(buf, cap, "%s: game=%d ah=0x%08x unit=0x%08x enc=-1 sq=%d pl=-1 var=0x%08x fl=0x%02x ekf=0x%02x living=-1 total=-1 el=-1 et=-1 tid=%lu",
-                        kill ? "KILL" : "ERASE", game, handle, a.unit, sq, a.ch, a.team < 0 ? 0u : static_cast<unsigned>(a.team) & 0xFFu, 0u, tid);   // Reach has no team field (-1): fl 0
+                        kill ? "KILL" : "ERASE", game, handle, a.unit, sq, a.ch, a.team < 0 ? 0xFFu : static_cast<unsigned>(a.team) & 0xFFu, 0u, tid);   // Reach has no team field (-1): fl 0xFF = unknown (never a real team 0)
     }
 
     // Skip lines (an actor that did not count) are logged one by one for the first kSkipLogFirst of a load, then every kSkipLogEvery-th.

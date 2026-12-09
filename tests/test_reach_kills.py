@@ -46,7 +46,7 @@ class Catalog(unittest.TestCase):
 
 class Tables(unittest.TestCase):
     def test_launcher_table(self):
-        self.assertEqual(gl.render(gl.build(CATALOG)), KILL_MAP_H.encode('utf-8'))
+        self.assertEqual(gl.render(gl.build(CATALOG, json.loads((ROOT / 'data/reach/kill_basis.json').read_text(encoding='utf-8')))), KILL_MAP_H.encode('utf-8'))
         rows = re.findall(r'\{"(\w+)", \{\s*(\d+),  // mission_no', KILL_MAP_H)
         self.assertEqual(rows, [(m, str(i + 1)) for i, m in enumerate(gl.CAMPAIGN)])
         self.assertEqual(KILL_MAP_H.count(', true\n'), 12)

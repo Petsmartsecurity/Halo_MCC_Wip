@@ -1,0 +1,11 @@
+{
+ "source": "Nightfall (m30) replayed from the 2026-12-05 (Normal) and 2026-12-06 (Legendary) telemetry with the DLL rule (hostile-squad list + kind=kill + worker erases, per-handle dedupe), one complete run each; docs/stage-reports/phase8-reach-K-qa.md M1. Counted = 122 kills + 34 erases (Normal), 139 + 42 (Legendary).",
+ "measured": {
+  "m30": {"normal": 156, "legendary": 181}
+ },
+ "provisional_ratio": {
+  "note": "Missions with no measured run: basis = scan count * Nightfall measured/scan (QUESTIONS #39 default; Nightfall is stealth-heavy, so this is conservative: Winter Contingency Heroic was 74% of its scan). Replace per mission with a measured run.",
+  "normal": [156, 420],
+  "legendary": [181, 419]
+ }
+}

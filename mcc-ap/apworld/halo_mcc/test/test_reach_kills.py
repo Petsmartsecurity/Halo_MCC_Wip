@@ -42,14 +42,19 @@ class TestTables(unittest.TestCase):
         self.assertEqual(len(REACH_KILL_COUNTS), 9)
         for name, (no, normal, legendary) in REACH_KILL_COUNTS.items():
             self.assertEqual(no, REACH_MISSIONS[name][0], name)   # mission_no == the MCC n of the Access item
-            self.assertEqual(REACH_KILL_BASIS[name], (no, scan_basis(normal), 0), name)
-            self.assertEqual(REACH_KILL_BASIS_LEGENDARY[name], 0)
+            if name == "Nightfall":   # the one measured run (12-05 Normal 156, 12-06 Legendary 181; QA M1)
+                self.assertEqual((REACH_KILL_BASIS[name], REACH_KILL_BASIS_LEGENDARY[name]), ((no, 156, 0), 181))
+            else:                     # provisional: the scan count scaled by the Nightfall counted/scan ratio (QUESTIONS #39)
+                self.assertEqual(REACH_KILL_BASIS[name], (no, normal * 156 // 420, 0), name)
+                self.assertEqual(REACH_KILL_BASIS_LEGENDARY[name], legendary * 181 // 419, name)
+            self.assertLessEqual(REACH_KILL_BASIS[name][1], scan_basis(normal))   # never above the old scan basis: every milestone stays reachable
 
     def test_heroic_is_normal_and_legendary_rule(self):
         for name, (no, normal, legendary) in REACH_KILL_COUNTS.items():
             basis = REACH_KILL_BASIS[name][1]
             self.assertEqual(basis_for("heroic", normal, legendary, basis, 0), basis_for("normal", normal, legendary, basis, 0))
-            self.assertEqual(basis_for("legendary", normal, legendary, basis, 0),
+            self.assertEqual(basis_for("legendary", normal, legendary, basis, REACH_KILL_BASIS_LEGENDARY[name]), REACH_KILL_BASIS_LEGENDARY[name])
+            self.assertEqual(basis_for("legendary", normal, legendary, basis, 0),   # the unmeasured fallback rule is unchanged
                              max(basis * legendary // normal if legendary < normal else basis, scan_basis(legendary)))
 
     def test_every_reach_id_is_in_range(self):
@@ -75,7 +80,8 @@ class TestTables(unittest.TestCase):
         spec.loader.exec_module(mod)
         cat = json.loads((root / "data/reach/kill_catalog.json").read_text(encoding="utf-8"))
         data = root / "mcc-ap/apworld/halo_mcc/data"
-        self.assertEqual(mod.render(*mod.build(cat, mod.mission_names(data / "haloreach_location_data.py"), scan_basis)),
+        self.assertEqual(mod.render(*mod.build(cat, mod.mission_names(data / "haloreach_location_data.py"),
+                                          json.loads((root / "data/reach/kill_basis.json").read_text(encoding="utf-8")))),
                          (data / "haloreach_kill_data.py").read_bytes())
 
 

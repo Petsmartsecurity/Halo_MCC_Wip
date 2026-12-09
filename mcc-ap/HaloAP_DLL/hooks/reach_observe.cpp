@@ -8,11 +8,8 @@
 #include "gen3_live_logic.h"
 #include "gen3_kill_logic.h"
 #include "player_reads_logic.h"
-#include "gen3_kill_logic.h"
-#include "player_reads_logic.h"
 #include "../item_handler.h"
 #include "shared/reach_map.h"
-#include "shared/reach_hostile.h"
 #include "shared/reach_hostile.h"
 #include <intrin.h>
 #include <atomic>

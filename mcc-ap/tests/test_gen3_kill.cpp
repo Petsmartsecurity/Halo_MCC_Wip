@@ -121,11 +121,11 @@ static void TestSquadRule() {
     CHECK(Decide(&none, ReachActor(5), true, 0) == Why::TeamUnknown);
     CHECK(std::strcmp(WhyName(Why::SquadNotHostile), "squad") == 0 && std::strcmp(WhyName(Why::SquadUnknown), "squadunk") == 0);
     CHECK(SquadInRow(kSqRow, 70) && !SquadInRow(kSqRow, 71) && !SquadInRow(none, 5));
-    // the line the DLL sends for a Reach kill: game 6, no team (fl 0), no character (var 0)
+    // the line the DLL sends for a Reach kill: game 6, no team (fl 0xff = unknown), no character (var 0)
     char buf[256];
     const int n = FormatLine(buf, sizeof(buf), true, 6, 0xE3630002u, ReachActor(0xE3000046u), 15556);
     CHECK(n > 0 && n < static_cast<int>(sizeof(buf)));
-    CHECK(std::strcmp(buf, "KILL: game=6 ah=0xe3630002 unit=0xe302008e enc=-1 sq=70 pl=-1 var=0x00000000 fl=0x00 ekf=0x00 living=-1 total=-1 el=-1 et=-1 tid=15556") == 0);
+    CHECK(std::strcmp(buf, "KILL: game=6 ah=0xe3630002 unit=0xe302008e enc=-1 sq=70 pl=-1 var=0x00000000 fl=0xff ekf=0x00 living=-1 total=-1 el=-1 et=-1 tid=15556") == 0);
 }
 
 static void TestReachRows() {
@@ -145,6 +145,8 @@ static void TestReachRows() {
     // Nightfall real telemetry (12-06): squad 0x3e (sq_cov_ovr_high_elites0), 0xa, 0xb, 0xc, 0x3f, 0x8c are hostile; 0x?? friendlies / other are not
     const Gen3HostileRow* m30 = FindRow(kReachHostile, n, 5030);
     for (uint32_t sq : { 0x3eu, 0xau, 0xbu, 0xcu, 0x3fu, 0x8cu, 0x70u }) CHECK(SquadInRow(*m30, sq));
+    // the converse (12-05 + 12-06 telemetry): friendly sq_unsc_pmp_militia* (98, 115) and wildlife sq_amb_pmp_moas0 (126) are NOT hostile
+    for (uint32_t sq : { 98u, 115u, 126u }) CHECK(!SquadInRow(*m30, sq));
 }
 
 static void TestSkipLog() {

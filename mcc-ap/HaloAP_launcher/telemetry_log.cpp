@@ -131,7 +131,7 @@ namespace haloap {
         WriteLine(ev, ",\"mission\":" + m + ",\"enc\":" + std::to_string(e.enc) + ",\"sq\":" + std::to_string(e.sq)
             + ",\"pl\":" + std::to_string(e.pl) + ",\"variant\":" + std::to_string(e.var & 0xFFFFu)
             + (e.game == 1 ? std::string(",\"swarm\":") + ((e.flags & 1u) ? "true" : "false")   // CE: flags bit 0 = swarm
-                           : ",\"game\":" + std::to_string(e.game) + ",\"team\":" + std::to_string(e.flags))   // gen3: flags = actor team (not a swarm bit)
+                           : ",\"game\":" + std::to_string(e.game) + ",\"team\":" + (e.flags == 0xFFu ? std::string("-1") : std::to_string(e.flags)))   // gen3: flags = actor team (not a swarm bit); 0xFF = unknown (Reach has no team field) -> -1, never a real team 0
             + ",\"var_handle\":" + JsonString(HexU32(e.var, 8)) + ",\"ah\":" + JsonString(HexU32(e.ah, 8))
             + ",\"unit\":" + JsonString(HexU32(e.unit, 8)) + ",\"ekf\":" + JsonString(HexU32(e.ekf, 2))
             + ",\"el\":" + std::to_string(e.el) + ",\"et\":" + std::to_string(e.et)

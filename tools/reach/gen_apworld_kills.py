@@ -1,10 +1,11 @@
 """Generate the apworld's Halo: Reach kill data (8.REACH.K, ADR-009 / ADR-010 Reach amendment) from data/reach/kill_catalog.json.
-Usage: python -I gen_apworld_kills.py <kill_catalog.json> <haloreach_location_data.py> <haloreach_kill_data.py> [--check]
+Usage: python -I gen_apworld_kills.py <kill_catalog.json> <haloreach_location_data.py> <haloreach_kill_data.py> <kill_basis.json> [--check]
 Same four tables as the CE / H3 modules, so locations.KILL_DATA treats them alike (the build step is the H3 generator's, game-agnostic):
   REACH_KILL_DATA             species locations: none (species checks are OFF for Reach: kills-all-games.md section 4 item 3)
   REACH_KILL_COUNTS           mission name -> (mission_no, hostile enemies on Normal, on Legendary) from the catalog (crew-less placeholders excluded, #27)
-  REACH_KILL_BASIS            mission name -> (mission_no, basis, 0): no measured run, so the Normal basis IS kill_ids.scan_basis(normal) (70% of the scan); 0 = no infection checks
-  REACH_KILL_BASIS_LEGENDARY  mission name -> 0 (not measured): kill_ids.basis_for then gives max(Normal basis scaled, scan_basis(legendary))
+  REACH_KILL_BASIS            mission name -> (mission_no, basis, 0): measured counted kills of one complete Normal run where data/reach/kill_basis.json has one (Nightfall 156),
+                              else the scan count * the Nightfall counted/scan ratio (provisional, QUESTIONS #39); 0 = no infection checks
+  REACH_KILL_BASIS_LEGENDARY  mission name -> counted kills of one Legendary run (measured: Nightfall 181; else provisional by the Nightfall Legendary ratio); always > 0
 Mission names come from the generated haloreach_location_data.py (REACH_MISSIONS: name -> (n, code, id)). --check exits 1 on drift (gate 'generated')."""
 import importlib.util, json, pathlib, sys
 
@@ -19,7 +20,8 @@ def _load(name, path):
     return mod
 
 
-h3 = _load('h3_gen_apworld_kills_for_reach', HERE.parent / 'h3' / 'gen_apworld_kills.py')   # build() is game-agnostic; load_kill_ids too
+h3 = _load('h3_gen_apworld_kills_for_reach', HERE.parent / 'h3' / 'gen_apworld_kills.py')
+kb_mod = _load('reach_kill_basis_for_gen', HERE / 'kill_basis.py')   # build() is game-agnostic; load_kill_ids too
 
 
 def mission_names(location_data_py):
@@ -28,8 +30,14 @@ def mission_names(location_data_py):
     return {code: name for name, (_n, code, _id) in mod.REACH_MISSIONS.items()}
 
 
-def build(catalog, names, scan_basis):
-    return h3.build(catalog, names, scan_basis)
+def build(catalog, names, kb):
+    counts, basis, legendary = h3.build(catalog, names, lambda n: n)   # the H3 build gives names + counts; the basis is Reach's own
+    by_name = {names[e['mission']]: e for e in catalog.values() if e['kind'] == 'kill_counts' and not e.get('retired')}
+    for name, e in by_name.items():
+        normal, leg = kb_mod.basis(e, kb)
+        basis[name] = (e['mission_no'], normal, 0)
+        legendary[name] = leg
+    return counts, basis, legendary
 
 
 def render(counts, basis, legendary):
@@ -40,10 +48,10 @@ def render(counts, basis, legendary):
          '# Milestone locations are a formula of (mission_no, kill count): see data/kill_ids.py\n',
          'REACH_KILL_COUNTS: Dict[str, Tuple[int, int, int]] = {\n']
     L += [f'    {k!r}: {v!r},\n' for k, v in counts.items()]
-    L += ['}\n\n', '# mission name -> (mission_no, Normal basis, infection-form basis). No measured run exists: the basis is the scan basis\n',
-          '# kill_ids.scan_basis(Normal count); no infection checks (0).\n', 'REACH_KILL_BASIS: Dict[str, Tuple[int, int, int]] = {\n']
+    L += ['}\n\n', '# mission name -> (mission_no, Normal basis, infection-form basis). Measured counted kills of one complete Normal run (Nightfall), else the scan count\n',
+          '# scaled by the Nightfall counted/scan ratio (provisional: data/reach/kill_basis.json, QUESTIONS #39); no infection checks (0).\n', 'REACH_KILL_BASIS: Dict[str, Tuple[int, int, int]] = {\n']
     L += [f'    {k!r}: {v!r},\n' for k, v in basis.items()]
-    L += ['}\n\n', '# mission name -> measured counted kills in one complete Legendary run (0 = not measured yet).\n',
+    L += ['}\n\n', '# mission name -> counted kills in one complete Legendary run: measured (Nightfall) or provisional by the Nightfall Legendary ratio; basis_for returns it as is.\n',
           'REACH_KILL_BASIS_LEGENDARY: Dict[str, int] = {\n']
     L += [f'    {k!r}: {v!r},\n' for k, v in legendary.items()]
     L.append('}\n')
@@ -53,11 +61,10 @@ def render(counts, basis, legendary):
 def main(argv):
     check = '--check' in argv
     args = [a for a in argv if a != '--check']
-    if len(args) != 3:
+    if len(args) != 4:
         raise SystemExit(__doc__)
-    cat_path, loc_path, out_path = map(pathlib.Path, args)
-    ids = h3.load_kill_ids(out_path.parent / 'kill_ids.py')
-    text = render(*build(json.loads(cat_path.read_text(encoding='utf-8')), mission_names(loc_path), ids.scan_basis))
+    cat_path, loc_path, out_path, kb_path = map(pathlib.Path, args)
+    text = render(*build(json.loads(cat_path.read_text(encoding='utf-8')), mission_names(loc_path), json.loads(kb_path.read_text(encoding='utf-8'))))
     if check:
         if not out_path.exists() or out_path.read_bytes() != text:
             print(f'DRIFT: {out_path} is stale; run gen_apworld_kills.py without --check')

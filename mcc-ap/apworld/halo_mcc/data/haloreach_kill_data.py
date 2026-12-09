@@ -18,29 +18,29 @@ REACH_KILL_COUNTS: Dict[str, Tuple[int, int, int]] = {
     'The Pillar of Autumn (Reach)': (10, 244, 245),
 }
 
-# mission name -> (mission_no, Normal basis, infection-form basis). No measured run exists: the basis is the scan basis
-# kill_ids.scan_basis(Normal count); no infection checks (0).
+# mission name -> (mission_no, Normal basis, infection-form basis). Measured counted kills of one complete Normal run (Nightfall), else the scan count
+# scaled by the Nightfall counted/scan ratio (provisional: data/reach/kill_basis.json, QUESTIONS #39); no infection checks (0).
 REACH_KILL_BASIS: Dict[str, Tuple[int, int, int]] = {
-    'Winter Contingency': (2, 148, 0),
-    'ONI Sword Base': (3, 147, 0),
-    'Nightfall': (4, 294, 0),
-    'Tip of the Spear': (5, 188, 0),
-    'Long Night of Solace': (6, 128, 0),
-    'Exodus': (7, 188, 0),
-    'New Alexandria': (8, 137, 0),
-    'The Package': (9, 315, 0),
-    'The Pillar of Autumn (Reach)': (10, 170, 0),
+    'Winter Contingency': (2, 78, 0),
+    'ONI Sword Base': (3, 78, 0),
+    'Nightfall': (4, 156, 0),
+    'Tip of the Spear': (5, 99, 0),
+    'Long Night of Solace': (6, 68, 0),
+    'Exodus': (7, 99, 0),
+    'New Alexandria': (8, 72, 0),
+    'The Package': (9, 167, 0),
+    'The Pillar of Autumn (Reach)': (10, 90, 0),
 }
 
-# mission name -> measured counted kills in one complete Legendary run (0 = not measured yet).
+# mission name -> counted kills in one complete Legendary run: measured (Nightfall) or provisional by the Nightfall Legendary ratio; basis_for returns it as is.
 REACH_KILL_BASIS_LEGENDARY: Dict[str, int] = {
-    'Winter Contingency': 0,
-    'ONI Sword Base': 0,
-    'Nightfall': 0,
-    'Tip of the Spear': 0,
-    'Long Night of Solace': 0,
-    'Exodus': 0,
-    'New Alexandria': 0,
-    'The Package': 0,
-    'The Pillar of Autumn (Reach)': 0,
+    'Winter Contingency': 91,
+    'ONI Sword Base': 91,
+    'Nightfall': 181,
+    'Tip of the Spear': 116,
+    'Long Night of Solace': 85,
+    'Exodus': 116,
+    'New Alexandria': 84,
+    'The Package': 195,
+    'The Pillar of Autumn (Reach)': 105,
 }
