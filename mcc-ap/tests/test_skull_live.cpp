@@ -447,7 +447,7 @@ int main() {
         struct ReachFake {
             uint64_t start = 0, live = 0;
             bool startOk = true, liveOk = true, postOk = true;
-            static constexpr bool kPostChannel = true;
+            enum { kPostChannel = 1 };
             SkullAvail avail = SkullAvail::Ready;
             uint64_t instance = 1;
             std::vector<std::pair<int, int>> pending;     // posted, not yet evaluated
@@ -488,8 +488,8 @@ int main() {
             CHECK(k.Apply(m, blind) == SkullApply::Owned && m.posts == 0);
             // the live mask says it is on but S does not (a script turned it on before we looked): treated as owned too, nothing is posted
             ReachFake s; ReachSkullBook j;
-            s.live = 1ull << band;
-            CHECK(j.Apply(s, band) == SkullApply::Owned && s.posts == 0 && j.Undo(s, band) == SkullUndo::NoRecord && s.posts == 0);
+            s.live = 1ull << band;   // (QA M1 accepted cost: the later record-less :off does switch such a script-set skull off, as #40 c allows)
+            CHECK(j.Apply(s, band) == SkullApply::Owned && s.posts == 0 && j.Undo(s, band) == SkullUndo::Cleared && s.posts == 1);
         }
         {   // fail closed: no observed start, an unreadable mask, a module that is not ready: nothing is posted and nothing is recorded
             ReachFake m; ReachSkullBook k;
@@ -582,8 +582,8 @@ int main() {
             auto a = q.Tick(kTrapSettleMs, g);
             CHECK(a.size() == 1 && a[0].command == "skull:famine");
             q.Failed(a[0], kTrapSettleMs, true);                     // NotReady: held
-            auto b = q.Tick(kTrapSettleMs + 100, g);                 // no 2 s pause
-            CHECK(b.size() == 1 && b[0].id == 81001);
+            auto b2 = q.Tick(kTrapSettleMs + 100, g);                // no 2 s pause
+            CHECK(b2.size() == 1 && b2[0].id == 81001);
         }
         // queue: a Reach skull slot is timed (group skull_<name>), its undo is the `:off` of the same skull, a second same-slot item merges, m45 does not block it
         {

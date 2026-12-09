@@ -603,7 +603,7 @@ int main() {
     // gravity: held in m45 (its scenario sets gravity: 7 calls), applies anywhere else; undo / re-assert / cleanup are blocked there too
     {
         CHECK(GroupBlockedOnMap(Game::Reach, "gravity", "m45") && !GroupBlockedOnMap(Game::Reach, "gravity", "m10") && !GroupBlockedOnMap(Game::Reach, "deathless", "m45"));
-        CHECK(!GroupBlockedOnMap(Game::Reach, "gravity", "") && !GroupBlockedOnMap(Game::Reach, "gravity", "m45_x") && !GroupBlockedOnMap(Game::Ce, "gravity", "m45"));
+        CHECK(GroupBlockedOnMap(Game::Reach, "gravity", "")  /* m7: unknown map fails closed */ && !GroupBlockedOnMap(Game::Reach, "gravity", "m45_x") && !GroupBlockedOnMap(Game::Ce, "gravity", "m45"));
         CHECK(!GroupBlockedOnMap(Game::H2, "gravity", "m45") && !GroupBlockedOnMap(Game::Reach, "gravity", "01b_spacestation"));   // each game has its own list
         EffectQueue q;
         q.Tick(0, ReachPlaying("m45"));
