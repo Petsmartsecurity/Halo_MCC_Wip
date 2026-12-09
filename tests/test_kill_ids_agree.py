@@ -110,7 +110,7 @@ class KillIdsAgree(unittest.TestCase):
                                     'kGameOdst': self.ids.GAME_ODST, 'kGameReach': self.ids.GAME_REACH})
         self.assertEqual(sorted(launcher.values()), [1, 2, 3, 5, 6])
         self.assertEqual(self.ids.GAME_H4, 4)
-        self.assertEqual({c: (g.digit, g.max_mission) for c, g in self.ids.KILL_GAMES.items()}, {'CE': (1, 10), 'H3': (3, 11)})
+        self.assertEqual({c: (g.digit, g.max_mission) for c, g in self.ids.KILL_GAMES.items()}, {'CE': (1, 10), 'H3': (3, 11), 'REACH': (6, 12)})
         with self.assertRaises(ValueError):
             self.ids.milestone_id(1, 1, self.ids.GAME_H2)   # no kill data for H2 yet
         with self.assertRaises(ValueError):

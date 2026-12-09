@@ -55,3 +55,4 @@ Promotion rule: when a second game needs a CE-only tool's logic, lift the game-a
 `tools/shared/` (e.g. `build_catalog.build()`'s append-only ID allocator) and leave a thin per-game wrapper.
 
 Parked weapon-merge spike tools (`tag_closure.py`, `merge_model.py`, `check_merge.py`, their test and data): git tag `spike-sniper-a10`; see `docs/research/spike-sniper-a10.md`.
+| `tools/reach/build_catalog.py`, `gen_apworld_kills.py`, `gen_launcher_kills.py`, `gen_shared_hostile.py` | Halo: Reach (8.REACH.K; the H3 pipeline: `build()` of `tools/h3/gen_apworld_kills.py` is reused, the launcher generator is a thin wrapper over `tools/shared/gen_launcher_kills.py`; the DLL table is a SQUAD list for the shared `Gen3HostileRow`) | `actors.json` (+ `missions.json`) -> `data/reach/kill_catalog.json`, apworld `data/haloreach_kill_data.py`, launcher `Data/reach_kill_map.h`, DLL `shared/reach_hostile.h` | gates `reach-catalog`, `generated`; tests `tests/test_reach_kills.py` |

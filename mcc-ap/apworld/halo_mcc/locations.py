@@ -10,6 +10,7 @@ from .games import GAMES
 from .data.halo2_skull_data import H2_SKULLS
 from .data.halo_ce_kill_data import CE_KILL_DATA, CE_KILL_COUNTS, CE_KILL_BASIS, CE_KILL_BASIS_LEGENDARY
 from .data.halo3_kill_data import H3_KILL_DATA, H3_KILL_COUNTS, H3_KILL_BASIS, H3_KILL_BASIS_LEGENDARY
+from .data.haloreach_kill_data import REACH_KILL_DATA, REACH_KILL_COUNTS, REACH_KILL_BASIS, REACH_KILL_BASIS_LEGENDARY
 from .data.kill_ids import (basis_for, datapackage_milestone_max_k, infection_id, infection_ks, infection_name, KILL_GAMES,
                             milestone_cap, milestone_id, PROGRESSION_SAFE_CAP, KILL_PROGRESSION_OK, milestone_ks, milestone_name, MAX_PERCENT)
 from .data.levels import LEVEL_DATA
@@ -19,7 +20,8 @@ from .data.skulls import REACH_SKULL_RUNS_OK
 # {mission: (no, basis, swarm)}, {mission: legendary basis}). A new game is a row in both tables; CE and H3 (milestones only: no species,
 # no infection; 8.H3.K, ADR-010) have data. H3 locations exist only in a seed with h3_enabled, which needs HALOAP_EXPERIMENTAL=1.
 KILL_DATA = {"CE": (CE_KILL_DATA, CE_KILL_COUNTS, CE_KILL_BASIS, CE_KILL_BASIS_LEGENDARY),
-             "H3": (H3_KILL_DATA, H3_KILL_COUNTS, H3_KILL_BASIS, H3_KILL_BASIS_LEGENDARY)}
+             "H3": (H3_KILL_DATA, H3_KILL_COUNTS, H3_KILL_BASIS, H3_KILL_BASIS_LEGENDARY),
+             "REACH": (REACH_KILL_DATA, REACH_KILL_COUNTS, REACH_KILL_BASIS, REACH_KILL_BASIS_LEGENDARY)}   # Reach: milestones only, 8.REACH.K, all excluded until its kill playtest
 
 # Halo: Reach skull-run checks (QUESTIONS #28 B / #30): any_mission = REACH_SKULL_RUNS (ids 600101..600114); the per-mission modes (append-only, never
 # the default) get B + 100 + i in each pool mission's block, i = the skull's index 1..14.

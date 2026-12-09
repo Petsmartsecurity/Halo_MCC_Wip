@@ -111,7 +111,8 @@ SPECS = {
         calls=[('Change', 'kStartFromChangeCall', 'Start', None, None), ('ResetMap', 'kStartFromResetCall', 'Start', None, None),
                ('Update', 'kChangeFromUpdateCall', 'Change', None, None), ('Ckpt', 'kChangeFromCkptCall', 'Change', None, None),
                ('Menu', 'kChangeFromMenuCall', 'Change', None, None), ('UnitDie', 'kDiedFromUnitDieCall', 'Died', None, None),
-               ('AiKill', 'kDiedFromAiKillCall', 'Died', None, None), ('Won', 'kWonFromEvalCall', 'WonImpl', None, None)],
+               ('AiKill', 'kDiedFromAiKillCall', 'Died', None, None), ('Won', 'kWonFromEvalCall', 'WonImpl', None, None),
+               ('Erase', 'kDeleteFromEraseCall', 'Delete', None, None)],
         callers=[('Start', 'kStartCallSites', None), ('WonImpl', 'kWonCallSites', None)],
         table=[('P_START', 'kStartPattern', 'game_start', 'DetourStart'), ('P_CHANGE', 'kChangePattern', 'change_immediate', 'DetourChange'),
                ('P_REVERT', 'kRevertPattern', 'revert', 'DetourRevert'), ('P_RESTART', 'kRestartPattern', 'restart', 'DetourRestart'),
@@ -124,7 +125,7 @@ SPECS = {
                ('P_CKPT', 'kCkptPattern', 'checkpoint_apply', None), ('P_MENU', 'kMenuPattern', 'return_to_menu', None),
                ('P_GLOBALS', 'kGlobalsPattern', 'globals_valid', None),
                ('P_AI_KILL', 'kAiKillPattern', 'ai_kill', None), ('P_WON_IMPL', 'kWonImplPattern', 'won_impl', None),
-               ('P_SKULL_APPLY', 'kSkullApplyPattern', 'skull_apply', None)]),
+               ('P_SKULL_APPLY', 'kSkullApplyPattern', 'skull_apply', None), ('P_ERASE', 'kEraseWorkerPattern', 'erase_worker', None)]),
 }
 
 # ---- source parsing ----------------------------------------------------------------------------------------------

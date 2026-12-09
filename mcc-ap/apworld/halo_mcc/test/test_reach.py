@@ -10,6 +10,7 @@ from Options import OptionError
 from .bases import MCCTestBase
 from .test_halo2 import gen, Common
 from .test_halo3 import playthrough_reaches_all
+from .test_reach_kills import reach_expected
 from ..data.haloreach_location_data import REACH_CHAPTERS, REACH_MISSIONS
 from ..data.levels import LEVEL_DATA
 from ..data.reach_skull_data import REACH_SKULL_RUNS
@@ -122,10 +123,11 @@ class TestReachOnlyDefaults(Common, MCCTestBase):
         pillar = "The Pillar of Autumn (Reach)"
         self.assertEqual(set(self.locs()), {f"{m} Complete" for m in REACH_NAMES if m != pillar}
                          | {c for c, (m, _) in REACH_CHAPTERS.items()}      # the final's chapters stay, like H3
-                         | set(REACH_SKULL_RUNS))                                # reach_skull_run_checks defaults to any_mission (QUESTIONS #30)
+                         | set(REACH_SKULL_RUNS)                                 # reach_skull_run_checks defaults to any_mission (QUESTIONS #30)
+                         | set(reach_expected(25, 80)))                          # kill milestones (8.REACH.K, interval 25, default max percent 80); no species / infection
         self.assertEqual({r.name for r in self.multiworld.get_regions(self.player)}, {"Menu", *REACH_NAMES})
         for n in self.pool():
-            self.assertTrue(n == "filler" or n.endswith(" Access"), n)      # no Reach skulls, kills or effects yet
+            self.assertTrue(n == "filler" or n.endswith(" Access"), n)      # no Reach skulls or effects (kill milestones are locations, not items)
         want = {f"{m} Access" for m in REACH_NAMES if m not in (pillar, self.world.starting_mission)}
         self.assertEqual({n for n in self.pool() if n != "filler"}, want)
 

@@ -206,10 +206,14 @@ static void TestKillGameOfCode() {
     CHECK(GameProgress::KillGameOfCode("03a_oldmombasa") == kGameH2 && GameProgress::KillGameOfCode("00a_introduction") == kGameH2);
     CHECK(GameProgress::KillGameOfCode("010_jungle") == kGameH3 && GameProgress::KillGameOfCode("120_halo") == kGameH3);
     CHECK(GameProgress::KillGameOfCode("005_intro") == kGameH3 && GameProgress::KillGameOfCode("130_epilogue") == kGameH3);   // known, no kills
-    for (const char* other : { "", "h100", "sc110", "m05", "m70_bonus", "nope", "A10" }) CHECK(GameProgress::KillGameOfCode(other) == 0);
+    for (const char* other : { "", "h100", "sc110", "nope", "A10", "m", "m1", "m70_b" }) CHECK(GameProgress::KillGameOfCode(other) == 0);
     // every H3 code the kill table knows is an H3 code, and every CE / H3 table code maps to its own game
     for (const auto& kv : GetKillTables()) CHECK(GameProgress::KillGameOfCode(kv.first) == kGameCe);
     for (const auto& kv : GetH3KillTables()) CHECK(GameProgress::KillGameOfCode(kv.first) == kGameH3);
+    // 8.REACH.K: every Reach code is Reach (the 12 campaign codes; Noble Actual / Credits / Lone Wolf have a table row with no basis), and the table codes map to Reach
+    for (const char* code : { "m05", "m10", "m20", "m30", "m35", "m45", "m50", "m52", "m60", "m70", "m70_a", "m70_bonus" }) CHECK(GameProgress::KillGameOfCode(code) == kGameReach);
+    for (const auto& kv : GetReachKillTables()) CHECK(GameProgress::KillGameOfCode(kv.first) == kGameReach);
+    CHECK(GetReachKillTables().size() == 12);
 }
 
 // 8.H3.K: a synthetic pipe log (what the DLL sends, as text) replayed through the launcher's real path: ParseMissionLoad -> game from code ->
@@ -512,6 +516,48 @@ static void TestH3() {
     CHECK(done.size() == 1 && done[0] == Game::CE);
 }
 
+// 8.REACH.K: a synthetic Reach pipe log with the REAL DLL line shapes (MISSION_LOAD from gen3_lock_logic.h:54, KILL / ERASE from gen3_kill_logic.h FormatLine
+// with game=6, fl 0 and var 0 because Reach has no readable team / character) replayed through the launcher's real path.
+static void TestReachLogReplay() {
+    KillTracker k(AllKillTables());
+    std::vector<int64_t> got;
+    auto load = [&](const std::string& line) {
+        auto code = ParseMissionLoad(line);
+        CHECK(code.has_value());
+        k.OnMissionLoad(GameProgress::KillGameOfCode(code.value_or("")), code.value_or(""));
+    };
+    auto feed = [&](const std::string& line) {
+        auto ev = ParseAiEvent(line);
+        CHECK(ev.has_value());
+        if (ev) for (int64_t id : k.OnEvent(*ev)) got.push_back(id);
+    };
+    auto line = [](const char* word, uint32_t ah, int sq) {   // exactly what gen3kill::FormatLine writes for a Reach actor (team -1 -> fl 0x00, ch 0)
+        char buf[256];
+        snprintf(buf, sizeof(buf), "%s: game=6 ah=0x%08x unit=0xe302008e enc=-1 sq=%d pl=-1 var=0x00000000 fl=0x00 ekf=0x00 living=-1 total=-1 el=-1 et=-1 tid=15556", word, ah, sq);
+        return std::string(buf);
+    };
+    k.SetConfig(10, true, 5);
+    load("MISSION_LOAD: path='levels\\solo\\m30\\m30' diff=2");
+    for (uint32_t i = 1; i <= 25; ++i) feed(line(i % 5 == 0 ? "ERASE" : "KILL", 0xE3000000u | i, 62));
+    CHECK((got == std::vector<int64_t>{ MilestoneId(kGameReach, 4, 10), MilestoneId(kGameReach, 4, 20) }));
+    CHECK(k.Count() == 25);
+    got.clear();
+    feed(line("KILL", 0xE3000001u, 62));   // the same actor again (a revert replays a death): once
+    feed("KILL: game=3 ah=0xe3000999 unit=0x1 enc=-1 sq=1 pl=-1 var=0x00000000 fl=0x00 ekf=0x00 living=-1 total=-1 el=-1 et=-1 tid=1");   // an H3 line in a Reach mission
+    CHECK(got.empty() && k.Count() == 25);
+    // Lone Wolf: the DLL never sends there; if a line did arrive, the table has basis 0 and the location does not exist in any seed, so nothing is emitted
+    load("MISSION_LOAD: path='levels\\solo\\m70_bonus\\m70_bonus' diff=2");
+    CHECK(k.Count() == 0);
+    // a second Reach mission: its own peak; every emitted id is a Reach location the launcher routes to Reach
+    load("MISSION_LOAD: path='levels\\solo\\m10\\m10' diff=2");
+    for (uint32_t i = 1; i <= 10; ++i) feed(line("KILL", 0xE3000700u | i, 5));
+    CHECK((got == std::vector<int64_t>{ MilestoneId(kGameReach, 2, 10) }));
+    got.clear();
+    std::vector<int64_t> replay = k.SetConfig(10, false, 0);
+    CHECK((replay == std::vector<int64_t>{ MilestoneId(kGameReach, 2, 10), MilestoneId(kGameReach, 4, 10), MilestoneId(kGameReach, 4, 20) }));
+    for (int64_t id : replay) CHECK(GameProgress::GameOfLocation(id) == Game::Reach && id < 2147483647LL);
+}
+
 // 8.REACH.B: Halo: Reach rows, the REACH_* lines, chapters by (map, string id value), and the goal counting the Reach final (A-QA m1).
 static void TestReach() {
     static_assert(sizeof(kReachMissions) / sizeof(kReachMissions[0]) == 12);
@@ -520,7 +566,7 @@ static void TestReach() {
     CHECK(GameProgress::ByLocation(610000)->index == 10 && GameProgress::ByLocation(610000)->game == Game::Reach);
     for (const char* code : { "m05", "m70_a", "m70_bonus" }) CHECK(!GameProgress::ByCode(code) && GameProgress::IsReachCode(code));   // always open, never a check
     CHECK(!GameProgress::IsReachCode("a10") && !GameProgress::IsReachCode("010_jungle") && !GameProgress::IsReachCode(""));
-    CHECK(GameProgress::KillGameOfCode("m10") == 0);   // no Reach kill tables yet
+    CHECK(GameProgress::KillGameOfCode("m10") == kGameReach && GameProgress::KillGameOfCode("m70_bonus") == kGameReach);   // 8.REACH.K: Reach kill tables exist (Lone Wolf: row without basis)
     // chapters: the key is (code, sid); the same sid value on another map is no chapter
     CHECK(GameProgress::ReachChapter("m30", 0xe3c)->id == 604011 && GameProgress::ReachChapter("m35", 0xa72b)->id == 605011);
     CHECK(!GameProgress::ReachChapter("m10", 0xa72b) && !GameProgress::ReachChapter("m70", 3594) && !GameProgress::ReachChapter("m70_bonus", 25307));
@@ -651,6 +697,7 @@ int main() {
     TestGameOfLocation();
     TestKillGameOfCode();
     TestSyntheticLogReplay();
+    TestReachLogReplay();
     TestGoalModes();
     TestOneFinal();
     TestH3();

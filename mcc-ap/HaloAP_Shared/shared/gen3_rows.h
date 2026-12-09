@@ -14,6 +14,8 @@ namespace haloap {
     // Kill hostility of one mission (8.H3.K, ADR-010; the DLL's hooks/gen3_kill_logic.h): mapId as in Gen3MissionRow; teamMask = bit t set when
     // scenario team t is hostile to the player in this mission; chars = tag indices (low 16 bits of the character tag handle) of the characters
     // its hostile squads place. A mission without a row has no countable kills.
-    struct Gen3HostileRow { int mapId; uint16_t teamMask; const uint16_t* chars; int nChars; };
+    // Reach (8.REACH.K, ADR-010 Reach amendment) decides by SQUAD: `squads` = the scenario squad indices (actor+0x3C, low 16 bits) of the mission's hostile squads
+    // and teamMask / chars are unused (0 / nullptr); a row with nSquads > 0 uses the squad rule, every other row (H3, ODST) the team + character rule.
+    struct Gen3HostileRow { int mapId; uint16_t teamMask; const uint16_t* chars; int nChars; const uint16_t* squads = nullptr; int nSquads = 0; };
 
 }  // namespace haloap

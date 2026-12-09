@@ -347,7 +347,7 @@ static AiEvent H3Ev(uint32_t ah, bool kill = true, int game = kGameH3) {
 
 static void TestH3Tables() {
     const GameKillTables all = AllKillTables();
-    CHECK(all.size() == 2 && all.count(kGameCe) && all.count(kGameH3));
+    CHECK(all.size() == 3 && all.count(kGameCe) && all.count(kGameH3) && all.count(kGameReach));
     const KillTables& h3 = all.at(kGameH3);
     CHECK(h3.size() == 11);   // the 11 MCC campaign codes, mission_no = position
     CHECK(h3.at("005_intro").missionNo == 1 && h3.at("010_jungle").missionNo == 2 && h3.at("120_halo").missionNo == 10 && h3.at("130_epilogue").missionNo == 11);
@@ -362,6 +362,40 @@ static void TestH3Tables() {
     CHECK(MilestoneId(kGameH3, 2, 25) == 1000000000LL + 30000000LL + 102LL * 10000 + 25 && MilestoneId(kGameH3, 2, 25) == 1031020025LL);
     CHECK(MilestoneId(kGameH3, 11, 9999) == 1031119999LL && InfectionId(kGameH3, 11, 9999) == 1032119999LL && InfectionId(kGameH3, 11, 9999) < 2147483647LL);
     CHECK(MilestoneId(kGameCe, 10, 9999) < MilestoneId(kGameH3, 1, 1));   // every CE id is below every H3 id
+}
+
+// 8.REACH.K (ADR-010 Reach amendment): the Reach tables are DLL-decided like H3's; nine pool missions have a basis, Lone Wolf and the cutscene maps none.
+static void TestReachTables() {
+    const GameKillTables all = AllKillTables();
+    const KillTables& rc = all.at(kGameReach);
+    CHECK(rc.size() == 12);   // the 12 MCC campaign codes, mission_no = position
+    CHECK(rc.at("m05").missionNo == 1 && rc.at("m10").missionNo == 2 && rc.at("m70").missionNo == 10 && rc.at("m70_a").missionNo == 11 && rc.at("m70_bonus").missionNo == 12);
+    for (const auto& kv : rc) {
+        const MissionKillTable& t = kv.second;
+        CHECK(t.dllHostile && t.hostileVariants.empty() && t.species.empty() && t.variants.empty() && t.swarmMax == 0);
+        CHECK(t.missionNo >= 1 && t.missionNo <= 12);
+    }
+    CHECK(rc.at("m10").killBasis == 148 && rc.at("m30").killBasis == 294 && rc.at("m70").killBasis == 170);   // 70% of normal_hostile (212 / 420 / 244), crew-less excluded
+    for (const char* none : { "m05", "m70_a", "m70_bonus" }) CHECK(rc.at(none).killBasis == 0);   // Lone Wolf: no kill checks
+    CHECK(MilestoneId(kGameReach, 2, 25) == 1061020025LL && MilestoneId(kGameReach, 12, 9999) == 1061129999LL && InfectionId(kGameReach, 12, 9999) == 1062129999LL);
+    CHECK(InfectionId(kGameReach, 12, 9999) < 2147483647LL && MilestoneId(kGameH3, 11, 9999) < MilestoneId(kGameReach, 1, 1));
+}
+
+static void TestReachCounting() {
+    KillTracker k(AllKillTables());
+    k.SetConfig(5, true, 3);
+    k.OnMissionLoad(kGameReach, "m30");
+    Ids got;
+    for (uint32_t i = 1; i <= 12; ++i) for (int64_t id : k.OnEvent(H3Ev(0xE3000000u | i, true, kGameReach))) got.push_back(id);
+    CHECK((got == Ids{ MilestoneId(kGameReach, 4, 5), MilestoneId(kGameReach, 4, 10) }));
+    CHECK(k.Count() == 12);
+    CHECK(k.OnEvent(H3Ev(0xE3000001u, true, kGameReach)).empty() && k.Count() == 12);        // same actor handle: once
+    CHECK(k.OnEvent(H3Ev(0xE3000100u, true, kGameH3)).empty() && k.Count() == 12);          // an H3 line in a Reach mission: ignored
+    CHECK(k.OnEvent(H3Ev(0xE3000101u, true, kGameCe)).empty() && k.Count() == 12);          // ...and a CE line
+    k.OnMissionLoad(kGameReach, "m70_bonus");                                                 // Lone Wolf: a known code, basis 0, the DLL sends nothing
+    CHECK(k.Count() == 0);
+    k.OnMissionLoad(kGameH3, "010_jungle");
+    CHECK(k.OnEvent(H3Ev(0xE3000200u, true, kGameReach)).empty());                           // a Reach line in an H3 mission: ignored
 }
 
 static void TestH3Counting() {
@@ -411,6 +445,8 @@ int main() {
     TestRealA10Table();
     TestGameKeyed();
     TestH3Tables();
+    TestReachTables();
+    TestReachCounting();
     TestH3Counting();
     std::printf("kill-tracker tests: %d checks, %d failed\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;

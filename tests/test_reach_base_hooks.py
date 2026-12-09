@@ -93,7 +93,7 @@ class ObserveOnly(unittest.TestCase):
         for needle in ('SeedOn()', 'g_gate.OnChange', 'g_gate.OnStart', 'g_gate.OnWon', 'g_gate.Suppressed()', 'GetMissionAccess()', 'gen3::FindByMap'):
             self.assertIn(needle, SRC, needle)
         # the three launcher checks are sent from one helper each, and each helper's caller is gated
-        self.assertEqual(SRC.count('g_obs.SendRaw('), 4)   # MISSION_LOAD, MISSION_COMPLETE, REACH_CHAPTER, REACH_SKULL_RUN: one helper each
+        self.assertEqual(SRC.count('g_obs.SendRaw('), 5)   # MISSION_LOAD, MISSION_COMPLETE, REACH_CHAPTER, REACH_SKULL_RUN, KILL/ERASE (CountActor): one helper each
         self.assertIn('if (suppressed || !gateOk || !s.ok || s.camp != kTraits.campaign || !SeedOn()) return;', SRC)
         self.assertIn('const bool arm = wrow && gen3::IsPool(*wrow) && SeedOn() && c.counts;', SRC)
         self.assertIn('const bool send = due && gate.ok() && !suppressed && trow && gen3::IsPool(*trow) && SeedOn()', SRC)

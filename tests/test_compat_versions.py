@@ -26,7 +26,11 @@ class TestCompat(unittest.TestCase):
         rc = tuple(int(x) for x in re.search(r'REACH_CLIENT_VERSION = \((\d+), (\d+), (\d+)\)', GEN).groups())
         # seeds that play Reach with skull items or skull-run checks require REACH_SKULLS_CLIENT_VERSION (8.REACH.SK4); the launcher sends the newest of all
         rs = tuple(int(x) for x in re.search(r'REACH_SKULLS_CLIENT_VERSION = \((\d+), (\d+), (\d+)\)', GEN).groups())
-        self.assertEqual(sent, rs)
+        # seeds that play Reach with kill milestones require REACH_KILLS_CLIENT_VERSION (8.REACH.K); the launcher sends the newest of all
+        rk = tuple(int(x) for x in re.search(r'REACH_KILLS_CLIENT_VERSION = \((\d+), (\d+), (\d+)\)', GEN).groups())
+        self.assertEqual(sent, rk)
+        self.assertEqual(rk, (1, 2, 17))
+        self.assertLess(rs, rk)
         self.assertEqual(rs, (1, 2, 16))
         self.assertLess(rc, rs)
         self.assertLess(hk, rc)

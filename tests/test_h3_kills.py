@@ -97,7 +97,7 @@ class Apworld(unittest.TestCase):
         self.assertGreater(min(seen), ids.milestone_id(10, 9999, ids.GAME_CE))   # above every CE id
 
     def test_registry_rows(self):
-        self.assertEqual({c: (g.digit, g.max_mission) for c, g in ids.KILL_GAMES.items()}, {'CE': (1, 10), 'H3': (3, 11)})
+        self.assertEqual({c: (g.digit, g.max_mission) for c, g in ids.KILL_GAMES.items()}, {'CE': (1, 10), 'H3': (3, 11), 'REACH': (6, 12)})
         text = (ROOT / 'mcc-ap/apworld/halo_mcc/locations.py').read_text(encoding='utf-8')
         self.assertIn('"H3": (H3_KILL_DATA, H3_KILL_COUNTS, H3_KILL_BASIS, H3_KILL_BASIS_LEGENDARY)', text)
         self.assertIn('PROGRESSION_SAFE_CAP.get(level, count)', text)   # QA m: no KeyError for a game without a frozen CE cap

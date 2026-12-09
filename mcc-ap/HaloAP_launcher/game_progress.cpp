@@ -124,6 +124,7 @@ namespace haloap {
         if (code.empty()) return 0;
         if (IsH2Code(code)) return 2;
         if (IsH3Code(code)) return 3;
+        if (IsReachCode(code)) return 6;   // all 12 campaign codes are known; only the nine pool missions have kill rows, Lone Wolf has none (8.REACH.K)
         auto m = ByCode(code);
         return m && m->game == Game::CE ? 1 : 0;
     }

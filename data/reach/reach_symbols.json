@@ -19,6 +19,7 @@
  "kUnitDiePattern": "0x489aac",
  "kAiKillPattern": "0x6aa3a8",
  "kWonImplPattern": "0x59330",
+ "kEraseWorkerPattern": "0x6aa324",
  "kTlsIndexOp": "0xc17b18",
  "kScnPtrOp": "0xc1a230"
 }

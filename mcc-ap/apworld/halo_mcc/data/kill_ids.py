@@ -23,8 +23,8 @@ class KillGame(NamedTuple):
 
 
 # Games that have kill checks: code (games.py) -> identity. A new game is one row here plus its data in locations.KILL_DATA
-# (ADR-009; mission ranges planned: H2 15, ODST 11, Reach 12). CE and H3 (8.H3.K, experimental) have data so far.
-KILL_GAMES = {"CE": KillGame(GAME_CE, 10), "H3": KillGame(GAME_H3, 11)}
+# (ADR-009; mission ranges planned: H2 15, ODST 11, Reach 12). CE, H3 (8.H3.K) and Reach (8.REACH.K), the last two experimental, have data so far.
+KILL_GAMES = {"CE": KillGame(GAME_CE, 10), "H3": KillGame(GAME_H3, 11), "REACH": KillGame(GAME_REACH, 12)}
 
 
 def _check(kind: str, mission_no: int, k: int, game: int) -> None:

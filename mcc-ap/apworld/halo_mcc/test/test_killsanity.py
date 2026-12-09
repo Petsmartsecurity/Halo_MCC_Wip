@@ -264,7 +264,11 @@ class TestDataPackageIsOptionIndependent(KillTestBase):
         h3 = {n: i for n, i in self.world.location_name_to_id.items() if 1_030_000_000 <= i < 1_040_000_000}
         self.assertEqual(len(h3), 2948)
         self.assertEqual(digest(h3), '97e20a3014d6bca70de15f4de681f06a16b6df65928bc196867f55a2feccfa0c')
-        self.assertFalse({n: i for n, i in self.world.location_name_to_id.items() if i >= 1_000_000_000 and not (1_010_000_000 <= i < 1_020_000_000 or 1_030_000_000 <= i < 1_040_000_000)})
+        # 8.REACH.K: Reach's milestone ids (game digit 6), same append-only rule
+        rc = {n: i for n, i in self.world.location_name_to_id.items() if 1_060_000_000 <= i < 1_070_000_000}
+        self.assertEqual(len(rc), 2222)
+        self.assertEqual(digest(rc), 'c472b53f4651f55099ec1b64ec8e71e95c2bcc4538aacacb028179809a9f862e')
+        self.assertFalse({n: i for n, i in self.world.location_name_to_id.items() if i >= 1_000_000_000 and not (1_010_000_000 <= i < 1_020_000_000 or 1_030_000_000 <= i < 1_040_000_000 or 1_060_000_000 <= i < 1_070_000_000)})
 
     def test_ids_unique_and_int32(self):
         names = self.world.location_name_to_id

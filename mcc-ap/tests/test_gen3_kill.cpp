@@ -2,6 +2,8 @@
 #include "hooks/gen3_kill_logic.h"
 #include "shared/h3_hostile.h"
 #include "shared/h3_map.h"
+#include "shared/reach_hostile.h"
+#include "shared/reach_map.h"
 #include "shared/ai_event_format.h"
 
 #include <cstdio>
@@ -89,6 +91,62 @@ static void TestLine() {
     CHECK(std::strcmp(viaFormat, viaHelper) == 0);
 }
 
+// ---- the Reach squad rule (8.REACH.K, ADR-010 Reach amendment) ----
+static const uint16_t kSquads[] = { 5, 70, 65535 };
+static const Gen3HostileRow kSqRow = { 5010, 0, nullptr, 0, kSquads, 3 };
+
+static Actor ReachActor(uint32_t squadHandle) {
+    Actor a;
+    a.ok = true; a.saltOk = true; a.unit = 0xE302008Eu; a.squad = squadHandle;   // Reach: no readable team / character: team stays -1, ch 0
+    return a;
+}
+
+static void TestSquadRule() {
+    CHECK(Decide(&kSqRow, ReachActor(0x1000005u), true, 0) == Why::Count);         // squad 5 (the handle's high half is ignored)
+    CHECK(Decide(&kSqRow, ReachActor(0xABCD0046u), true, 0) == Why::Count);        // 0x46 = 70
+    CHECK(Decide(&kSqRow, ReachActor(0x0001FFFFu), true, 0) == Why::Count);        // the whole 16 bits are compared (65535)
+    CHECK(Decide(&kSqRow, ReachActor(0x0000006u), true, 0) == Why::SquadNotHostile);   // a friendly / other squad
+    CHECK(Decide(&kSqRow, ReachActor(0x0000000u), true, 0) == Why::SquadNotHostile);   // squad 0 is a real index, not "none"
+    CHECK(Decide(&kSqRow, ReachActor(kNoHandle), true, 0) == Why::SquadUnknown);       // no squad (-1): never counted
+    CHECK(Decide(&kSqRow, ReachActor(5), false, 0xFF) == Why::Count);                  // an erase ignores the kill flags
+    CHECK(Decide(&kSqRow, ReachActor(5), true, 0x20) == Why::Scripted && Decide(&kSqRow, ReachActor(5), true, 0xFF) == Why::FlagsUnreadable);
+    Actor a = ReachActor(5); a.ok = false;
+    CHECK(Decide(&kSqRow, a, true, 0) == Why::Unreadable);
+    a = ReachActor(5); a.saltOk = false;
+    CHECK(Decide(&kSqRow, a, true, 0) == Why::Unreadable);                              // a bad salt is never counted, whatever the squad says
+    CHECK(Decide(nullptr, ReachActor(5), true, 0) == Why::NoRow);
+    a = ReachActor(5); a.team = 7; a.ch = 200;
+    CHECK(Decide(&kSqRow, a, true, 0) == Why::Count);                                   // team / character are not read by the squad rule
+    const Gen3HostileRow none = { 5010, 0, nullptr, 0, nullptr, 0 };                   // no squads and no teams: the H3 rule runs and nothing counts
+    CHECK(Decide(&none, ReachActor(5), true, 0) == Why::TeamUnknown);
+    CHECK(std::strcmp(WhyName(Why::SquadNotHostile), "squad") == 0 && std::strcmp(WhyName(Why::SquadUnknown), "squadunk") == 0);
+    CHECK(SquadInRow(kSqRow, 70) && !SquadInRow(kSqRow, 71) && !SquadInRow(none, 5));
+    // the line the DLL sends for a Reach kill: game 6, no team (fl 0), no character (var 0)
+    char buf[256];
+    const int n = FormatLine(buf, sizeof(buf), true, 6, 0xE3630002u, ReachActor(0xE3000046u), 15556);
+    CHECK(n > 0 && n < static_cast<int>(sizeof(buf)));
+    CHECK(std::strcmp(buf, "KILL: game=6 ah=0xe3630002 unit=0xe302008e enc=-1 sq=70 pl=-1 var=0x00000000 fl=0x00 ekf=0x00 living=-1 total=-1 el=-1 et=-1 tid=15556") == 0);
+}
+
+static void TestReachRows() {
+    const size_t n = sizeof(kReachHostile) / sizeof(kReachHostile[0]);
+    int cnt = 0;
+    for (const Gen3HostileRow& r : kReachHostile) { (void)r; ++cnt; }
+    CHECK(cnt == 9);   // the nine pool missions; Noble Actual, Credits and Lone Wolf (5080) have no row
+    for (int map : { 5005, 5075, 5080, 5000, -1 }) CHECK(FindRow(kReachHostile, n, map) == nullptr);
+    for (const Gen3HostileRow& r : kReachHostile) {
+        bool pool = false;
+        for (const Gen3MissionRow& m : kReachMissions) if (m.mapId == r.mapId) pool = !m.cutscene;
+        CHECK(pool);   // a row is always a pool mission (never an always-open one)
+        CHECK(r.squads != nullptr && r.nSquads > 0 && r.teamMask == 0 && r.chars == nullptr && r.nChars == 0);
+        for (int i = 1; i < r.nSquads; i++) CHECK(r.squads[i - 1] < r.squads[i]);   // sorted and unique
+    }
+    CHECK(FindRow(kReachHostile, n, 5030) != nullptr && FindRow(kReachHostile, n, 5030)->nSquads > 100);   // Nightfall
+    // Nightfall real telemetry (12-06): squad 0x3e (sq_cov_ovr_high_elites0), 0xa, 0xb, 0xc, 0x3f, 0x8c are hostile; 0x?? friendlies / other are not
+    const Gen3HostileRow* m30 = FindRow(kReachHostile, n, 5030);
+    for (uint32_t sq : { 0x3eu, 0xau, 0xbu, 0xcu, 0x3fu, 0x8cu, 0x70u }) CHECK(SquadInRow(*m30, sq));
+}
+
 static void TestSkipLog() {
     CHECK(SkipLogDue(1) && SkipLogDue(kSkipLogFirst) && !SkipLogDue(kSkipLogFirst + 1) && SkipLogDue(kSkipLogFirst + kSkipLogEvery - kSkipLogFirst % kSkipLogEvery));
 }
@@ -97,6 +155,8 @@ int main() {
     TestDecide();
     TestRows();
     TestLine();
+    TestSquadRule();
+    TestReachRows();
     TestSkipLog();
     std::printf("%d checks, %d failures\n", g_checks, g_failures);
     return g_failures ? 1 : 0;

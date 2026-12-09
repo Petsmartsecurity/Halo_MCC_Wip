@@ -56,6 +56,10 @@ Review tiers: T1 = gates + orchestrator diff read; T2 = T1 + Opus QA (rules in t
       switchable with `reach_skull_force=0|1|2` in haloap_config.txt), start-and-win capture S & W -> REACH_SKULL_RUN -> locations, observe fields F1-F4 /
       F2b / F4b + the skull_enable hook (12 hooks, 20 patterns). Report `docs/stage-reports/phase8-reach-SK.md` (playtest steps for the Thursday session);
       QUESTIONS #35; the bit table stays H until that session; needs Opus QA (T2/T3: the first game-memory write on Reach).**
+      **8.REACH.SK QA fixes (857e128, local): run-check locations EXCLUDED (`REACH_SKULL_RUNS_OK`), run checks follow the lock, junk config = OFF, QUESTIONS #36.**
+      **8.REACH.K built 2026-12-08/09 (local commit, unpushed, launcher 1.2.17, experimental, NOT playtested): Reach milestone kill checks (game 6, nine pool missions, Lone Wolf / Firefight none),
+      scan basis (crew-less excluded, #27), all milestones EXCLUDED until the kill playtest (`KILL_PROGRESSION_OK`), DLL KILL / ERASE from `reach_observe.cpp` via `gen3_kill_logic.h`
+      with a SQUAD-list hostility row (team / character offsets are U), erase-worker anchor 0x6aa324. ADR-010 Amendment 1, report `docs/stage-reports/phase8-reach-K.md`, QUESTIONS #37; needs Opus QA (T2).**
 - [x] (audit: `docs/research/experimental-audit.md`) Find out what is still "experimental" about Halo 2, Halo 3 and ODST (the `HALOAP_EXPERIMENTAL=1` gate in
       `generate_early.py`; its messages look stale, e.g. H3 "no launcher or DLL side yet" after the locking playtest passed)
       and list what each needs to leave the gate. Result: H3 closest (D9-with-unlocked-next + final/goal run, gate text);

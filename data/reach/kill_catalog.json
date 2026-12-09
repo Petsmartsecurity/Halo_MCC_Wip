@@ -1,0 +1,65 @@
+{
+ "m10/counts": {
+  "kind": "kill_counts",
+  "mission": "m10",
+  "mission_no": 2,
+  "normal": 212,
+  "legendary": 212
+ },
+ "m20/counts": {
+  "kind": "kill_counts",
+  "mission": "m20",
+  "mission_no": 3,
+  "normal": 211,
+  "legendary": 212
+ },
+ "m30/counts": {
+  "kind": "kill_counts",
+  "mission": "m30",
+  "mission_no": 4,
+  "normal": 420,
+  "legendary": 419
+ },
+ "m35/counts": {
+  "kind": "kill_counts",
+  "mission": "m35",
+  "mission_no": 5,
+  "normal": 269,
+  "legendary": 269
+ },
+ "m45/counts": {
+  "kind": "kill_counts",
+  "mission": "m45",
+  "mission_no": 6,
+  "normal": 184,
+  "legendary": 197
+ },
+ "m50/counts": {
+  "kind": "kill_counts",
+  "mission": "m50",
+  "mission_no": 7,
+  "normal": 269,
+  "legendary": 269
+ },
+ "m52/counts": {
+  "kind": "kill_counts",
+  "mission": "m52",
+  "mission_no": 8,
+  "normal": 196,
+  "legendary": 196
+ },
+ "m60/counts": {
+  "kind": "kill_counts",
+  "mission": "m60",
+  "mission_no": 9,
+  "normal": 451,
+  "legendary": 453
+ },
+ "m70/counts": {
+  "kind": "kill_counts",
+  "mission": "m70",
+  "mission_no": 10,
+  "normal": 244,
+  "legendary": 245
+ }
+}
