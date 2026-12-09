@@ -36,6 +36,17 @@ release-package). The full set: before every push, and after any change to the C
 (user 2026-11-28). A step is done only when its gates pass (fast, or full if it touched C++/packaging), the
 orchestrator has read the diff, and (T2) the stage report exists. New logic ships with a test (ponytail rule).
 
+## Throughput rules (user 2026-12-09, after the Reach build took far too long)
+- **Full gate once per step, at its end** (after the last C++ commit of that step, before package-release), not after every
+  commit; `-Fast` after each commit. This still satisfies the "full gate after any C++ change" rule above.
+- **Fold QA fixes into the next step's executor**: one brief = "fix QA findings of step N (commit), then build step N+1
+  (commit)". Only a NO-GO, or the last step before a playtest/push, gets a separate fix pass.
+- **Playtest before stacking guesses**: do not start a step whose design rests on R/H facts that a pending user playtest
+  will settle (bit tables, hostility fields, unproven post channels). Prepare the sheet and stop there.
+- **Hang guard in every brief**: a gate/test with no progress for 15 min -> stop and report (never wait for hours). The
+  apworld tests take ~30 s; `tools/run-ap-tests.ps1` sets `SKIP_REQUIREMENTS_UPDATE` (its absence hung runs for hours).
+- Keep briefs pointed: name the exact docs/sections to read instead of whole folders.
+
 ## Engineering skills to apply (read the SKILL.md, don't paraphrase)
 - `upstream/ponytail/skills/ponytail/SKILL.md` — smallest complete change; `ponytail-review` for change review.
 - `C:/Users/jwmew/Claude Root/skill-repos/agent-skills/skills/`: `source-driven-development` (RE claims need
