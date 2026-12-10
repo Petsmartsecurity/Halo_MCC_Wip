@@ -1,0 +1,24 @@
+# Throwaway slot for the ODST playtest 2026-12-10 (8.ODST.B: locking, completion, beacon checks, goal). Local room only; never
+# reuse this slot name on a real multiworld. Generate with HALOAP_EXPERIMENTAL=1 (tools/playtest-seed.ps1 -PlayersDir players-odst-2026-12-10 -OutDir seed-odst-2026-12-10).
+# The final is Coastal Highway (a pool mission, not the hub): it opens only after every other pool mission is complete, so this
+# playtest will not reach the goal; it checks the lock, completion, hub return and beacons.
+# Open: Mombasa Streets (hub; never locked anyway), Tayari Plaza, Uplift Reserve, Kizingo Boulevard.
+# Locked on purpose: ONI Alpha Site, NMPD HQ, Kikowani Station, Data Hive (get one with /send ODSTTest ONI Alpha Site Access).
+name: ODSTTest
+game: Halo The Master Chief Collection
+requires:
+  version: 0.6.8
+Halo The Master Chief Collection:
+  ce_enabled: false
+  odst_enabled: true
+  odst_final_mission: coastal_highway
+  odst_beacon_checks: true
+  odst_audio_log_checks: false
+  kill_milestone_interval: 0
+  effect_items: false
+  death_link: false
+  start_inventory:
+    Mombasa Streets Access: 1
+    Tayari Plaza Access: 1
+    Uplift Reserve Access: 1
+    Kizingo Boulevard Access: 1

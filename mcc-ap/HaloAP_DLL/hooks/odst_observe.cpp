@@ -569,11 +569,9 @@ namespace haloap {
                 if (hg == odst::HubGoal::Send) {
                     SendCompleteCheck(arow->code);
                     hubGoal = true;
-                    printf("[odst] hub exit: Mombasa Streets is this seed's final mission
-");
+                    printf("[odst] hub exit: Mombasa Streets is this seed's final mission\n");
                 } else if (hg == odst::HubGoal::Premature) {
-                    printf("[odst] hub exit before every ODST mission is complete: no goal
-");
+                    printf("[odst] hub exit before every ODST mission is complete: no goal\n");
                 }
             }
             obs::Msg m = NewMsg("level_advance");

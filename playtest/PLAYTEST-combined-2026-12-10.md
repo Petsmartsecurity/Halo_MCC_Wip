@@ -1,6 +1,6 @@
 # Combined playtest 2026-12-10: Halo 3 (kills + release checks) and Halo: Reach (locking, kills, effects, skulls)
 
-One seed, two slots, three roles. Replaces the separate sheets `PLAYTEST-h3-kills-2026-12-08.md`,
+One seed (roles A-C: two slots) plus a separate ODST seed (role D, its own server), four roles. Replaces the separate sheets `PLAYTEST-h3-kills-2026-12-08.md`,
 `PLAYTEST-h3-release-2026-12-07.md` and `PLAYTEST-reach-2026-12-10.md` (they stay as the detailed reference).
 Nothing here can harm an MCC install; the usual failure is a feature that silently does nothing - the logs show why.
 
@@ -9,6 +9,7 @@ Nothing here can harm an MCC install; the usual failure is a feature that silent
 | **A - Halo 3** | `H3Test` | 45-60 min | H3 kill counting; H3 final open, chapters, back-to-menu after a win, goal (H3 leaves "experimental") |
 | **B - Reach core** | `ReachTest` | 45-60 min | Reach locking, chapters, win/menu, kill counting, the first effects |
 | **C - Reach skulls** | `ReachTest` | 20-30 min | which skull is which bit (unlocks skull forcing and skull-run checks) |
+| **D - ODST** | `ODSTTest` | 45-60 min | ODST locking, completion, the return to the hub, beacon checks (own seed + server, see role D) |
 
 - **One tester:** do A, then B, then C (close the launcher between A and B: a launcher is connected to one slot).
 - **Two testers:** one takes A, the other B then C. **Three:** one role each.
@@ -19,10 +20,10 @@ Nothing here can harm an MCC install; the usual failure is a feature that silent
 What you need: the tester kit (`HaloAP-playtest-kit-2026-12-10.zip`: the HaloAP package, the seed, this sheet, the log
 collector), MCC on Steam, and an Archipelago install to host (`ArchipelagoServer.exe`). Unzip the kit anywhere.
 1. **Server:** start `ArchipelagoServer.exe` on `seed\AP_*.zip` from the kit (Archipelago Launcher: "Host"), or in the repo
-   follow `docs/GUIDE-local-playtest-server.md` step 3 with `seed-combined-2026-12-10`. It listens on port 38281.
+   follow `docs/GUIDE-local-playtest-server.md` step 3 with `seed-combined-2026-12-10` (role D: `seed-odst-2026-12-10`, a second server instance on its own). It listens on port 38281.
 2. **Config (roles B and C only):** open `HaloAP-release\haloap_config.txt` (create it by running the launcher once) and add a
    line below the folder path - role B: `reach_skull_force=0` (play with your own skulls); role C: `reach_skull_force=2` (log only).
-3. **Launcher:** `HaloAP-release\HaloAP_launcher.exe`, server `ws://localhost:38281`, slot `H3Test` (A) or `ReachTest` (B, C).
+3. **Launcher:** `HaloAP-release\HaloAP_launcher.exe`, server `ws://localhost:38281`, slot `H3Test` (A) or `ReachTest` (B, C); role D: `ODSTTest` against its own server.
    It starts MCC. Keep the small HaloAP console window visible; never type in it.
 4. Give yourself an item: type in the **server** window `/send <slot> <item name>`.
 
@@ -57,6 +58,36 @@ The Pillar of Autumn is the final; seven missions are yours; **Long Night of Sol
    mission: ten skulls are forced ON. `/send ReachTest Iron Skull (Halo Reach)` and start again: Iron is now yours to choose.
    Win a short mission with a skull you own on (e.g. after `/send ReachTest Cowbell Skull (Halo Reach)`): a `Skull run` check appears.
    If anything looks wrong: `reach_skull_force=0`, restart the launcher. Back in the menu, MCC's skull menu must show your own picks.
+
+## Role D - ODST (slot ODSTTest, its own seed: `seed-odst\AP_*.zip`, slot file `slots\odsttest.yaml`)
+Own server: host the **seed-odst** zip (not the combined one), connect the launcher to slot `ODSTTest`. Coastal Highway is the final (it needs
+every other mission done, so no goal this time). Open: Mombasa Streets (the hub), Tayari Plaza, Uplift Reserve, Kizingo Boulevard.
+**Locked on purpose:** ONI Alpha Site, NMPD HQ, Kikowani Station, Data Hive. Beacon checks are on. Play on Normal, not Firefight until step 7.
+1. **Locked flashback refused:** in MCC's ODST list pick **ONI Alpha Site**: it must not start; you land back in the MCC menu (the first
+   proof that the "NULL = back to the menu" path works on ODST). Note whether anything flashes on screen first.
+2. **Hub:** start **Mombasa Streets** (Rookie hub). Walk to the first beacon (Tayari Plaza) and enter it. Server window: the
+   `Tayari Plaza` flashback starts and a beacon check is sent (`ODSTTest sent ... (Mombasa Streets - ... Beacon ...)`).
+   Enter a beacon of a **locked** flashback (ONI Alpha Site) if you can reach it: the flashback must be refused and no check sent.
+3. **Unlocked flashback completes -> back in the hub:** finish **Tayari Plaza** (or Uplift Reserve). Server: the `Complete` check for it.
+   Then the game must load **Mombasa Streets again** (you are in the hub, not at the MCC menu). Hub progress should be kept: the next
+   beacon is available. Play one more flashback the same way (Uplift Reserve) to see the second return.
+4. **Locked path after a hub return:** from the hub, enter a locked flashback's beacon: refused (menu); an unlocked one still starts.
+5. **Revert / quit sends nothing:** in a flashback, use Revert Mission (and once Quit to menu) before the win: no `Complete` check, no extra
+   beacon checks.
+6. **`/send` then retry:** `/send ODSTTest ONI Alpha Site Access` (server window), then start ONI Alpha Site from the hub or the menu: it loads.
+7. **Firefight untouched:** start an ODST Firefight match (any map, including a locked mission's map): it starts and nothing is sent.
+8. **Checkpoint resume into a locked mission = log only:** with a locked mission's checkpoint (e.g. after step 6, use `/send` only for
+   the mission to be unlocked; for a locked one you cannot have a checkpoint unless you played it earlier). If you have one, resume it
+   from the MCC menu: it may load (we do not inject a quit on ODST); the DLL log must say `lock_quit injected=0` and **no check may be sent**
+   from that load. Skip if you have no such checkpoint.
+9. **Hub-final guard (optional):** in the hub, if you can reach the hub exit to Data Hive, note whether a `[odst] hub exit before every
+   ODST mission is complete` line appears; in this seed the hub is not the final, so no goal is expected.
+
+**What to look for in the DLL log (`haloap_dll_<time>.log`, grep `[odst]` and `ODST:`):** `[odst] mission complete: sc100` after a win; `[odst] beacon <k> (sc1x0)`
+once per beacon sent (none for a locked flashback); `ev=change src=queue ...` with `lock=null why=locked` (refused), `lock=allow why=cutscene` (hub): after a flashback win the
+hub load must show `lock=allow why=cutscene`, not `lock=null why=afterwin`; `level_advance id=529 ... n=1 once=1 sent=1` for Tayari Plaza; the gp init lines
+(`ev=gp`, `ev=init`) of the next MCC menu load after a **refused** return (step 1 / 4) and after a **hub return** (step 3): they tell whether MCC keeps the hub
+progress (QA m7); `lock_quit injected=0` on any non-queued locked load. Any `lock=null` for the **hub** after a win is a bug: report it.
 
 ## When done (every tester)
 1. Quit MCC from its menu, close the launcher, close (or Ctrl+C) the server.
