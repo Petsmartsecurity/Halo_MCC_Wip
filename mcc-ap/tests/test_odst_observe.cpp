@@ -104,6 +104,33 @@ static void TestSharedH3Helpers() {
     CHECK(odst::IsQuit(true, 1) && odst::IsQuit(false, 3) && !odst::IsQuit(false, 1));
 }
 
+static void TestSendPredicates() {
+    using odst::HubGoal;
+    // arm (D9): pool row, first call, seed on
+    CHECK(odst::ArmAfterWin(true, true, true) && !odst::ArmAfterWin(false, true, true) && !odst::ArmAfterWin(true, false, true) && !odst::ArmAfterWin(true, true, false));
+    // hub goal: every condition needed; the pool gate decides Send vs Premature
+    CHECK(odst::DecideHubGoal(true, true, true, false, true, true, true, true) == HubGoal::Send);
+    CHECK(odst::DecideHubGoal(true, true, true, false, true, true, true, false) == HubGoal::Premature);   // 7 of 8 done: no goal
+    CHECK(odst::DecideHubGoal(false, true, true, false, true, true, true, true) == HubGoal::No);          // not the hub exit id
+    CHECK(odst::DecideHubGoal(true, false, true, false, true, true, true, true) == HubGoal::No);          // not the first call / Firefight
+    CHECK(odst::DecideHubGoal(true, true, false, false, true, true, true, true) == HubGoal::No);          // seed off
+    CHECK(odst::DecideHubGoal(true, true, true, true, true, true, true, true) == HubGoal::No);            // locked load
+    CHECK(odst::DecideHubGoal(true, true, true, false, false, true, true, true) == HubGoal::No);          // not the hub row
+    CHECK(odst::DecideHubGoal(true, true, true, false, true, false, true, true) == HubGoal::No);          // MISSION_LOAD never sent
+    CHECK(odst::DecideHubGoal(true, true, true, false, true, true, false, true) == HubGoal::No);          // the hub is not this seed's final
+    // beacon: hub only, readable globals, campaign (surv 0), seed on, unlocked load that sent its load, flashback allowed
+    CHECK(odst::BeaconSendDue(true, odst::kHubMap, true, 0, true, false, true, true));
+    CHECK(!odst::BeaconSendDue(false, odst::kHubMap, true, 0, true, false, true, true));   // unknown beacon id
+    CHECK(!odst::BeaconSendDue(true, 6100, true, 0, true, false, true, true));            // not the hub
+    CHECK(!odst::BeaconSendDue(true, odst::kHubMap, false, 0, true, false, true, true));  // globals unreadable
+    CHECK(!odst::BeaconSendDue(true, odst::kHubMap, true, 1, true, false, true, true));   // Firefight
+    CHECK(!odst::BeaconSendDue(true, odst::kHubMap, true, -1, true, false, true, true));
+    CHECK(!odst::BeaconSendDue(true, odst::kHubMap, true, 0, false, false, true, true));  // seed off
+    CHECK(!odst::BeaconSendDue(true, odst::kHubMap, true, 0, true, true, true, true));    // suppressed (locked load)
+    CHECK(!odst::BeaconSendDue(true, odst::kHubMap, true, 0, true, false, false, true));  // MISSION_LOAD not sent
+    CHECK(!odst::BeaconSendDue(true, odst::kHubMap, true, 0, true, false, true, false));  // flashback locked
+}
+
 int main() {
     TestMsg();
     TestSurvivalGate();
@@ -114,6 +141,7 @@ int main() {
     TestStoreWords();
     TestRaw();
     TestSharedH3Helpers();
+    TestSendPredicates();
     std::printf("test_odst_observe: %d checks, %d failures\n", g_checks, g_failures);
     return g_failures ? 1 : 0;
 }

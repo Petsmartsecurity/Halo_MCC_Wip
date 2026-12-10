@@ -19,10 +19,10 @@ V: all loads are `src=queue ret=14f20c` and the queue anchor verifies; sc100 end
 ## Playtest steps (seed with ODST, beacon checks on, one flashback Access item given, `HALOAP_EXPERIMENTAL=1`)
 1. Pick Mombasa Streets from the MCC menu: loads (always open); console `[odst]` shows `MISSION_LOAD`. Pick a LOCKED flashback: back to the menu (`change lock=null why=locked`).
 2. Walk to the beacon of the unlocked flashback: `ODST_BEACON` sent, flashback loads. A beacon of a locked flashback: refused load, no beacon check.
-3. Finish the flashback: `MISSION_COMPLETE` -> location; the return to the hub is refused (D9, menu). Revert / quit: no check.
+3. Finish the flashback: `MISSION_COMPLETE` -> location; the player returns to the hub (D9 exempt for the hub since the QA fix pass, #41 e). Revert / quit: no check.
 4. Continue from a checkpoint into a locked mission, or start it before the launcher connects: loads, console says nothing injected, no checks (#41 a); quit by hand.
 5. Firefight on any campaign map: untouched, `sent` absent. Repeat with Data Hive / Coastal Highway (final needs all other pools complete).
 6. Hub-final seed: exit the hub (id 0x4F4 line) and see the goal flag (#41 b). CE -> ODST -> CE round trip: no stale lock state.
 
 ## Risks
-Top: D9 sends the player to the menu after every flashback (hub flow broken by design, #41 e); the DLL is not Opus-QA'd (T2); ODST-without-AP play refuses every pool mission (D7, like H3/Reach).
+Top: (fixed in the QA pass: the hub return is no longer refused, #41 e); the DLL is not Opus-QA'd (T2); ODST-without-AP play refuses every pool mission (D7, like H3/Reach).

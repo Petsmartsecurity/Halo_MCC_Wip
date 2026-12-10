@@ -60,6 +60,23 @@ namespace odst {
     inline bool IsBeaconId(uint32_t id) { return id >= kBeaconFirst && id <= kBeaconLast; }
     inline bool IsTerminalId(uint32_t id) { return id >= kGpTerminalFirst && id <= kGpTerminalLast; }
 
+    // ---- send / arm predicates of the lock detours (QA ODST B m1: pure, so the tests cover them) --------------------------------------------
+    // Quit-after-complete (D9) arms on the first level_advance of a load in a pool map of a seed that plays ODST (Firefight: once is false).
+    inline bool ArmAfterWin(bool poolRow, bool once, bool seedOn) { return poolRow && once && seedOn; }
+
+    // The hub exit as the seed's goal: first call, hub exit id, seed on, load not suppressed, the hub's MISSION_LOAD was sent, the hub is the
+    // reported final; then every pool mission must be completed (QA ODST B M2).
+    enum class HubGoal { No, Premature, Send };
+    inline HubGoal DecideHubGoal(bool hubExit, bool once, bool seedOn, bool suppressed, bool hubRow, bool sentThisMap, bool hubIsFinal, bool allPoolDone) {
+        if (!(hubExit && once && seedOn && !suppressed && hubRow && sentThisMap && hubIsFinal)) return HubGoal::No;
+        return allPoolDone ? HubGoal::Send : HubGoal::Premature;
+    }
+
+    // A beacon check leaves only in the hub, outside Firefight, from an unlocked load that sent its MISSION_LOAD, for an unlocked flashback.
+    inline bool BeaconSendDue(bool knownBeacon, int map, bool globalsOk, int surv, bool seedOn, bool suppressed, bool sentThisMap, bool flashbackAllowed) {
+        return knownBeacon && map == kHubMap && globalsOk && IsCampaignRun(surv) && seedOn && !suppressed && sentThisMap && flashbackAllowed;
+    }
+
     // gp_bit_set (the store setter) is called about 70 times per load by the init code and by every script gp_boolean_set. A script set
     // (return address == the verified gp_boolean_set call) with value != 0 is always logged; the other callers: the first kGpOtherFirst per
     // load, then every kGpOtherEvery-th (the line carries the running count). val == 0 is never logged (QA R1 m3: only val=1 matters).

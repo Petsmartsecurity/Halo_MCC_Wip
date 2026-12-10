@@ -88,8 +88,8 @@ class ObserveOnly(unittest.TestCase):
         # the launcher checks leave from one place each (MISSION_LOAD, MISSION_COMPLETE, ODST_BEACON), each gated by SeedOn() and a clean load
         self.assertEqual(SRC.count('g_obs.SendRaw('), 3)
         self.assertIn('if (suppressed || !s.ok || s.mode != 1 || s.camp != kTraits.campaign || !odst::IsCampaignRun(s.surv) || !SeedOn()) return;', SRC)
-        self.assertIn('const bool arm = arow && gen3::IsPool(*arow) && adv.once && SeedOn();', SRC)
-        self.assertIn('const bool send = fb && map == odst::kHubMap && g.ok && odst::IsCampaignRun(g.surv) && SeedOn() && !g_gate.Suppressed()', SRC)
+        self.assertIn('odst::ArmAfterWin(arow && gen3::IsPool(*arow), adv.once, SeedOn())', SRC)
+        self.assertIn('odst::BeaconSendDue(fb != nullptr, map, g.ok, g.ok ? g.surv : -1, SeedOn(), g_gate.Suppressed(),', SRC)   # map == kHubMap, surv == 0, seed on, unlocked load: see TestSendPredicates
         # NULL is only ever passed to the original by the change detour (queued-path refusal); nothing is injected (no quit sequence)
         self.assertEqual(SRC.count('(nullptr)'), 1)
         self.assertIn('return Orig<ChangeFn>(P_CHANGE)(nullptr);', self.body('DetourChange'))

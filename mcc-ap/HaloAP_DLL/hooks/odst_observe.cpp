@@ -179,7 +179,7 @@ namespace haloap {
         std::atomic<int> g_curMap{ -1 };            // map id of the last load this module saw start; -1 = none
 
         // Lock and checks (hooks/gen3_lock_logic.h, ADR-007 ODST B addendum). Reset at attach and detach (ClearAnchors).
-        const gen3::Traits kTraits = { odst::kTag, 5, kCampaignId, "levels\\atlas\\", kOdstMissions, sizeof(kOdstMissions) / sizeof(kOdstMissions[0]) };
+        const gen3::Traits kTraits = { odst::kTag, 5, kCampaignId, "levels\\atlas\\", kOdstMissions, sizeof(kOdstMissions) / sizeof(kOdstMissions[0]), odst::kHubMap };
         gen3::LoadGate g_gate;
         std::atomic<int> g_sentMap{ -1 };           // map id whose MISSION_LOAD was sent
 
@@ -551,7 +551,7 @@ namespace haloap {
             // Completion (ADR-007 ODST B addendum 3): the first call of a load, outside Firefight, in a pool map of a seed that plays ODST:
             // MISSION_COMPLETE (never from a locked load; the hub and cutscene rows never) and quit-after-complete (D9) is armed.
             const Gen3MissionRow* arow = gen3::FindByMap(kTraits, map);
-            const bool arm = arow && gen3::IsPool(*arow) && adv.once && SeedOn();
+            const bool arm = odst::ArmAfterWin(arow && gen3::IsPool(*arow), adv.once, SeedOn());
             const gen3::LoadGate::WonOut w = g_gate.OnWon(adv.once ? 0 : 1, arm);
             bool sent = false;
             if (w.send && g_sentMap.load(std::memory_order_relaxed) == map) {
@@ -561,11 +561,20 @@ namespace haloap {
             }
             // The hub exit (0x4F4 in h100) is no location (#19 C); it is the goal only when the launcher reported the hub as this seed's final.
             bool hubGoal = false;
-            if (adv.hub && adv.once && SeedOn() && !g_gate.Suppressed() && arow && !arow->id && g_sentMap.load(std::memory_order_relaxed) == map &&
-                GetMissionAccess().FinalN(kTraits.digit) == arow->n) {
-                SendCompleteCheck(arow->code);
-                hubGoal = true;
-                printf("[odst] hub exit: Mombasa Streets is this seed's final mission\n");
+            if (arow) {
+                const odst::HubGoal hg = odst::DecideHubGoal(adv.hub, adv.once, SeedOn(), g_gate.Suppressed(), !arow->id,
+                                                             g_sentMap.load(std::memory_order_relaxed) == map,
+                                                             GetMissionAccess().FinalN(kTraits.digit) == arow->n,
+                                                             GetMissionAccess().AllPoolCompleted(kTraits));
+                if (hg == odst::HubGoal::Send) {
+                    SendCompleteCheck(arow->code);
+                    hubGoal = true;
+                    printf("[odst] hub exit: Mombasa Streets is this seed's final mission
+");
+                } else if (hg == odst::HubGoal::Premature) {
+                    printf("[odst] hub exit before every ODST mission is complete: no goal
+");
+                }
             }
             obs::Msg m = NewMsg("level_advance");
             m.Add("id=%x map=%d surv=%d n=%u once=%d hub=%d prep=%lld", id, map, g.ok ? g.surv : -1, adv.n, adv.once ? 1 : 0,
@@ -607,8 +616,8 @@ namespace haloap {
             const Gen3MissionRow* fb = BeaconFlashback(id, &k);
             GInfo g;
             ReadGlobals(&g);
-            const bool send = fb && map == odst::kHubMap && g.ok && odst::IsCampaignRun(g.surv) && SeedOn() && !g_gate.Suppressed() &&
-                              g_sentMap.load(std::memory_order_relaxed) == map && GetMissionAccess().Allowed(kTraits, fb->n);
+            const bool send = odst::BeaconSendDue(fb != nullptr, map, g.ok, g.ok ? g.surv : -1, SeedOn(), g_gate.Suppressed(),
+                                                  g_sentMap.load(std::memory_order_relaxed) == map, fb && GetMissionAccess().Allowed(kTraits, fb->n));
             bool sent = false;
             if (send) {
                 char buf[32];
@@ -826,7 +835,7 @@ namespace haloap {
                 // attached after the mission started: the lock rule runs now. A locked pool map is marked locked (log only); an allowed one
                 // sends no MISSION_LOAD, so no check leaves for it either.
                 const Gen3MissionRow* lrow = gen3::FindByMap(kTraits, id);
-                const bool locked = lrow && gen3::IsPool(*lrow) && ag.ok && ag.surv == 0 && !GetMissionAccess().Allowed(kTraits, lrow->n);
+                const bool locked = lrow && gen3::IsPool(*lrow) && ag.ok && ag.mode == 1 && ag.surv == 0 && !GetMissionAccess().Allowed(kTraits, lrow->n);
                 DlLive(g_dl.OnAttachLate(ag.ok && ag.mode == 1 && ag.surv == 0 && !locked));
                 if (lrow) g_gate.OnAttachLate(locked, GetTickCount64());
                 ins.Add("late=1 map=%d lock=%d", id, locked ? 1 : 0);

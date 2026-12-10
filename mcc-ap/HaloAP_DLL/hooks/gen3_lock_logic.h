@@ -14,6 +14,7 @@
 //     quitting to the menu with the CE-proven pause / teardown / resume sequence (QuitAfterLoad).
 //  3. A locked load never sends a check event (D7, QA M2): MISSION_LOAD, MISSION_COMPLETE and CHAPTER are suppressed for the whole load.
 //  4. After a win in a pool mission the next queued load is nulled too (quit after complete, ADR-007 d5); never armed by a cutscene win.
+//     Traits::d9OpenMap exempts one map (ODST's hub: the flashback -> hub return loads; every exit from it is lock-checked).
 #include "h3_observe_logic.h"
 #include "shared/gen3_rows.h"
 
@@ -35,6 +36,7 @@ namespace gen3 {
         const char* pathPrefix;      // MISSION_LOAD path up to the code: levels\solo\ (ODST: levels\atlas\)
         const Gen3MissionRow* rows;  // every campaign mission, MCC order
         size_t rowCount;
+        int d9OpenMap = -1;          // a map the queued load after a win may enter (D9 skipped): ODST's hub (user 2026-12-09, #41 e); -1 = none
     };
 
     inline const Gen3MissionRow* FindByMap(const Traits& t, int mapId) {
@@ -93,6 +95,15 @@ namespace gen3 {
             if (digit < 1 || digit > 6) return;
             std::lock_guard<std::mutex> lock(m_mutex);
             m_report[digit] = Report::Off;
+        }
+        // Has every pool mission of this game been completed? (ODST hub-final goal gate, QA ODST B M2.) False until the launcher reported On.
+        bool AllPoolCompleted(const Traits& t) const {
+            std::lock_guard<std::mutex> lock(m_mutex);
+            const int d = t.digit;
+            if (d < 1 || d > 6 || m_report[d] != Report::On) return false;
+            for (size_t i = 0; i < t.rowCount; i++)
+                if (IsPool(t.rows[i]) && !m_completed[d].count(t.rows[i].n)) return false;
+            return true;
         }
         // The final's n the launcher reported (0 = none / unreported).
         int FinalN(int digit) const {
@@ -189,7 +200,7 @@ namespace gen3 {
         else o.why = Why::Unlocked;
         // Null only where it is native: the queued path (QA M3). Any other path lets the load finish and quits after it.
         if (o.locked) o.action = in.src == h3::ChangeSrc::Queue ? Action::Null : Action::QuitAfterLoad;
-        else if (afterWin && in.src == h3::ChangeSrc::Queue) { o.action = Action::Null; o.why = Why::AfterWin; }
+        else if (afterWin && in.src == h3::ChangeSrc::Queue && in.map != t.d9OpenMap) { o.action = Action::Null; o.why = Why::AfterWin; }
         return o;
     }
 

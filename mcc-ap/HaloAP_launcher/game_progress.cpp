@@ -203,7 +203,7 @@ namespace haloap {
             if (g == Game::CE) id = kCe[f].id;
             else if (g == Game::H2) { for (const auto& m : kH2Missions) if (m.n == f) id = m.id; }
             else if (g == Game::H3) { for (const auto& m : kH3Missions) if (m.n == f) id = m.id; }
-            else if (g == Game::Odst) { for (const auto& m : kOdstMissions) if (m.n == f) id = m.id ? m.id : 1; }   // early completions are never kept for ODST (below); the hub's id is 0
+            else if (g == Game::Odst) { for (const auto& m : kOdstMissions) if (m.n == f) id = m.id; }   // early completions are never kept for ODST (below), so m_early never holds an ODST id; the hub (id 0) is no final-with-location
             else { for (const auto& m : kReachMissions) if (m.n == f) id = m.id; }
             if (m_early.count(id)) done.push_back(g);
         }

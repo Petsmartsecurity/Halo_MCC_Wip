@@ -528,7 +528,7 @@ static void TestReachLock() {
 }
 
 // ---- Halo 3: ODST row (8.ODST.B, ADR-007 ODST B addendum): digit 5, map ids 4100..6150, hub always open, Firefight untouched ----
-static const gen3::Traits kO = { "ODST", 5, 1, "levels\\atlas\\", kOdstMissions, sizeof(kOdstMissions) / sizeof(kOdstMissions[0]) };
+static const gen3::Traits kO = { "ODST", 5, 1, "levels\\atlas\\", kOdstMissions, sizeof(kOdstMissions) / sizeof(kOdstMissions[0]), 5000 };
 enum : int { PrepareToDrop = 4100, Hub = 5000, Tayari = 6100, Uplift = 6110, Kikowani = 6150, DataHive = 5200, Coastal = 5300, OdstEpilogue = 4200 };
 
 static gen3::ChangeIn OLoad(int map, ChangeSrc src, int surv = 0) {
@@ -565,6 +565,17 @@ static void TestOdstRow() {
     hf.SetCompleted(5, {});
     hf.SetFinal(5, 2);
     CHECK(hf.Allowed(kO, 2) && !hf.Allowed(kO, 3) && !hf.Allowed(kO, 10));
+    // the hub-final goal gate (QA ODST B M2): every one of the 8 pool missions completed; unreported / off = false
+    gen3::MissionAccess ap;
+    CHECK(!ap.AllPoolCompleted(kO));
+    ap.SetFinal(5, 2);
+    ap.SetCompleted(5, { 3, 4, 5, 6, 7, 8, 9 });                       // 7 of 8
+    CHECK(!ap.AllPoolCompleted(kO));
+    ap.SetCompleted(5, { 3, 4, 5, 6, 7, 8, 9, 10 });
+    CHECK(ap.AllPoolCompleted(kO));
+    gen3::MissionAccess apOff;
+    apOff.SetOff(5);
+    CHECK(!apOff.AllPoolCompleted(kO));
 }
 
 static void TestOdstLock() {
@@ -597,7 +608,23 @@ static void TestOdstLock() {
     g.OnChange(OLoad(Tayari, ChangeSrc::Queue), kO, a);
     g.OnStart(StartKind::Load);
     CHECK(g.OnWon(0, true).send);
-    CHECK(g.OnChange(OLoad(Hub, ChangeSrc::Queue), kO, a).why == Why::AfterWin);
+    // user 2026-12-09 (#41 e): the flashback -> hub return is exempt from D9 and loads; the hub never stays armed
+    CHECK(g.OnChange(OLoad(Hub, ChangeSrc::Queue), kO, a).action == Action::Allow);
+    g.OnStart(StartKind::Load);
+    CHECK(g.OnChange(OLoad(Uplift, ChangeSrc::Queue), kO, a).action == Action::Null);   // the next exit from the hub is still lock-checked
+    CHECK(g.OnChange(OLoad(Tayari, ChangeSrc::Queue), kO, a).action == Action::Allow);
+    // D9 stays for the other ODST paths: Data Hive -> Coastal Highway -> Epilogue
+    gen3::MissionAccess all;
+    all.SetOff(5);                                                       // everything open: only D9 can refuse
+    gen3::LoadGate dh;
+    dh.OnChange(OLoad(DataHive, ChangeSrc::Queue), kO, a);
+    dh.OnStart(StartKind::Load);
+    dh.OnWon(0, true);
+    CHECK(dh.OnChange(OLoad(Coastal, ChangeSrc::Queue), kO, all).why == Why::AfterWin);
+    gen3::LoadGate co;
+    co.OnWon(0, true);
+    CHECK(co.OnChange(OLoad(OdstEpilogue, ChangeSrc::Queue), kO, all).why == Why::AfterWin);
+    CHECK(kT.d9OpenMap == -1 && kR.d9OpenMap == -1);                    // H3 / Reach rows have no exemption
     gen3::LoadGate h;
     h.OnChange(OLoad(Hub, ChangeSrc::Queue), kO, a);
     h.OnStart(StartKind::Load);
