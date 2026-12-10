@@ -94,6 +94,12 @@ namespace gen3 {
             std::lock_guard<std::mutex> lock(m_mutex);
             m_report[digit] = Report::Off;
         }
+        // The final's n the launcher reported (0 = none / unreported).
+        int FinalN(int digit) const {
+            if (digit < 1 || digit > 6) return 0;
+            std::lock_guard<std::mutex> lock(m_mutex);
+            return m_final[digit];
+        }
         Report State(int digit) const {
             if (digit < 1 || digit > 6) return Report::Unknown;
             std::lock_guard<std::mutex> lock(m_mutex);
@@ -156,6 +162,7 @@ namespace gen3 {
     struct ChangeIn {
         bool optsNull = false;   // the quit-to-menu request
         bool readable = false;   // the options block could be read
+        bool excluded = false;   // a run the lock must leave alone although it is mode 1 / campaign 1 (ODST Firefight: survival flag set)
         int mode = -1, camp = -1, map = -1;
         h3::ChangeSrc src = h3::ChangeSrc::Other;
     };
@@ -171,7 +178,7 @@ namespace gen3 {
         ChangeOut o;
         if (in.optsNull || (in.readable && h3::IsQuit(false, in.mode))) { o.why = Why::Quit; return o; }
         if (!in.readable) { o.why = Why::BadOpts; return o; }
-        if (in.mode != 1 || in.camp != t.campaign) { o.why = Why::NotCampaign; return o; }
+        if (in.excluded || in.mode != 1 || in.camp != t.campaign) { o.why = Why::NotCampaign; return o; }
         const Gen3MissionRow* row = FindByMap(t, in.map);
         if (!row) { o.why = Why::UnknownMap; return o; }
         o.n = row->n;

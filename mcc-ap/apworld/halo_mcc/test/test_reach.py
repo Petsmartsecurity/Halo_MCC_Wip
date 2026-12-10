@@ -269,7 +269,7 @@ class TestGate(unittest.TestCase):
         off = {**REACH_ONLY, "reach_skull_run_checks": "off"}   # the default has skull-run checks on, which need 1.2.16 (test_reach_skulls)
         self.assertEqual(gen(off, 1, fill=False).worlds[1].required_client_version, REACH_CLIENT_VERSION)
         self.assertEqual(gen({**off, "death_link": True}, 1, fill=False).worlds[1].required_client_version, REACH_CLIENT_VERSION)
-        for opts in ({}, {"h3_enabled": True}, {"odst_enabled": True}, {"h2_enabled": True, "death_link": True}):
+        for opts in ({}, {"h3_enabled": True}, {"h2_enabled": True, "death_link": True}):
             self.assertLess(gen(opts, 1, fill=False).worlds[1].required_client_version, REACH_CLIENT_VERSION, opts)
 
     def test_no_reach_in_older_seeds(self):

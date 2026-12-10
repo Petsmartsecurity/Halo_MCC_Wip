@@ -28,6 +28,7 @@ ALLGAMES_DL_CLIENT_VERSION = (1, 2, 13)  # first launcher whose pipe accepts Dea
 H3_KILLS_CLIENT_VERSION = (1, 2, 14)     # first launcher that tracks Halo 3 kill checks (game-keyed KILL lines, ADR-010); older ones connect and never send one
 REACH_KILLS_CLIENT_VERSION = (1, 2, 17)  # first launcher that tracks Halo: Reach kill checks (game=6 KILL / ERASE lines, ADR-010 Reach amendment); only with reach_enabled and kill_milestone_interval > 0
 REACH_SKULLS_CLIENT_VERSION = (1, 2, 16)  # first launcher that forwards Reach skull items, the skull set, and sends skull-run checks (8.REACH.SK4); only with reach_skullsanity or reach_skull_run_checks on
+ODST_CLIENT_VERSION = (1, 2, 18)         # first launcher that locks / checks Halo 3: ODST (ODST_* lines, ODST_BEACON, goal counts the ODST final; ADR-007 ODST B addendum); only with odst_enabled
 REACH_CLIENT_VERSION = (1, 2, 15)        # first launcher that locks / checks Halo: Reach (REACH_* lines, REACH_CHAPTER, goal counts the Reach final; ADR-007 Reach addendum)
 
 
@@ -61,6 +62,8 @@ def generate_early(world):
             world.required_client_version = max(world.required_client_version, ALLGAMES_DL_CLIENT_VERSION)
     if on["H3"] and world.options.kill_milestone_interval.value > 0:
         world.required_client_version = max(world.required_client_version, H3_KILLS_CLIENT_VERSION)
+    if on["ODST"]:
+        world.required_client_version = max(world.required_client_version, ODST_CLIENT_VERSION)
     if on["REACH"]:
         world.required_client_version = max(world.required_client_version, REACH_CLIENT_VERSION)
         if world.options.reach_skullsanity.value or world.options.reach_skull_run_checks.value:
@@ -71,7 +74,7 @@ def generate_early(world):
         if g.experimental and on[g.code] and not slot and os.environ.get(EXPERIMENTAL_ENV) != "1":
             what = {"H2": "Halo 2 only observes in the game for now",
                     "H3": "Halo 3 has mission locking, completion and chapter checks, but its final-mission goal is not playtested yet",
-                    "ODST": "Halo 3: ODST only observes in the game: no mission locking and no checks are sent yet",
+                    "ODST": "Halo 3: ODST has mission locking (flashbacks, Data Hive, Coastal Highway), completion checks, optional beacon checks and DeathLink, but it is not playtested yet; no chapter, audio-log, kill or effect checks",
                     "REACH": "Reach has mission locking, completion and chapter checks, skull items, skull-run checks and DeathLink, but it is not playtested yet and its skull bit table is unconfirmed; kill checks (milestones, filler-only until the Reach kill playtest) but no effect checks"}[g.code]
             raise OptionError(f"{world.player_name}: {g.enabled} is experimental ({what}) and "
                               f"is not available in release seeds; remove it, or set {EXPERIMENTAL_ENV}=1 to generate a test seed")

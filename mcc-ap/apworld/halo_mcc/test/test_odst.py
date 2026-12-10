@@ -329,3 +329,26 @@ class TestHubFinalAndGate(unittest.TestCase):
             self.assertFalse([k for k in slot if k.startswith("odst")])
             self.assertEqual((w.odst_final_mission, w.odst_missions), ("", []))
             self.assertFalse([l for l in mw.get_locations(1) if l.name in ODST_BEACONS or l.name in ODST_AUDIO_LOGS or l.address and 500000 < l.address < 512000])
+
+
+class TestClientVersion(unittest.TestCase):
+    def test_client_version_only_with_odst(self):
+        """8.ODST.B: a seed that plays ODST needs launcher 1.2.18 (ODST_* lines, ODST_BEACON, goal counts the ODST final); every other seed keeps its rule."""
+        from ..generate_early import ODST_CLIENT_VERSION
+        self.assertEqual(ODST_CLIENT_VERSION, (1, 2, 18))
+        self.assertEqual(gen(ODST_ONLY, 1, fill=False).worlds[1].required_client_version, ODST_CLIENT_VERSION)
+        self.assertEqual(gen({**ODST_ONLY, "death_link": True}, 1, fill=False).worlds[1].required_client_version, ODST_CLIENT_VERSION)
+        for opts in ({}, {"h3_enabled": True}, {"h2_enabled": True, "death_link": True}):
+            self.assertLess(gen(opts, 1, fill=False).worlds[1].required_client_version, ODST_CLIENT_VERSION, opts)
+
+    def test_gate_message_says_what_is_built(self):
+        saved = os.environ.pop(EXPERIMENTAL_ENV, None)
+        try:
+            with self.assertRaises(OptionError) as cm:
+                gen(ODST_ONLY, 1, fill=False)
+            self.assertIn("mission locking", str(cm.exception))
+            self.assertIn("not playtested yet", str(cm.exception))
+            self.assertNotIn("only observes", str(cm.exception))
+        finally:
+            if saved is not None:
+                os.environ[EXPERIMENTAL_ENV] = saved

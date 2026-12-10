@@ -33,6 +33,7 @@ namespace haloap {
             std::lock_guard<std::mutex> lock(m_progressMutex);
             msgs = m_progress.DllMessages(checked);
             for (auto& h3 : m_progress.H3DllMessages(checked)) msgs.push_back(std::move(h3));  // Halo 3 lock state (ADR-007 D7)
+            for (auto& om : m_progress.OdstDllMessages(checked)) msgs.push_back(std::move(om));  // Halo 3: ODST lock state (ADR-007 ODST B addendum)
             for (auto& rm : m_progress.ReachDllMessages(checked)) msgs.push_back(std::move(rm));  // Halo: Reach lock state (ADR-007 Reach addendum)
         }
         for (const auto& m : msgs) {
@@ -352,6 +353,7 @@ namespace haloap {
             if (!mission) {
                 // 00a_introduction (The Heretic) is a cutscene: never a check; so are Halo 3's Arrival and Epilogue
                 if (GameProgress::IsH3Code(missionCode)) std::cout << "[ap] " << missionCode << " is a Halo 3 cutscene mission: no check\n";
+                else if (GameProgress::IsOdstCode(missionCode)) std::cout << "[ap] " << missionCode << " is an always-open ODST map: no check\n";
                 else if (GameProgress::IsReachCode(missionCode)) std::cout << "[ap] " << missionCode << " is an always-open Reach map: no check\n";
                 else std::cerr << "[ap] unknown mission code: " << missionCode << "\n";
                 return true;  // we recognized the message type, just couldn't map it
@@ -363,11 +365,15 @@ namespace haloap {
             }
             if (!wanted) return true;  // a game this seed does not play
 
-            std::cout << "[ap] MISSION_COMPLETE: " << missionCode
-                << " -> location " << mission->id
-                << " (" << mission->name << ")\n";
-
-            SendLocation(mission->id);
+            if (mission->id) {
+                std::cout << "[ap] MISSION_COMPLETE: " << missionCode
+                    << " -> location " << mission->id
+                    << " (" << mission->name << ")\n";
+                SendLocation(mission->id);
+            } else {
+                // the ODST hub (Mombasa Streets) has no Complete location (QUESTIONS #19 C); only its exit as a final mission counts, below
+                std::cout << "[ap] MISSION_COMPLETE: " << missionCode << " (" << mission->name << "): no location; counts only as the final mission\n";
+            }
 
             std::optional<Game> goalGame;
             {
@@ -498,6 +504,24 @@ namespace haloap {
                 else m_telemetry->Erase(m_mission, *ev);
             }
             FeedKillTracker(*ev);  // KILL and ERASE both count (QUESTIONS #9)
+            return true;
+        }
+        if (message.rfind("ODST_BEACON:", 0) == 0)
+        {
+            // Hub beacon k (1..6): the flashback it opens was entered from the hub with its Access item (ADR-007 ODST B addendum 5).
+            auto k = ParseOdstBeacon(message);
+            auto loc = k ? GameProgress::OdstBeacon(*k) : std::nullopt;
+            if (!loc) {
+                std::cerr << "[ap] malformed ODST_BEACON message ignored\n";
+                return true;
+            }
+            bool wanted;
+            {
+                std::lock_guard<std::mutex> lock(m_progressMutex);
+                wanted = m_progress.Wants(Game::Odst) && m_progress.OdstBeaconChecks();   // the location exists only with odst_beacon_checks
+            }
+            std::cout << "[ap] ODST beacon " << *k << " -> location " << *loc << (wanted ? "" : " (beacon checks off, or the seed is not known yet: dropped)") << "\n";
+            if (wanted) SendLocation(*loc);
             return true;
         }
         if (message.rfind("REACH_CHAPTER:", 0) == 0)

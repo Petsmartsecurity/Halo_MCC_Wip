@@ -51,6 +51,10 @@ Review tiers: T1 = gates + orchestrator diff read; T2 = T1 + Opus QA (rules in t
       **8.REACH.B built 2026-12-08 (local commit, unpushed, launcher 1.2.15, experimental): Reach locking + completion + chapter checks +
       goal (CE+Reach per_game test); report `docs/stage-reports/phase8-reach-B.md`; needs Opus QA (T2) and the Reach lock playtest. The
       ODST half of the goal criterion is still open (8.ODST.B).**
+      **8.ODST.B built 2026-12-09 (local commit, unpushed, launcher 1.2.18, experimental, unplaytested): ODST locking (queued-path NULL, hub always open,
+      Firefight untouched, non-queued locked load log-only), completion checks for the 8 pool missions from `level_advance`, hub beacon checks
+      (`ODST_BEACON:<k>`, option-gated), `Game::Odst` in the launcher goal (CE+ODST per_game test), ADR-007 ODST B addendum; report
+      `docs/stage-reports/phase8-odst-B.md`; left out as H/U: chapter checks (none in the apworld), audio logs (never seen), quit injection (QUESTIONS #41). Needs Opus QA (T2) + playtest.**
       **8.REACH.SK2-SK4 built 2026-12-08 (local commit, unpushed, launcher 1.2.16, experimental): Reach skull items (96000 + MCC bit), skull-run checks
       (any_mission 600101..14 by default; per-mission modes B + 100 + i), the skull lock in the game_start detour (options-gated, validated, read back,
       switchable with `reach_skull_force=0|1|2` in haloap_config.txt), start-and-win capture S & W -> REACH_SKULL_RUN -> locations, observe fields F1-F4 /

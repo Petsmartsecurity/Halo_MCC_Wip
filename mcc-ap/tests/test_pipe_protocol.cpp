@@ -118,6 +118,12 @@ static void TestChapter() {
     CHECK(!ParseReachChapter("REACH_CHAPTER:4294967296") && !ParseReachChapter("REACH_CHAPTER:12x") && !ParseReachChapter("REACH_CHAPTER:0x10"));
     CHECK(!ParseReachChapter("CHAPTER:3644") && !ParseReachChapter("REACH_CHAPTER:99999999999999999999") && !ParseReachChapter("REACH_CHAPTER:1 2"));
     CHECK(!ParseChapter("REACH_CHAPTER:3644"));
+    // ODST (8.ODST.B): beacon k 1..6 only; the ODST MISSION_LOAD path (levels\atlas) already parses
+    CHECK(ParseOdstBeacon("ODST_BEACON:1") == 1 && ParseOdstBeacon("ODST_BEACON:6") == 6 && ParseOdstBeacon("ODST_BEACON: 3") == 3);
+    CHECK(!ParseOdstBeacon("ODST_BEACON:0") && !ParseOdstBeacon("ODST_BEACON:7") && !ParseOdstBeacon("ODST_BEACON:") && !ParseOdstBeacon("ODST_BEACON:12"));
+    CHECK(!ParseOdstBeacon("ODST_BEACON:x") && !ParseOdstBeacon("ODST_BEACON:-1") && !ParseOdstBeacon("REACH_CHAPTER:3"));
+    CHECK(ParseMissionLoad("MISSION_LOAD: path='levels\\atlas\\sc100\\sc100' diff=3") == std::string("sc100"));
+    CHECK(ParseMissionLoad("MISSION_LOAD: path='levels\\atlas\\h100\\h100' diff=0") == std::string("h100"));
     CHECK(ParseMissionLoad("MISSION_LOAD: path='levels\\solo\\m10\\m10' diff=2") == std::string("m10"));
     CHECK(ParseMissionLoad("MISSION_LOAD: path='levels\\solo\\m70_bonus\\m70_bonus' diff=3") == std::string("m70_bonus"));
     CHECK(!ParseChapter("CHAPTER:"));

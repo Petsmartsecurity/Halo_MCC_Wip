@@ -1,6 +1,7 @@
 #include "game_progress.h"
 #include "data/h2_map.h"
 #include "shared/h3_map.h"
+#include "shared/odst_map.h"
 #include "shared/reach_map.h"
 #include "shared/reach_skull_map.h"
 #include "shared/reach_skull_wire.h"
@@ -55,6 +56,8 @@ namespace haloap {
             if (code == m.code) return MissionRef{ Game::H2, m.n, m.id, m.name };
         for (const auto& m : kH3Missions)
             if (!m.cutscene && code == m.code) return MissionRef{ Game::H3, m.n, m.id, m.name };
+        for (const auto& m : kOdstMissions)
+            if (m.n >= 2 && m.n <= 10 && code == m.code) return MissionRef{ Game::Odst, m.n, m.id, m.name };   // the hub (n = 2) has id 0: no location, only a possible final
         for (const auto& m : kReachMissions)
             if (!m.cutscene && code == m.code) return MissionRef{ Game::Reach, m.n, m.id, m.name };
         return std::nullopt;
@@ -67,6 +70,8 @@ namespace haloap {
             if (id == m.id) return MissionRef{ Game::H2, m.n, id, m.name };
         for (const auto& m : kH3Missions)
             if (!m.cutscene && id == m.id) return MissionRef{ Game::H3, m.n, id, m.name };
+        for (const auto& m : kOdstMissions)
+            if (!m.cutscene && id == m.id) return MissionRef{ Game::Odst, m.n, id, m.name };
         for (const auto& m : kReachMissions)
             if (!m.cutscene && id == m.id) return MissionRef{ Game::Reach, m.n, id, m.name };
         return std::nullopt;
@@ -81,6 +86,18 @@ namespace haloap {
         for (const auto& m : kH3Missions)
             if (code == m.code) return true;
         return false;
+    }
+
+    bool GameProgress::IsOdstCode(const std::string& code) {
+        for (const auto& m : kOdstMissions)
+            if (code == m.code) return true;
+        return false;
+    }
+
+    std::optional<int64_t> GameProgress::OdstBeacon(int k) {
+        for (const auto& b : kOdstBeacons)
+            if (b.k == k) return b.id;
+        return std::nullopt;
     }
 
     bool GameProgress::IsReachCode(const std::string& code) {
@@ -149,6 +166,8 @@ namespace haloap {
             for (const auto& m : kH2Missions) if (m_h2Final == m.name) return m.n;
         } else if (g == Game::H3) {
             for (const auto& m : kH3Missions) if (!m.cutscene && m_h3Final == m.name) return m.n;
+        } else if (g == Game::Odst) {
+            for (const auto& m : kOdstMissions) if (m.n >= 2 && m.n <= 10 && m_odstFinal == m.name) return m.n;   // the hub can be the final (its exit is the goal)
         } else if (g == Game::Reach) {
             for (const auto& m : kReachMissions) if (!m.cutscene && m_reachFinal == m.name) return m.n;
         }
@@ -160,10 +179,13 @@ namespace haloap {
         m_ce = Flag(d, "ce_enabled", true);
         m_h2 = Flag(d, "h2_enabled", false);
         m_h3 = Flag(d, "h3_enabled", false);
+        m_odst = Flag(d, "odst_enabled", false);
+        m_odstBeacons = Flag(d, "odst_beacon_checks", false);
         m_reach = Flag(d, "reach_enabled", false);
         m_ceFinal = Str(d, "final_mission").value_or(oldSeed ? "The Maw" : "");
         m_h2Final = Str(d, "h2_final_mission").value_or("");
         m_h3Final = Str(d, "h3_final_mission").value_or("");
+        m_odstFinal = Str(d, "odst_final_mission").value_or("");
         m_reachFinal = Str(d, "reach_final_mission").value_or("");
         m_reachSkullKnown = d.is_object() && d.find("reach_skullsanity") != d.end();
         m_reachSkullTier = static_cast<int>(std::clamp<int64_t>(Int(d, "reach_skullsanity", 0), 0, 3));
@@ -181,6 +203,7 @@ namespace haloap {
             if (g == Game::CE) id = kCe[f].id;
             else if (g == Game::H2) { for (const auto& m : kH2Missions) if (m.n == f) id = m.id; }
             else if (g == Game::H3) { for (const auto& m : kH3Missions) if (m.n == f) id = m.id; }
+            else if (g == Game::Odst) { for (const auto& m : kOdstMissions) if (m.n == f) id = m.id ? m.id : 1; }   // early completions are never kept for ODST (below); the hub's id is 0
             else { for (const auto& m : kReachMissions) if (m.n == f) id = m.id; }
             if (m_early.count(id)) done.push_back(g);
         }
@@ -189,7 +212,7 @@ namespace haloap {
     }
 
     std::optional<Game> GameProgress::OnMissionComplete(const MissionRef& m) {
-        if (!m_configured) { if (m.game != Game::H3 && m.game != Game::Reach) m_early.insert(m.id); return std::nullopt; }  // H3 / Reach are dropped before the config is known
+        if (!m_configured) { if (m.game != Game::H3 && m.game != Game::Odst && m.game != Game::Reach) m_early.insert(m.id); return std::nullopt; }  // H3 / ODST / Reach are dropped before the config is known
         if (FinalIndex(m.game) == m.index) return m.game;
         return std::nullopt;
     }
@@ -225,6 +248,14 @@ namespace haloap {
         std::set<int> done;
         for (const auto& m : kH3Missions) if (!m.cutscene && checked.count(m.id)) done.insert(m.n);
         return { "H3_COMPLETED:" + Join(done), "H3_FINAL:" + std::to_string(std::max(0, FinalIndex(Game::H3))) };
+    }
+
+    std::vector<std::string> GameProgress::OdstDllMessages(const std::set<int64_t>& checked) const {
+        if (!m_configured) return {};
+        if (!m_odst) return { "ODST_OFF:" };
+        std::set<int> done;
+        for (const auto& m : kOdstMissions) if (!m.cutscene && checked.count(m.id)) done.insert(m.n);
+        return { "ODST_COMPLETED:" + Join(done), "ODST_FINAL:" + std::to_string(std::max(0, FinalIndex(Game::Odst))) };
     }
 
     std::vector<std::string> GameProgress::ReachDllMessages(const std::set<int64_t>& checked) const {

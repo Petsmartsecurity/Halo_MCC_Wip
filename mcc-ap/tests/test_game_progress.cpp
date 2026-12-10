@@ -9,6 +9,7 @@
 #include "shared/ai_event_format.h"
 #include "data/mission_map.h"
 #include "shared/h3_map.h"
+#include "shared/odst_map.h"
 #include "shared/reach_map.h"
 #include "shared/reach_skull_map.h"
 #include "shared/reach_skull_wire.h"
@@ -191,7 +192,7 @@ static void TestGameOfLocation() {
     CHECK(!GameProgress::GameOfLocation(1'070'000'000LL));
     CHECK(GameProgress::GameOfLocation(MilestoneId(kGameH3, 2, 25)) == Game::H3 && GameProgress::GameOfLocation(MilestoneId(kGameOdst, 11, 9999)) == Game::Odst);
     CHECK(GameProgress::GameOfLocation(InfectionId(kGameReach, 12, 9999)) == Game::Reach);
-    // ODST / Reach are known owners but never a goal / mission game: not in kGames, never enabled or wanted
+    // an old / CE-only seed never enables ODST or Reach
     GameProgress p;
     p.Configure(json::object());
     CHECK(!p.Enabled(Game::Odst) && !p.Enabled(Game::Reach) && !p.Wants(Game::Odst) && !p.Wants(Game::Reach));
@@ -637,6 +638,83 @@ static void TestReach() {
     CHECK(!t.GoalReached({ "CE", "H3" }) && !t.GoalReached({ "CE", "REACH" }) && t.GoalReached({ "CE", "H3", "REACH" }));
 }
 
+// 8.ODST.B: ODST rows, hub = a final only, beacons, lock lines, and THE done-criterion: CE + ODST per_game never sends GOAL after CE alone.
+static void TestOdst() {
+    static_assert(sizeof(kOdstMissions) / sizeof(kOdstMissions[0]) == 11);
+    for (const auto& r : kOdstMissions) CHECK(r.cutscene ? r.id == 0 : r.id == 500000 + 1000 * r.n);
+    CHECK(GameProgress::ByCode("sc100")->game == Game::Odst && GameProgress::ByCode("sc100")->id == 503000);
+    CHECK(GameProgress::ByLocation(510000)->index == 10 && GameProgress::ByLocation(510000)->game == Game::Odst);
+    CHECK(!GameProgress::ByLocation(502000) && !GameProgress::ByLocation(0));                    // the hub's id is a gap: no location
+    CHECK(GameProgress::ByCode("h100")->id == 0 && GameProgress::ByCode("h100")->index == 2);   // a final only
+    for (const char* code : { "c100", "c200" }) CHECK(!GameProgress::ByCode(code) && GameProgress::IsOdstCode(code));
+    CHECK(GameProgress::IsOdstCode("h100") && GameProgress::IsOdstCode("l300") && !GameProgress::IsOdstCode("a10") && !GameProgress::IsOdstCode("m10") && !GameProgress::IsOdstCode(""));
+    CHECK(GameProgress::KillGameOfCode("sc100") == 0 && GameProgress::KillGameOfCode("h100") == 0);   // no ODST kill tables yet
+    CHECK(GameProgress::OdstBeacon(1) == 502801 && GameProgress::OdstBeacon(6) == 502806 && !GameProgress::OdstBeacon(0) && !GameProgress::OdstBeacon(7));
+    // before the config: nothing wanted, the DLL hears nothing, a completion is dropped (D7)
+    GameProgress p;
+    CHECK(!p.Wants(Game::Odst) && p.OdstDllMessages({ 503000 }).empty());
+    CHECK(!p.OnMissionComplete(*GameProgress::ByCode("l300")));
+    // CE-only seed: ODST_OFF
+    GameProgress c;
+    c.Configure(json{ {"ce_enabled", 1}, {"final_mission", "The Maw"} });
+    CHECK(!c.Enabled(Game::Odst) && !c.Wants(Game::Odst) && c.OdstDllMessages({ 503000 }) == (Msgs{ "ODST_OFF:" }) && !c.OdstBeaconChecks());
+    // ODST only; beacon checks are the slot_data option
+    GameProgress o;
+    o.Configure(json{ {"ce_enabled", 0}, {"odst_enabled", 1}, {"final_mission", ""}, {"odst_final_mission", "Coastal Highway"}, {"odst_beacon_checks", 1} });
+    CHECK(o.Wants(Game::Odst) && !o.Wants(Game::CE) && !o.Wants(Game::Reach) && o.OdstBeaconChecks());
+    CHECK(o.OdstDllMessages({ 503000, 509000, 510000, 502801, 101000 }) == (Msgs{ "ODST_COMPLETED:3,9,10", "ODST_FINAL:10" }));
+    CHECK(!o.OnMissionComplete(*GameProgress::ByCode("l200")) && o.OnMissionComplete(*GameProgress::ByCode("l300")) == Game::Odst);
+    CHECK(!o.OnMissionComplete(*GameProgress::ByCode("h100")));                                  // the hub exit is no final here
+    CHECK(o.GoalReached({ "ODST" }) && !o.GoalReached({ "CE" }) && !o.GoalReached({}));
+    GameProgress nb;
+    nb.Configure(json{ {"ce_enabled", 0}, {"odst_enabled", 1}, {"odst_final_mission", "Coastal Highway"} });
+    CHECK(!nb.OdstBeaconChecks());
+    // hub as the final: its exit completes the goal, still no location
+    GameProgress hf;
+    hf.Configure(json{ {"ce_enabled", 0}, {"odst_enabled", 1}, {"odst_final_mission", "Mombasa Streets"} });
+    CHECK(hf.OdstDllMessages({})[1] == "ODST_FINAL:2" && hf.OnMissionComplete(*GameProgress::ByCode("h100")) == Game::Odst && hf.GoalReached({ "ODST" }));
+    for (const char* name : { "", "The Maw", "Prepare to Drop", "Epilogue", "Nope" }) {   // CE's name, cutscene-class maps, junk: no final
+        GameProgress u;
+        u.Configure(json{ {"ce_enabled", 0}, {"odst_enabled", 1}, {"odst_final_mission", name} });
+        CHECK(u.OdstDllMessages({})[1] == "ODST_FINAL:0" && !u.GoalReached({ "ODST" }));
+    }
+    // THE done-criterion (PLAN, Reach A-QA m1): CE + ODST per_game never sends GOAL after CE alone
+    json both = { {"ce_enabled", 1}, {"odst_enabled", 1}, {"final_mission", "The Maw"}, {"odst_final_mission", "Coastal Highway"} };
+    GameProgress b;
+    b.Configure(both);
+    CHECK(b.Mode() == GoalMode::PerGame);
+    CHECK(!b.GoalReached({ "CE" }) && !b.Decide({ "CE" }, kMissing, true).sendGoal);
+    CHECK(!b.GoalReached({ "ODST" }) && b.GoalReached({ "CE", "ODST" }) && b.Decide({ "CE", "ODST" }, kMissing, true).sendGoal);
+    CHECK(!b.Decide({ "CE" }, kMissing, false).sendGoal);
+    // the finished game releases only its own missing checks (ODST ids 5xxxxx)
+    const std::set<int64_t> miss = { 101000, 504000, 502801, 1'050'110'001LL };
+    CHECK(b.Decide({ "ODST" }, miss, true).release == (std::vector<int64_t>{ 502801, 504000, 1'050'110'001LL }));
+    CHECK(b.Decide({ "CE" }, miss, true).release == (std::vector<int64_t>{ 101000 }));
+    // an early (pre-config) CE final survives; an ODST one does not (D7)
+    GameProgress e;
+    e.OnMissionComplete(*GameProgress::ByCode("d40"));
+    e.OnMissionComplete(*GameProgress::ByCode("l300"));
+    CHECK(e.Configure(both) == (std::vector<Game>{ Game::CE }));
+    // one_final: the ODST final counts only when ODST is the goal game
+    for (const char* gg : { "CE", "ODST" }) {
+        json j = both;
+        j["goal_mode"] = 1;
+        j["goal_game"] = gg;
+        GameProgress one;
+        one.Configure(j);
+        const bool odst = std::string(gg) == "ODST";
+        CHECK((one.OnMissionComplete(*GameProgress::ByCode("l300")) == Game::Odst) == odst);
+        CHECK(one.OdstDllMessages({})[1] == (odst ? "ODST_FINAL:10" : "ODST_FINAL:0"));
+        CHECK(one.GoalReached({ gg }) && !one.GoalReached({}));
+    }
+    // CE + H3 + ODST + Reach, per_game: every final
+    json four = { {"ce_enabled", 1}, {"h3_enabled", 1}, {"odst_enabled", 1}, {"reach_enabled", 1}, {"final_mission", "The Maw"}, {"h3_final_mission", "Halo (Halo 3)"},
+                  {"odst_final_mission", "Coastal Highway"}, {"reach_final_mission", "The Pillar of Autumn (Reach)"} };
+    GameProgress t;
+    t.Configure(four);
+    CHECK(!t.GoalReached({ "CE", "H3", "REACH" }) && !t.GoalReached({ "CE", "ODST", "REACH" }) && t.GoalReached({ "CE", "H3", "ODST", "REACH" }));
+}
+
 // 8.REACH.SK4: REACH_SKULLS before the lock lines only for a seed that carries the keys; run-check ids per mode (QUESTIONS #28 B / #30).
 static void TestReachSkulls() {
     json base = { {"ce_enabled", 0}, {"reach_enabled", 1}, {"final_mission", ""}, {"reach_final_mission", "The Pillar of Autumn (Reach)"} };
@@ -690,6 +768,7 @@ static void TestReachSkulls() {
 
 int main() {
     TestReachSkulls();
+    TestOdst();
     TestReach();
     TestH2Skulls();
     TestTables();

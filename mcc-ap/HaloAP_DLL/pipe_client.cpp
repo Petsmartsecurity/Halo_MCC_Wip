@@ -370,6 +370,30 @@ void PipeClient::HandleMessage(const std::string& message)
         return;
     }
 
+    // Halo 3: ODST lock state (ADR-007 ODST B addendum): same contract as Halo 3, digit 5.
+    if (message.rfind("ODST_COMPLETED:", 0) == 0)
+    {
+        auto done = haloap::gen3::ParseNumberList(message.c_str() + 15);
+        haloap::GetMissionAccess().SetCompleted(5, done);
+        printf("[pipe] ODST completions updated: %zu\n", done.size());
+        return;
+    }
+
+    if (message.rfind("ODST_FINAL:", 0) == 0)
+    {
+        int n = std::atoi(message.c_str() + 11);
+        haloap::GetMissionAccess().SetFinal(5, n);
+        printf("[pipe] ODST final mission set to %d (0 = none); ODST lock is now live\n", n);
+        return;
+    }
+
+    if (message.rfind("ODST_OFF:", 0) == 0)
+    {
+        haloap::GetMissionAccess().SetOff(5);
+        printf("[pipe] ODST is not in this seed: no ODST lock, no ODST checks\n");
+        return;
+    }
+
     if (message.rfind("H2_COMPLETED:", 0) == 0 || message.rfind("H2_FINAL:", 0) == 0)
     {
         // Halo 2 locking does not exist yet (observe-only build): accepted and ignored.

@@ -113,7 +113,7 @@ class TestDeathLinkAmnesty(unittest.TestCase):
 
 class TestDeathLinkAllGames(unittest.TestCase):
     """ADR-008 DL5: DeathLink on with any non-CE game enabled requires launcher 1.2.13; CE-only seeds keep 1.2.11 / 1.2.12."""
-    OTHER = ({"h2_enabled": True}, {"h3_enabled": True}, {"odst_enabled": True}, {"ce_enabled": False, "h2_enabled": True})
+    OTHER = ({"h2_enabled": True}, {"h3_enabled": True}, {"ce_enabled": False, "h2_enabled": True})   # ODST needs 1.2.18 whatever DeathLink says (8.ODST.B, test_odst.py)
 
     def test_constant(self):
         self.assertEqual(ALLGAMES_DL_CLIENT_VERSION, (1, 2, 13))

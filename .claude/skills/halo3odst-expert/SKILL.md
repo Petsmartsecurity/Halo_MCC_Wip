@@ -6,7 +6,7 @@ description: Halo 3: ODST (MCC) engine and data expert for the halo-ap killsanit
 # Halo 3: ODST expert
 
 Status (2026-12-06): **apworld row exists (experimental, `odst_enabled`), observe build playtested and PASSED (2026-12-04),
-DeathLink built (DL5c, not yet playtested).** ODST B (locking + checks) follow-ups pending. Shares the gen3 shared layer with
+DeathLink built (DL5c, not yet playtested).** 8.ODST.B (2026-12-09) built locking + completion + beacon checks (unplaytested, QA pending; ADR-007 ODST B addendum, `phase8-odst-B.md`). Shares the gen3 shared layer with
 Halo 3 (`gen3_lock_logic.h`, `gen3_post.*`, `module_observer*`); ADR-007 has the ODST addendum.
 
 Read instead of guessing: `docs/research/odst-base-hooks.md`, `docs/decisions/ADR-007-h3-odst-base-support.md` (ODST addendum),

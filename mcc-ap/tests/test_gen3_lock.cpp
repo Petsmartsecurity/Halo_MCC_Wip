@@ -5,6 +5,7 @@
 #include "hooks/mission_select_logic.h"
 #include "item_handler.h"
 #include "shared/h3_map.h"
+#include "shared/odst_map.h"
 #include "shared/reach_map.h"
 
 #include <cstdio>
@@ -526,7 +527,96 @@ static void TestReachLock() {
     CHECK(l.OnStart(StartKind::Load, 0) && l.Suppressed() && !l.OnWon(0, true).send);
 }
 
+// ---- Halo 3: ODST row (8.ODST.B, ADR-007 ODST B addendum): digit 5, map ids 4100..6150, hub always open, Firefight untouched ----
+static const gen3::Traits kO = { "ODST", 5, 1, "levels\\atlas\\", kOdstMissions, sizeof(kOdstMissions) / sizeof(kOdstMissions[0]) };
+enum : int { PrepareToDrop = 4100, Hub = 5000, Tayari = 6100, Uplift = 6110, Kikowani = 6150, DataHive = 5200, Coastal = 5300, OdstEpilogue = 4200 };
+
+static gen3::ChangeIn OLoad(int map, ChangeSrc src, int surv = 0) {
+    gen3::ChangeIn in = Load(map, src);
+    in.excluded = surv != 0;   // what DetourChange sets for the survival flag
+    return in;
+}
+
+static void TestOdstRow() {
+    char buf[160];
+    gen3::FormatMissionLoad(buf, sizeof(buf), kO, *gen3::FindByMap(kO, Tayari), 3);
+    CHECK(std::strcmp(buf, "MISSION_LOAD: path='levels\\atlas\\sc100\\sc100' diff=3") == 0);
+    gen3::FormatMissionLoad(buf, sizeof(buf), kO, *gen3::FindByMap(kO, Hub), 0);
+    CHECK(std::strcmp(buf, "MISSION_LOAD: path='levels\\atlas\\h100\\h100' diff=0") == 0);
+    int pool = 0;
+    for (const auto& r : kOdstMissions) pool += gen3::IsPool(r) ? 1 : 0;
+    CHECK(pool == 8 && gen3::FindByN(kO, 2)->mapId == Hub && !gen3::FindByN(kO, 12));
+    int d = 0, n = 0;
+    CHECK(gen3::MissionAccess::Decode(504000, &d, &n) && d == 5 && n == 4);
+
+    gen3::MissionAccess a;
+    CHECK(!a.Allowed(kO, 3) && a.Allowed(kO, 1) && a.Allowed(kO, 2) && a.Allowed(kO, 11));   // fail closed; hub and cutscenes never locked
+    CHECK(a.AddItem(503000) && a.AddItem(502000));                                          // the hub's Access item changes nothing
+    a.SetCompleted(5, {});
+    a.SetFinal(5, 10);
+    CHECK(a.FinalN(5) == 10 && a.FinalN(6) == 0);
+    CHECK(a.Allowed(kO, 3) && !a.Allowed(kO, 4) && !a.Allowed(kO, 10) && a.Allowed(kO, 2));
+    a.SetCompleted(5, { 3, 4, 5, 6, 7, 8, 9 });
+    CHECK(a.Allowed(kO, 10));                              // the final opens when every other POOL mission is complete (the hub is not one)
+    gen3::MissionAccess off;
+    off.SetOff(5);
+    CHECK(off.Allowed(kO, 3) && off.Allowed(kO, 10));
+    gen3::MissionAccess hf;                                // the hub as the final: nothing else becomes the final, the hub stays open
+    hf.SetCompleted(5, {});
+    hf.SetFinal(5, 2);
+    CHECK(hf.Allowed(kO, 2) && !hf.Allowed(kO, 3) && !hf.Allowed(kO, 10));
+}
+
+static void TestOdstLock() {
+    gen3::MissionAccess a;
+    a.AddItem(503000);
+    a.SetCompleted(5, {});
+    a.SetFinal(5, 10);
+    // queued path (every ODST load, V in the 12-04 telemetry): hub -> locked flashback = NULL; unlocked = allow; hub / cutscenes = allow
+    auto o = gen3::Evaluate(OLoad(Uplift, ChangeSrc::Queue), kO, a, false);
+    CHECK(o.action == Action::Null && o.locked && o.why == Why::Locked && o.n == 4);
+    CHECK(gen3::Evaluate(OLoad(Tayari, ChangeSrc::Queue), kO, a, false).action == Action::Allow);
+    for (int m : { PrepareToDrop, Hub, OdstEpilogue }) CHECK(gen3::Evaluate(OLoad(m, ChangeSrc::Queue), kO, a, false).why == Why::Cutscene);
+    CHECK(gen3::Evaluate(OLoad(Coastal, ChangeSrc::Queue), kO, a, false).action == Action::Null);   // the final stays shut
+    // checkpoint path: never NULL; the load finishes and nothing is injected (DLL: log only)
+    CHECK(gen3::Evaluate(OLoad(Uplift, ChangeSrc::Checkpoint), kO, a, false).action == Action::QuitAfterLoad);
+    // Firefight (mode 1 on the campaign maps, survival flag) and other campaigns / modes: untouched, whatever is locked
+    for (int m : { Uplift, Kikowani, Hub }) CHECK(gen3::Evaluate(OLoad(m, ChangeSrc::Queue, 1), kO, a, false).why == Why::NotCampaign);
+    CHECK(gen3::Evaluate(OLoad(Uplift, ChangeSrc::Queue, 1), kO, a, false).action == Action::Allow);
+    CHECK(gen3::Evaluate(Load(Uplift, ChangeSrc::Queue, 1, 2), kO, a, false).why == Why::NotCampaign);
+    CHECK(gen3::Evaluate(OLoad(1234, ChangeSrc::Queue), kO, a, false).why == Why::UnknownMap);
+    CHECK(gen3::Evaluate(Quit(), kO, a, false).why == Why::Quit);
+    // a mode-3 "mainmenu" options block (the queued quit MCC sends): readable, mode 3 -> a quit, never locked
+    CHECK(gen3::Evaluate(Load(-1, ChangeSrc::Queue, 3, -1), kO, a, false).why == Why::Quit);
+    // unreported seed: every pool map locked, hub and cutscenes open (D7)
+    gen3::MissionAccess none;
+    CHECK(gen3::Evaluate(OLoad(Tayari, ChangeSrc::Queue), kO, none, false).why == Why::LockedUnreported);
+    CHECK(gen3::Evaluate(OLoad(Hub, ChangeSrc::Queue), kO, none, false).action == Action::Allow);
+    // D9: the first level_advance in a pool map arms it (OnWon(0, true)); the queued return load is refused even when unlocked; the hub never arms
+    gen3::LoadGate g;
+    g.OnChange(OLoad(Tayari, ChangeSrc::Queue), kO, a);
+    g.OnStart(StartKind::Load);
+    CHECK(g.OnWon(0, true).send);
+    CHECK(g.OnChange(OLoad(Hub, ChangeSrc::Queue), kO, a).why == Why::AfterWin);
+    gen3::LoadGate h;
+    h.OnChange(OLoad(Hub, ChangeSrc::Queue), kO, a);
+    h.OnStart(StartKind::Load);
+    CHECK(!h.OnWon(0, false).send);                                       // the hub's flashback entry is no completion
+    CHECK(h.OnChange(OLoad(Tayari, ChangeSrc::Queue), kO, a).action == Action::Allow);
+    // a later level_advance of the same load (n > 1: was = 1) never sends or re-arms
+    gen3::LoadGate r;
+    r.OnChange(OLoad(Tayari, ChangeSrc::Queue), kO, a);
+    r.OnStart(StartKind::Load);
+    CHECK(!r.OnWon(1, true).send && !r.AfterWin());
+    // a locked load that was let through sends nothing (D7)
+    gen3::LoadGate l;
+    l.OnChange(OLoad(Uplift, ChangeSrc::Checkpoint), kO, a);
+    CHECK(l.OnStart(StartKind::Load, 0) && l.Suppressed() && !l.OnWon(0, true).send);
+}
+
 int main() {
+    TestOdstRow();
+    TestOdstLock();
     TestReachRow();
     TestReachLock();
     TestTable();

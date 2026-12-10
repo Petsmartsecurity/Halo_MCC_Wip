@@ -203,6 +203,14 @@ namespace haloap {
         return value;
     }
 
+    std::optional<int> ParseOdstBeacon(std::string_view message) {
+        auto rest = AfterPrefix(message, "ODST_BEACON:");
+        if (!rest) return std::nullopt;
+        std::string_view t = Trim(*rest);
+        if (t.size() != 1 || t[0] < '1' || t[0] > '6') return std::nullopt;
+        return t[0] - '0';
+    }
+
     std::optional<uint32_t> ParseReachChapter(std::string_view message) {
         auto rest = AfterPrefix(message, "REACH_CHAPTER:");
         if (!rest) return std::nullopt;

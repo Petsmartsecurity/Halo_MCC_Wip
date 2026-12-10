@@ -1,9 +1,12 @@
 #include "odst_observe.h"
 #include "odst_observe_logic.h"
+#include "gen3_lock_logic.h"
 #include "module_observer.h"
 #include "gen3_post.h"
 #include "deathlink.h"
 #include "gen3_live_logic.h"
+#include "../item_handler.h"
+#include "shared/odst_map.h"
 #include <intrin.h>
 #include <atomic>
 #include <cstdio>
@@ -12,9 +15,11 @@
 
 // Verified against halo3odst.dll (build in data/build_fingerprint.json) by tools/shared/check_hooks.py (gate: hook-symbols).
 // Evidence: docs/research/odst-base-hooks.md and its QA docs/stage-reports/phase8-odst-R1-qa.md, data/odst/odst_base_hooks.json.
-// OBSERVE ONLY (8.ODST.O, ADR-007 ODST addendum): every detour reads, formats, queues one telemetry line and calls the original exactly
-// once with every argument it was given, returning the original's value. Nothing is locked, checked or written; no launcher message
-// other than the telemetry line leaves this file. Every start / change / won / level_advance line carries `surv=` (Firefight is mode 1
+// 8.ODST.O (observe) + 8.ODST.B (ADR-007 ODST B addendum): every detour reads, formats, queues one telemetry line and calls the original
+// exactly once with every argument it was given, returning the original's value, EXCEPT the change_immediate lock: a locked campaign load on
+// the queued path calls the original once with NULL instead (the engine's own return to the menu; D5/D7/D9). Nothing is written to game memory.
+// Checks for the launcher (MISSION_LOAD / MISSION_COMPLETE / ODST_BEACON) leave only for a seed that plays ODST, from an unlocked load, with
+// surv == 0 (never Firefight). No quit sequence is injected on a non-queued locked load (log only, QUESTIONS #41 a). Every start / change / won / level_advance line carries `surv=` (Firefight is mode 1
 // on the campaign maps with the survival flag G[0x173], QA R1 M2).
 namespace haloap {
 
@@ -172,6 +177,11 @@ namespace haloap {
         dl::Gen3Live g_dl;
         void DlLive(bool live) { DeathLinkSetLive(dl::LiveGame::Odst, live); }
         std::atomic<int> g_curMap{ -1 };            // map id of the last load this module saw start; -1 = none
+
+        // Lock and checks (hooks/gen3_lock_logic.h, ADR-007 ODST B addendum). Reset at attach and detach (ClearAnchors).
+        const gen3::Traits kTraits = { odst::kTag, 5, kCampaignId, "levels\\atlas\\", kOdstMissions, sizeof(kOdstMissions) / sizeof(kOdstMissions[0]) };
+        gen3::LoadGate g_gate;
+        std::atomic<int> g_sentMap{ -1 };           // map id whose MISSION_LOAD was sent
 
         // The shared lifecycle (module watch, scan, install, retries, integrity, reattach, uninstall, line numbering, send).
         extern obs::ModuleObserver g_obs;
@@ -354,6 +364,36 @@ namespace haloap {
             return g_curMap.load(std::memory_order_relaxed);
         }
 
+        // ---- checks for the launcher (MISSION_LOAD / MISSION_COMPLETE / ODST_BEACON) -------------------------------------------------
+        bool SeedOn() { return GetMissionAccess().State(kTraits.digit) == gen3::Report::On; }
+
+        void SendLoadCheck(const StartInfo& s, bool suppressed) {
+            if (suppressed || !s.ok || s.mode != 1 || s.camp != kTraits.campaign || !odst::IsCampaignRun(s.surv) || !SeedOn()) return;
+            const Gen3MissionRow* row = gen3::FindByMap(kTraits, s.map);
+            if (!row) return;
+            char buf[160];
+            gen3::FormatMissionLoad(buf, sizeof(buf), kTraits, *row, s.diff);
+            if (g_obs.SendRaw(buf)) g_sentMap.store(s.map, std::memory_order_relaxed);
+        }
+
+        void SendCompleteCheck(const char* code) {
+            char buf[64];
+            snprintf(buf, sizeof(buf), "MISSION_COMPLETE: %s", code);
+            g_obs.SendRaw(buf);
+        }
+
+        // The beacon k (1..6) of an engine beacon id, and the flashback row it opens; null when the id is not a beacon.
+        const Gen3MissionRow* BeaconFlashback(uint32_t id, int* k) {
+            if (!odst::IsBeaconId(id)) return nullptr;
+            *k = static_cast<int>(id - odst::kBeaconFirst) + 1;
+            for (const auto& b : kOdstBeacons) {
+                if (b.k != *k) continue;
+                for (size_t i = 0; i < kTraits.rowCount; i++)
+                    if (strcmp(kTraits.rows[i].code, b.code) == 0) return &kTraits.rows[i];
+            }
+            return nullptr;
+        }
+
         // ---- detours -------------------------------------------------------------------------------------------
         typedef bool (*StartFn)(void*);
         typedef bool (*ChangeFn)(void*);
@@ -374,18 +414,23 @@ namespace haloap {
             const bool r = Orig<StartFn>(P_START)(opts);
             odst::StartKind kind = odst::ClassifyStart(ret, g_loadRet.load(std::memory_order_relaxed), g_resetRet.load(std::memory_order_relaxed));
             if (kind != odst::StartKind::Other) g_eraseCount.store(0, std::memory_order_relaxed);
+            // The lock flag of this load (set by DetourChange) is consumed here: true = a locked load that was let through (log only).
+            const bool suppressed = g_gate.OnStart(static_cast<h3::StartKind>(kind), GetTickCount64());
             if (kind != odst::StartKind::Other) {   // DeathLink live state: a Load decides it, a Reset (revert / restart) keeps it
-                DlLive(g_dl.OnStart(kind == odst::StartKind::Load, s.ok && s.mode == 1 && s.camp == kCampaignId && s.surv == 0));   // Firefight is mode 1 with surv != 0 (QA R1 M2)
+                DlLive(g_dl.OnStart(kind == odst::StartKind::Load, s.ok && s.mode == 1 && s.camp == kCampaignId && s.surv == 0) && !suppressed);   // Firefight is mode 1 with surv != 0 (QA R1 M2)
             }
             if (kind == odst::StartKind::Load) {
+                g_sentMap.store(-1, std::memory_order_relaxed);
                 g_curMap.store(s.ok ? s.map : -1, std::memory_order_relaxed);
                 g_advanceCalls.store(0, std::memory_order_relaxed);  // the once rule counts per load
                 g_gpOther.store(0, std::memory_order_relaxed);
             }
             GInfo g;
             ReadGlobals(&g);
+            if (kind == odst::StartKind::Load) SendLoadCheck(s, suppressed);
             obs::Msg m = NewMsg("start");
             m.Add("kind=%s ok=%d", odst::StartKindName(kind), r ? 1 : 0);
+            if (suppressed) m.Add("sup=1");
             AddRet(m, "ret", ret);
             if (s.ok) m.Add("mode=%d camp=%d map=%d diff=%d zs=%d ins=%d osurv=%d", s.mode, s.camp, s.map, s.diff, s.zs, s.ins, s.surv);
             else m.Add("mode=- camp=- map=- diff=- zs=- ins=- osurv=-");
@@ -410,6 +455,14 @@ namespace haloap {
             ReadStart(static_cast<const uint8_t*>(opts), &s);
             odst::ChangeSrc src = odst::ClassifyChangeSrc(ret, g_queueRet.load(std::memory_order_relaxed),
                                                           g_ckptRet.load(std::memory_order_relaxed), g_menuRet.load(std::memory_order_relaxed));
+            // The lock rule (ADR-007 D5/D7/D9): decided here, logged with the line, acted on below. Firefight (survival flag) is left alone.
+            gen3::ChangeIn in;
+            in.optsNull = opts == nullptr;
+            in.readable = s.ok;
+            in.excluded = s.ok && s.surv != 0;
+            in.mode = s.mode; in.camp = s.camp; in.map = s.map;
+            in.src = src;
+            const gen3::ChangeOut out = g_gate.OnChange(in, kTraits, GetMissionAccess());
             DlLive(g_dl.OnChange());   // every load request ends the running mission for DeathLink (the Start that follows decides the next)
             obs::Msg m = NewMsg("change");
             m.Add("src=%s", odst::ChangeSrcName(src));
@@ -420,7 +473,19 @@ namespace haloap {
                 if (odst::IsQuit(false, s.mode)) m.Add("quit=1");
                 m.Add("path=%s", s.path[0] ? s.path : "-");
             } else m.Add("mode=- bad=1");
+            if (out.n) m.Add("lock=%s why=%s n=%d", gen3::ActionName(out.action), gen3::WhyName(out.why), out.n);
             Send(m);
+            if (out.action == gen3::Action::Null) {
+                printf("[odst] blocked: mission %d (%s), the load is refused and MCC goes back to its menu\n", out.n, gen3::WhyName(out.why));
+                return Orig<ChangeFn>(P_CHANGE)(nullptr);  // the engine's own return to the menu: native on the queued path
+            }
+            if (out.action == gen3::Action::QuitAfterLoad) {
+                // Not the queued path: NULL is not safe and no quit sequence is injected on ODST (QUESTIONS #41 a): the load finishes, marked locked, no checks.
+                printf("[odst] locked mission %d (%s) on a path where NULL is not safe: nothing is injected and no check is sent; quit to the menu by hand\n", out.n, gen3::WhyName(out.why));
+                obs::Msg q = NewMsg("lock_quit");
+                q.Add("via=change ok=0 injected=0 n=%d", out.n);
+                Send(q);
+            }
             return Orig<ChangeFn>(P_CHANGE)(opts);
         }
 
@@ -483,9 +548,30 @@ namespace haloap {
             DlLive(g_dl.OnWon());   // a mission / hub exit: deaths after it (and the revert that may follow) are not sent until the next load
             const uint32_t before = g_advanceCalls.fetch_add(1, std::memory_order_relaxed);
             const odst::AdvanceInfo adv = odst::DecideAdvance(before, g.ok ? g.surv : -1, map, id);
+            // Completion (ADR-007 ODST B addendum 3): the first call of a load, outside Firefight, in a pool map of a seed that plays ODST:
+            // MISSION_COMPLETE (never from a locked load; the hub and cutscene rows never) and quit-after-complete (D9) is armed.
+            const Gen3MissionRow* arow = gen3::FindByMap(kTraits, map);
+            const bool arm = arow && gen3::IsPool(*arow) && adv.once && SeedOn();
+            const gen3::LoadGate::WonOut w = g_gate.OnWon(adv.once ? 0 : 1, arm);
+            bool sent = false;
+            if (w.send && g_sentMap.load(std::memory_order_relaxed) == map) {
+                SendCompleteCheck(arow->code);
+                sent = true;
+                printf("[odst] mission complete: %s\n", arow->code);
+            }
+            // The hub exit (0x4F4 in h100) is no location (#19 C); it is the goal only when the launcher reported the hub as this seed's final.
+            bool hubGoal = false;
+            if (adv.hub && adv.once && SeedOn() && !g_gate.Suppressed() && arow && !arow->id && g_sentMap.load(std::memory_order_relaxed) == map &&
+                GetMissionAccess().FinalN(kTraits.digit) == arow->n) {
+                SendCompleteCheck(arow->code);
+                hubGoal = true;
+                printf("[odst] hub exit: Mombasa Streets is this seed's final mission\n");
+            }
             obs::Msg m = NewMsg("level_advance");
             m.Add("id=%x map=%d surv=%d n=%u once=%d hub=%d prep=%lld", id, map, g.ok ? g.surv : -1, adv.n, adv.once ? 1 : 0,
                   adv.hub ? 1 : 0, static_cast<long long>(g.prep));
+            if (arm) m.Add("sent=%d%s", sent ? 1 : 0, g_gate.Suppressed() ? " sup=1" : "");
+            if (hubGoal) m.Add("hubgoal=1");
             AddRet(m, "ret", ret);
             AddScenario(m);
             Send(m);
@@ -514,8 +600,25 @@ namespace haloap {
         // gp_notify_beacon_found(int id ECX): 0x4ed..0x4f2 = sc100..sc150, called at the hub-to-flashback transition (QA R1 m11).
         uint64_t DetourBeacon(uint64_t a1, uint64_t a2, uint64_t a3, uint64_t a4) {
             const uint32_t id = static_cast<uint32_t>(a1);
+            const int map = CurrentMap();
+            // Beacon check (ADR-007 ODST B addendum 5): in the hub, from an unlocked load, outside Firefight, only when the flashback it opens
+            // is unlocked (the apworld rule: a beacon check needs that flashback's Access item; a refused flashback sends nothing).
+            int k = 0;
+            const Gen3MissionRow* fb = BeaconFlashback(id, &k);
+            GInfo g;
+            ReadGlobals(&g);
+            const bool send = fb && map == odst::kHubMap && g.ok && odst::IsCampaignRun(g.surv) && SeedOn() && !g_gate.Suppressed() &&
+                              g_sentMap.load(std::memory_order_relaxed) == map && GetMissionAccess().Allowed(kTraits, fb->n);
+            bool sent = false;
+            if (send) {
+                char buf[32];
+                snprintf(buf, sizeof(buf), "ODST_BEACON:%d", k);
+                sent = g_obs.SendRaw(buf);
+                printf("[odst] beacon %d (%s)\n", k, fb->code);
+            }
             obs::Msg m = NewMsg("beacon");
-            m.Add("id=%x known=%d map=%d", id, odst::IsBeaconId(id) ? 1 : 0, CurrentMap());
+            m.Add("id=%x known=%d map=%d", id, odst::IsBeaconId(id) ? 1 : 0, map);
+            if (send) m.Add("sent=%d", sent ? 1 : 0);
             Send(m);
             return Orig<Fn4>(P_BEACON)(a1, a2, a3, a4);
         }
@@ -688,6 +791,8 @@ namespace haloap {
         // Every per-load flag and counter, at attach and at detach: a value left over from the previous halo3odst.dll must not leak into the
         // next one (MCC reloads the game DLL on every return to its menu; ADR-007 d8).
         void ClearAnchors() {
+            g_gate.Reset();  // per-load flags, attach and detach (ADR-007 d8): the lock state of the old module must not outlive it
+            g_sentMap = -1;
             g_curMap = -1; g_advanceCalls = 0; g_gpOther = 0; g_eraseCount = 0;
             Gen3ClearEngine(gen3post::Game::Odst);
             DlLive(g_dl.Reset());
@@ -705,6 +810,9 @@ namespace haloap {
             if (!g_tlsVar.load()) printf("[odst] _tls_index not resolved: no game-globals / actor reads (gdiff=-, unit=-)\n");
             if (!g_loadRet.load()) printf("[odst] main_game_start callers not verified: starts are reported as kind=other\n");
             if (!g_killRet.load()) printf("[odst] unit_die -> actor_died link not verified: deaths are reported as kind=unknown\n");
+            if (!g_queueRet.load()) printf("[odst] change_update -> change_immediate link not verified: a locked mission is NOT refused on the menu path (it loads, marked locked, no checks)\n");
+            if (!g_ckptRet.load()) printf("[odst] checkpoint_apply anchor not verified: a checkpoint resume is classified as other\n");
+            if (!g_menuRet.load()) printf("[odst] return_to_menu anchor not verified: a menu quit is classified as other\n");
             if (!g_gpScriptRet.load()) printf("[odst] gp_boolean_set -> gp_bit_set link not verified: every gp set is reported as src=other\n");
         }
 
@@ -715,8 +823,13 @@ namespace haloap {
                 g_curMap = id;
                 GInfo ag;   // attached after the mission started: the same gate as a Load (QA m3: never Firefight)
                 ReadGlobals(&ag);
-                DlLive(g_dl.OnAttachLate(ag.ok && ag.mode == 1 && ag.surv == 0));
-                ins.Add("late=1 map=%d", id);
+                // attached after the mission started: the lock rule runs now. A locked pool map is marked locked (log only); an allowed one
+                // sends no MISSION_LOAD, so no check leaves for it either.
+                const Gen3MissionRow* lrow = gen3::FindByMap(kTraits, id);
+                const bool locked = lrow && gen3::IsPool(*lrow) && ag.ok && ag.surv == 0 && !GetMissionAccess().Allowed(kTraits, lrow->n);
+                DlLive(g_dl.OnAttachLate(ag.ok && ag.mode == 1 && ag.surv == 0 && !locked));
+                if (lrow) g_gate.OnAttachLate(locked, GetTickCount64());
+                ins.Add("late=1 map=%d lock=%d", id, locked ? 1 : 0);
             }
             ins.Add("tls=%d scn=%d load=%d reset=%d queue=%d ckpt=%d menu=%d kill=%d aikill=%d gpset=%d", g_tlsVar.load() ? 1 : 0,
                     g_scnVar.load() ? 1 : 0, g_loadRet.load() ? 1 : 0, g_resetRet.load() ? 1 : 0, g_queueRet.load() ? 1 : 0,
@@ -727,7 +840,8 @@ namespace haloap {
         }
 
         // observe_logging=0 must not silently switch DeathLink off (QA M1): while the launcher says the seed has death_link on, the hooks stay.
-        bool KeepWhenLoggingOff() { return DeathLinkSeedOn(); }
+        // observe_logging=0 must not switch off the lock or the checks of a seed that plays ODST, nor DeathLink.
+        bool KeepWhenLoggingOff() { return SeedOn() || DeathLinkSeedOn(); }
         const obs::ObserverSpec kSpec = { odst::kTag, "odst", "halo3odst.dll", P_COUNT, kHookCount, kPatName, kPatText, kDetours,
                                           nullptr, Derive, Commit, ClearAnchors, AnchorsMissing, Report, InstallFields, KeepWhenLoggingOff };
         obs::ModuleObserver g_obs(kSpec);
